@@ -131,8 +131,6 @@ static int parse_nal_unit(AVBSFContext *bsf, const uint8_t *buf, int buf_size)
             return err;
 
         return end_of_access_unit_found(&ctx->ps, &sh, &ctx->poc, nalu_type);
-
-        break;
     }
     case EVC_SEI_NUT:   // Supplemental Enhancement Information
     case EVC_APS_NUT:   // Adaptation parameter set

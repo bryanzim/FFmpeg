@@ -40,7 +40,6 @@ static int prores_raw_parse(AVCodecParserContext *s, AVCodecContext *avctx,
     default:
         avpriv_request_sample(avctx, "Profile %d", avctx->codec_tag);
         return buf_size;
-        break;
     }
 
     bytestream2_init(&gb, buf, buf_size);

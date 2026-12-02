@@ -218,7 +218,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *fout,
     const uint32_t *buf32;
     uint32_t *luma1,*luma2,*cb,*cr;
     uint32_t offs[4];
-    int i, j, ret, is_chroma, is_Pframe;
+    int i, j, ret, is_chroma, is_Pframe = 0;
     const int planes = 3;
     int is_pal;
     uint8_t *out;

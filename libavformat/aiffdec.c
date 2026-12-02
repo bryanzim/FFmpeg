@@ -359,7 +359,6 @@ static int aiff_read_header(AVFormatContext *s)
             st->codecpar->block_align = avio_rb32(pb);
 
             goto got_sound;
-            break;
         case MKTAG('A','P','P','L'):
             if (size > 4) {
                 uint32_t chunk = avio_rl32(pb);

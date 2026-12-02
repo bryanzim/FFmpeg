@@ -1196,7 +1196,6 @@ static int mkv_process_projection(AVStream *st, TrackInfo *info, void *logctx)
     size_t spherical_size;
     uint32_t l = 0, t = 0, r = 0, b = 0;
     uint32_t padding = 0;
-    int ret;
 
     if (info->AV.Video.Projection.ProjectionPrivateSize && priv_data[0] != 0) {
         av_log(logctx, AV_LOG_WARNING, "Unknown spherical metadata\n");
@@ -1306,7 +1305,6 @@ static int mkv_stereo3d_conv(AVStream *st, MatroskaVideoStereoModeType stereo_mo
         STEREOMODE_STEREO3D_MAPPING(STEREO_MODE_CONV, NOTHING)
     };
     AVStereo3D *stereo;
-    int ret;
 
     stereo = av_stereo3d_alloc();
     if (!stereo)
@@ -1967,8 +1965,8 @@ fail:
 static int matroska_parse_webvtt(MatroskaTrack *track, AVPacket *pkt,
                                  uint8_t *additional, uint64_t additional_id, int additional_size)
 {
-    uint8_t *id, *settings, *comment, *text, *buf;
-    int id_len = 0, settings_len = 0, comment_len = 0, text_len;
+    uint8_t *id, *settings, *text, *buf;
+    int id_len = 0, settings_len = 0, text_len;
     uint8_t *p, *q;
     int webm_style = !strncmp(track->info->CodecID, "D_WEBVTT/", 9);
 
@@ -2034,9 +2032,6 @@ static int matroska_parse_webvtt(MatroskaTrack *track, AVPacket *pkt,
         if (!webm_style && p < q) {
             if (q[-1] != '\r' && q[-1] != '\n')
                 return AVERROR_INVALIDDATA;
-
-            comment = p;
-            comment_len = q - p;
         }
     }
 
@@ -2079,16 +2074,6 @@ static int matroska_parse_webvtt(MatroskaTrack *track, AVPacket *pkt,
         }
         memcpy(buf, settings, settings_len);
     }
-
-    /*if (comment_len > 0) {
-        buf = av_packet_new_side_data(pkt,
-                                      AV_PKT_DATA_WEBVTT_COMMENT,
-                                      comment_len);
-        if (!buf) {
-            return AVERROR(ENOMEM);
-        }
-        memcpy(buf, comment, comment_len);
-    }*/
 
     buf = av_mallocz(text_len + AV_INPUT_BUFFER_PADDING_SIZE);
     memcpy(buf, text, text_len);

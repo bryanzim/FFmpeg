@@ -145,7 +145,6 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *frame)
             av_frame_remove_side_data(frame, s->type);
         }
         return ff_filter_frame(outlink, frame);
-        break;
     default:
         av_assert0(0);
     };

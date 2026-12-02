@@ -80,8 +80,6 @@ static int do_hsvkey_pixel(HSVKeyContext *s, int y, int u, int v,
     } else {
         return imax;
     }
-
-    return 0;
 }
 
 static int do_hsvkey_slice(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs)

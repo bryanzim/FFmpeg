@@ -1,0 +1,10 @@
+# The style above is for C++. Leave the C sources and the other non-C++ files unformatted.
+**/*.c
+**/*.h
+**/*.cu
+**/*.cuh
+**/*.cl
+**/*.m
+**/*.metal
+**/*.glsl
+**/*.js

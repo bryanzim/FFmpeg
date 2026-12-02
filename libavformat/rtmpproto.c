@@ -314,7 +314,6 @@ static int rtmp_write_amf_data(URLContext *s, char *param, uint8_t **p)
         break;
     default:
         goto fail;
-        break;
     }
 
     return 0;

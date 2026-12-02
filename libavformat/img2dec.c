@@ -202,11 +202,12 @@ int ff_img_read_header(AVFormatContext *s1)
     }
 
     if (s->ts_from_file == 2) {
-#if !HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC
+#if HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC
+        avpriv_set_pts_info(st, 64, 1, 1000000000);
+#else
         av_log(s1, AV_LOG_ERROR, "POSIX.1-2008 not supported, nanosecond file timestamps unavailable\n");
         return AVERROR(ENOSYS);
 #endif
-        avpriv_set_pts_info(st, 64, 1, 1000000000);
     } else if (s->ts_from_file)
         avpriv_set_pts_info(st, 64, 1, 1);
     else {
