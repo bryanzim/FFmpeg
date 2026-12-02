@@ -22,50 +22,42 @@
 #include <stdint.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-typedef void *OCIOHandle;
+    typedef void *OCIOHandle;
 
-// Create an OCIO processor for Display/View transform.
-// Returns NULL on failure.
-OCIOHandle ocio_create_display_view_processor(AVFilterContext *ctx,
-                                              const char *config_path,
-                                              const char *input_color_space,
-                                              const char *display,
-                                              const char *view, int inverse,
-                                              AVDictionary *params);
+    // Create an OCIO processor for Display/View transform.
+    // Returns NULL on failure.
+    OCIOHandle ocio_create_display_view_processor(AVFilterContext *ctx, const char *config_path,
+                                                  const char *input_color_space, const char *display, const char *view,
+                                                  int inverse, AVDictionary *params);
 
-// Create an OCIO processor for output colorspace transform.
-// Returns NULL on failure.
-OCIOHandle
-ocio_create_output_colorspace_processor(AVFilterContext *ctx,
-                                        const char *config_path,
-                                        const char *input_color_space,
-                                        const char *output_color_space,
-                                        AVDictionary *params);
+    // Create an OCIO processor for output colorspace transform.
+    // Returns NULL on failure.
+    OCIOHandle ocio_create_output_colorspace_processor(AVFilterContext *ctx, const char *config_path,
+                                                       const char *input_color_space, const char *output_color_space,
+                                                       AVDictionary *params);
 
-// Create an OCIO processor for file transform.
-// Returns NULL on failure.
-OCIOHandle ocio_create_file_transform_processor(AVFilterContext *ctx,
-                                                const char *file_transform,
-                                                int inverse);
+    // Create an OCIO processor for file transform.
+    // Returns NULL on failure.
+    OCIOHandle ocio_create_file_transform_processor(AVFilterContext *ctx, const char *file_transform, int inverse);
 
-// Finalize OCIO processor for given bit depth.
-// is_half_float: true for half-float, false for float
-int ocio_finalize_processor(AVFilterContext *ctx, OCIOHandle handle, int input_format,
-                            int output_format);
+    // Finalize OCIO processor for given bit depth.
+    // is_half_float: true for half-float, false for float
+    int ocio_finalize_processor(AVFilterContext *ctx, OCIOHandle handle, int input_format, int output_format);
 
-// Apply processor to planar float RGB(A).
-// pixels: pointer to float samples
-// w,h: image dimensions
-// channels: 3 or 4
-// stride_bytes: bytes between row starts (use 0 for tightly packed)
-int ocio_apply(AVFilterContext *ctx, OCIOHandle handle, AVFrame *input_frame, AVFrame *output_frame,
-               int y_start, int height);
+    // Apply processor to planar float RGB(A).
+    // pixels: pointer to float samples
+    // w,h: image dimensions
+    // channels: 3 or 4
+    // stride_bytes: bytes between row starts (use 0 for tightly packed)
+    int ocio_apply(AVFilterContext *ctx, OCIOHandle handle, AVFrame *input_frame, AVFrame *output_frame, int y_start,
+                   int height);
 
-// Destroy OCIO processor.
-void ocio_destroy_processor(AVFilterContext *ctx, OCIOHandle handle);
+    // Destroy OCIO processor.
+    void ocio_destroy_processor(AVFilterContext *ctx, OCIOHandle handle);
 
 #ifdef __cplusplus
 }

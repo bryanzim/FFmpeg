@@ -481,7 +481,6 @@ static int get_cap(Jpeg2000DecoderContext *s, Jpeg2000CodingStyle *c)
             default:
                 av_log(s->avctx, AV_LOG_ERROR, "Unknown CCap value.\n");
                 return AVERROR(EINVAL);
-                break;
         }
         // Bit 13
         if ((Ccap_15 >> 13) & 1) {

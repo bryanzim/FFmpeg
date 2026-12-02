@@ -55,7 +55,6 @@ static int threedostr_probe(const AVProbeData *p)
                 return AVPROBE_SCORE_MAX;
             else
                 return 0;
-            break;
         case MKTAG('S','H','D','R'):
             if (size > 0x78) {
                 i += 0x78;

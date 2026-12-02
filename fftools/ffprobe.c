@@ -1654,8 +1654,6 @@ static void show_frame(AVTextFormatContext *tfc, AVFrame *frame, AVStream *strea
     else                          print_str_opt("pkt_size", "N/A");
 
     switch (stream->codecpar->codec_type) {
-        AVRational sar;
-
     case AVMEDIA_TYPE_VIDEO:
         print_int("width",                  frame->width);
         print_int("height",                 frame->height);
@@ -1664,7 +1662,7 @@ static void show_frame(AVTextFormatContext *tfc, AVFrame *frame, AVStream *strea
         print_int("crop_left",              frame->crop_left);
         print_int("crop_right",             frame->crop_right);
         print_pixel_format(tfc, frame->format);
-        sar = av_guess_sample_aspect_ratio(fmt_ctx, stream, frame);
+        AVRational sar = av_guess_sample_aspect_ratio(fmt_ctx, stream, frame);
         if (sar.num) {
             print_q("sample_aspect_ratio", sar, ':');
         } else {

@@ -2148,13 +2148,13 @@ static int process_frame_obj(SANMVideoContext *ctx, GetByteContext *gb,
     case 32:
         return old_codec31(ctx, gb, top, left, w, h, param, (codec == 32));
     case 37:
-        return old_codec37(ctx, gb, top, left, w, h); break;
+        return old_codec37(ctx, gb, top, left, w, h);
     case 45:
         old_codec45(ctx, gb, top, left, 0); break;
     case 47:
-        return old_codec47(ctx, gb, top, left, w, h); break;
+        return old_codec47(ctx, gb, top, left, w, h);
     case 48:
-        return old_codec48(ctx, gb, top, left, w, h); break;
+        return old_codec48(ctx, gb, top, left, w, h);
     default:
         avpriv_request_sample(ctx->avctx, "Subcodec %d", codec);
         ctx->frame->flags |= AV_FRAME_FLAG_CORRUPT;

@@ -1580,7 +1580,6 @@ static void CopyStr(char **src,char **dst) {
 }
 
 static void parseBlockAdditionalMapping(MatroskaFile *mf,ulonglong toplen,struct TrackInfo *ti) {
-  ulonglong   v;
   struct BlockAdditionMapping ba,*bat;
 
   memset(&ba, 0, sizeof(ba));

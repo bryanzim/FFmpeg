@@ -2222,13 +2222,14 @@ redirect:
     } else
 #endif
 #if CONFIG_RTSP_MUXER
-        {
-
-            err = ff_rtsp_setup_output_streams(s, host);
-        }
-    else
-#endif
+    {
+        err = ff_rtsp_setup_output_streams(s, host);
+    }
+#elif CONFIG_RTSP_DEMUXER
         av_unreachable("Either muxer or demuxer must be enabled");
+#else
+    av_unreachable("Either muxer or demuxer must be enabled");
+#endif
     if (err)
         goto fail;
 

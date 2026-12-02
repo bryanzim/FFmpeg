@@ -199,7 +199,6 @@ float ff_jpeg2000_band_stepsize(AVCodecContext *avctx,
     float fss;
 
     switch (qntsty->quantsty) {
-        uint8_t gain;
     case JPEG2000_QSTY_NONE:
         /* TODO: to verify. No quantization in this case */
         fss = 1;
@@ -217,7 +216,7 @@ float ff_jpeg2000_band_stepsize(AVCodecContext *avctx,
          * delta_b = 2 ^ (R_b - expn_b) * (1 + (mant_b / 2 ^ 11))
          * R_b = R_I + log2 (gain_b )
          * see ISO/IEC 15444-1:2002 E.1.1 eqn. E-3 and E-4 */
-        gain = cbps;
+        uint8_t gain = cbps;
         fss  = ff_jpeg2000_exp2fi(gain - qntsty->expn[gbandno]);
         fss *= qntsty->mant[gbandno] / 2048.0 + 1.0;
         break;

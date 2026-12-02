@@ -77,7 +77,6 @@ static int decode_string(MLZ* mlz, unsigned char *buff, int string_code, int *fi
         switch (current_code) {
         case CODE_UNSET:
             return count;
-            break;
         default:
             if (current_code < FIRST_CODE) {
                 *first_char_code = current_code;

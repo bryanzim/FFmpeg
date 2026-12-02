@@ -739,7 +739,6 @@ static int dxv_decompress_dxt5(AVCodecContext *avctx)
 
                 /* Restart (or exit) the loop */
                 continue;
-                break;
             case 1:
                 /* Load new run value */
                 run = bytestream2_get_byte(gbc);

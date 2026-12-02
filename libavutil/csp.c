@@ -341,7 +341,6 @@ static double trc_iec61966_2_1_inv(double E)
     return (0.0 > E) ? 0.0
          : (  b > E) ? E / 12.92
                      : pow((E + (a - 1.0)) / a, 2.4);
-    return E;
 }
 
 #define PQ_c1 (        3424.0 / 4096.0) /* c3-c2 + 1 */

@@ -1171,14 +1171,14 @@ static enum AVPixelFormat alphaless_fmt(enum AVPixelFormat fmt)
 static int scaler_flag(SwsScaler scaler, int fallback)
 {
     switch (scaler) {
-    case SWS_SCALE_BILINEAR: return SWS_BILINEAR; break;
-    case SWS_SCALE_BICUBIC:  return SWS_BICUBIC;  break;
-    case SWS_SCALE_POINT:    return SWS_POINT;    break;
-    case SWS_SCALE_AREA:     return SWS_AREA;     break;
-    case SWS_SCALE_GAUSSIAN: return SWS_GAUSS;    break;
-    case SWS_SCALE_SINC:     return SWS_SINC;     break;
-    case SWS_SCALE_LANCZOS:  return SWS_LANCZOS;  break;
-    case SWS_SCALE_SPLINE:   return SWS_SPLINE;   break;
+    case SWS_SCALE_BILINEAR: return SWS_BILINEAR;
+    case SWS_SCALE_BICUBIC:  return SWS_BICUBIC;
+    case SWS_SCALE_POINT:    return SWS_POINT;
+    case SWS_SCALE_AREA:     return SWS_AREA;
+    case SWS_SCALE_GAUSSIAN: return SWS_GAUSS;
+    case SWS_SCALE_SINC:     return SWS_SINC;
+    case SWS_SCALE_LANCZOS:  return SWS_LANCZOS;
+    case SWS_SCALE_SPLINE:   return SWS_SPLINE;
     default:
         return fallback;
     }

@@ -623,7 +623,6 @@ static int set_string_color(void *obj, const AVOption *o, const char *val, uint8
             memcpy(dst, tmp, sizeof(tmp));
         return ret;
     }
-    return 0;
 }
 
 static const char *get_bool_name(int val)

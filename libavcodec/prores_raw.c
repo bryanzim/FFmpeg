@@ -353,7 +353,6 @@ static int decode_frame(AVCodecContext *avctx,
     default:
         avpriv_request_sample(avctx, "Profile %d", avctx->codec_tag);
         return AVERROR_PATCHWELCOME;
-        break;
     }
 
     GetByteContext gb;

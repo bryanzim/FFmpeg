@@ -6180,7 +6180,6 @@ static int mov_read_tkhd(MOVContext *c, AVIOContext *pb, MOVAtom atom)
     AVStream *st;
     MOVStreamContext *sc;
     int version;
-    int flags;
 
     if (c->fc->nb_streams < 1)
         return 0;
@@ -6193,7 +6192,7 @@ static int mov_read_tkhd(MOVContext *c, AVIOContext *pb, MOVAtom atom)
         return AVERROR_INVALIDDATA;
 
     version = avio_r8(pb);
-    flags = avio_rb24(pb);
+    avio_rb24(pb); /* flags */
     /* st->disposition |= (flags & MOV_TKHD_FLAG_ENABLED) ? AV_DISPOSITION_DEFAULT : 0; */
 
     if (version == 1) {
