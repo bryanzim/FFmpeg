@@ -307,10 +307,8 @@ int ff_hevc_output_frames(HEVCContext *s,
             int output = !discard && (layers_active_output & (1 << min_layer));
 
             if (output) {
-                if (frame->flags & HEVC_FRAME_FLAG_CORRUPT) {
+                if (frame->flags & HEVC_FRAME_FLAG_CORRUPT)
                     f->flags |= AV_FRAME_FLAG_CORRUPT;
-                    f->decode_error_flags |= FF_DECODE_ERROR_MISSING_REFERENCE;
-                }
                 f->pkt_dts = s->pkt_dts;
                 ret = av_container_fifo_write(s->output_fifo, f, AV_CONTAINER_FIFO_FLAG_REF);
             }
@@ -513,17 +511,12 @@ static int add_candidate_ref(HEVCContext *s, HEVCLayerContext *l,
                                                 HEVC_FRAME_FLAG_UNAVAILABLE);
         int recovering = HEVC_IS_RECOVERING(s);
 
-        if (ref_corrupt) {
-            s->cur_frame->flags |= HEVC_FRAME_FLAG_CORRUPT;
+        if (ref_corrupt && !recovering) {
             if (!(s->avctx->flags & AV_CODEC_FLAG_OUTPUT_CORRUPT) &&
-                !(s->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL)) {
-                /* Do not show blocks predicted from a missing reference.
-                 * While recovering, keep the picture so later frames can build
-                 * on it. Otherwise drop it, as before. */
-                s->cur_frame->flags &= ~HEVC_FRAME_FLAG_OUTPUT;
-                if (!recovering)
-                    return AVERROR_INVALIDDATA;
-            }
+                !(s->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL))
+                return AVERROR_INVALIDDATA;
+
+            s->cur_frame->flags |= HEVC_FRAME_FLAG_CORRUPT;
         }
     }
 

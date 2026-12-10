@@ -986,8 +986,6 @@ static int output_frame(H264Context *h, AVFrame *dst, H264Picture *srcp)
          * has already been set to its final value. */
         dst->decode_error_flags |= atomic_load_explicit(decode_error, memory_order_relaxed);
     }
-    if (srcp->gray)
-        dst->decode_error_flags |= FF_DECODE_ERROR_MISSING_REFERENCE;
 
     av_dict_set(&dst->metadata, "stereo_mode", ff_h264_sei_stereo_mode(&h->sei.common.frame_packing), 0);
 
@@ -1041,10 +1039,8 @@ static int finalize_frame(H264Context *h, AVFrame *dst, H264Picture *out, int *g
          (h->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL) ||
          out->recovered)) {
 
-        /* Gray marks a picture decoded from a reference that was not in the
-         * DPB, including the pictures before the first intra frame. */
         if (h->skip_gray > 0 &&
-            out->gray &&
+            h->non_gray && out->gray &&
             !(h->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL)
         )
             return 0;

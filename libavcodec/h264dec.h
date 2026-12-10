@@ -193,7 +193,6 @@ typedef struct H264SliceContext {
     int slice_type;
     int slice_type_nos;         ///< S free slice type (SI/SP are remapped to I/P)
     int slice_type_fixed;
-    int missing_ref;            ///< this slice substituted a reference that was not present
 
     int qscale;
     int chroma_qp[2];   // QPc

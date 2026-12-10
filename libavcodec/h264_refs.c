@@ -398,9 +398,6 @@ int ff_h264_build_ref_list(H264Context *h, H264SliceContext *sl)
                     return AVERROR_INVALIDDATA;
                 }
                 av_log(h->avctx, AV_LOG_ERROR, "Missing reference picture, default is %d\n", h->default_ref[list].poc);
-                /* The stand-in is a different picture. Callers hide this frame
-                 * so the substituted blocks are not shown. */
-                sl->missing_ref = 1;
 
                 for (int i = 0; i < FF_ARRAY_ELEMS(h->last_pocs); i++)
                     h->last_pocs[i] = INT_MIN;
@@ -411,7 +408,6 @@ int ff_h264_build_ref_list(H264Context *h, H264SliceContext *sl)
                     return -1;
             }
             if (h->noref_gray>0 && sl->ref_list[list][index].parent->gray && h->non_gray) {
-                sl->missing_ref = 1;
                 for (int j=0; j<sl->list_count; j++) {
                     int list2 = (list+j)&1;
                     if (h->default_ref[list2].parent && !h->default_ref[list2].parent->gray

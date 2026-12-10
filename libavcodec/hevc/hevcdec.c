@@ -4855,27 +4855,18 @@ fail:
             ret = fret;
     }
 
-    int had_picture = 0;
     for (int i = 0; i < FF_ARRAY_ELEMS(s->layers); i++) {
         HEVCLayerContext *l = &s->layers[i];
 
         if (!l->cur_frame)
             continue;
 
-        had_picture = 1;
         if (ret >= 0)
             ret = hevc_frame_end(s, l);
 
         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
             ff_progress_frame_report(&l->cur_frame->tf, INT_MAX);
     }
-
-    /* A parameter-set packet at a random access point must not consume the
-     * end-of-sequence state. The following CRA still has to drop RASL pictures
-     * that reference frames which were never delivered. An EOS NAL in this
-     * packet has already set eos and must be kept. */
-    if (!had_picture && !s->eos)
-        s->eos = s->last_eos;
 
     return ret;
 }
