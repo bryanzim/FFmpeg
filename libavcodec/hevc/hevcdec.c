@@ -5288,6 +5288,11 @@ static av_cold void hevc_decode_flush(AVCodecContext *avctx)
     s->nb_tile_slices    = 0;
     s->tile_slices_frame = NULL;
     s->eos = 1;
+    s->last_eos = 1;
+    /* Drop RASL until the next IRAP recalculates NoRaslOutputFlag. After a seek
+     * or file change those pictures still reference frames that were never sent;
+     * with DXVA that poisons the DPB and the rest of the sequence stays corrupt. */
+    s->no_rasl_output_flag = 1;
     s->skipping_frame = 0;
 
     if (FF_HW_HAS_CB(avctx, flush))
