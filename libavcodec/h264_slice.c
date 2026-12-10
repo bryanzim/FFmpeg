@@ -518,7 +518,6 @@ static int h264_frame_start(H264Context *h)
     pic->f->flags   &= ~AV_FRAME_FLAG_KEY;
     pic->mmco_reset  = 0;
     pic->recovered   = 0;
-    pic->gray        = 0;
     pic->invalid_gap = 0;
     pic->sei_recovery_frame_cnt = h->sei.recovery_point.recovery_frame_cnt;
 
@@ -2000,8 +1999,6 @@ static int h264_slice_init(H264Context *h, H264SliceContext *sl,
 {
     int i, j, ret = 0;
 
-    sl->missing_ref = 0;
-
     if (h->picture_idr && nal->type != H264_NAL_IDR_SLICE) {
         av_log(h->avctx, AV_LOG_ERROR, "Invalid mix of IDR and non-IDR slices\n");
         return AVERROR_INVALIDDATA;
@@ -2114,20 +2111,17 @@ static int h264_slice_init(H264Context *h, H264SliceContext *sl,
                              (sl->ref_list[j][i].reference & 3);
     }
 
-    if (sl->slice_type_nos == AV_PICTURE_TYPE_I && !sl->missing_ref) {
-        if (sl->slice_num == 1)
-            h->cur_pic_ptr->gray = 0;
+    if (sl->slice_type_nos == AV_PICTURE_TYPE_I) {
+        h->cur_pic_ptr->gray = 0;
         h->non_gray = 1;
     } else {
-        int gray = sl->missing_ref;
+        int gray = 0;
         for (j = 0; j < sl->list_count; j++) {
             for (i = 0; i < sl->ref_count[j]; i++) {
                 gray |= sl->ref_list[j][i].parent->gray;
             }
         }
-        /* Keep a missing reference marked on later slices of this picture.
-         * Pictures that use this one then stay marked until an intra frame. */
-        h->cur_pic_ptr->gray |= gray;
+        h->cur_pic_ptr->gray = gray;
     }
 
     if (h->avctx->debug & FF_DEBUG_PICT_INFO) {
