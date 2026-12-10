@@ -1042,8 +1042,7 @@ static int finalize_frame(H264Context *h, AVFrame *dst, H264Picture *out, int *g
          out->recovered)) {
 
         /* Gray marks a picture decoded from a reference that was not in the
-         * DPB, including the pictures before the first intra frame.
-         * Local fork change. If upstream FFmpeg fixes this, take their fix. */
+         * DPB, including the pictures before the first intra frame. */
         if (h->skip_gray > 0 &&
             out->gray &&
             !(h->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL)

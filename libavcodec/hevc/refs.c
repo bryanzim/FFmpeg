@@ -519,8 +519,7 @@ static int add_candidate_ref(HEVCContext *s, HEVCLayerContext *l,
                 !(s->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL)) {
                 /* Do not show blocks predicted from a missing reference.
                  * While recovering, keep the picture so later frames can build
-                 * on it. Otherwise drop it, as before.
-                 * Local fork change. If upstream FFmpeg fixes this, take their fix. */
+                 * on it. Otherwise drop it, as before. */
                 s->cur_frame->flags &= ~HEVC_FRAME_FLAG_OUTPUT;
                 if (!recovering)
                     return AVERROR_INVALIDDATA;
