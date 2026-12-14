@@ -50,6 +50,7 @@
 
 #include "libavcodec/internal.h"
 #include "libavcodec/opus/tab.h"
+#include "libavcodec/proresdata.h"
 #include "libavcodec/put_bits.h"
 #include "libavcodec/vc1_common.h"
 #include "libavcodec/raw.h"
@@ -977,13 +978,19 @@ static int mov_write_dops_tag(AVFormatContext *s, AVIOContext *pb, MOVTrack *tra
 {
     int64_t pos = avio_tell(pb);
     int channels, channel_map;
-    avio_wb32(pb, 0);
-    ffio_wfourcc(pb, "dOps");
-    avio_w8(pb, 0); /* Version */
     if (track->extradata_size[track->last_stsd_index] < 19) {
         av_log(s, AV_LOG_ERROR, "invalid extradata size\n");
         return AVERROR_INVALIDDATA;
     }
+    avio_wb32(pb, 0);
+    if (track->mode == MODE_MOV) {
+        ffio_wfourcc(pb, "wave");
+        avio_write(pb, track->extradata[track->last_stsd_index],
+                   track->extradata_size[track->last_stsd_index]);
+        return update_size(pb, pos);
+    }
+    ffio_wfourcc(pb, "dOps");
+    avio_w8(pb, 0); /* Version */
     /* extradata contains an Ogg OpusHead, other than byte-ordering and
        OpusHead's preceding magic/version, OpusSpecificBox is currently
        identical. */
@@ -1200,7 +1207,7 @@ static int mov_write_wave_tag(AVFormatContext *s, AVIOContext *pb, MOVTrack *tra
     avio_wb32(pb, 0);     /* size */
     ffio_wfourcc(pb, "wave");
 
-    if (track->par->codec_id == AV_CODEC_ID_QDMC) {
+    if (track->par->codec_id == AV_CODEC_ID_QDMC || track->par->codec_id == AV_CODEC_ID_VORBIS) {
         /* Extradata already contains the complete wave atom payload. */
         mov_write_extradata_tag(pb, track);
         return update_size(pb, pos);
@@ -1661,6 +1668,7 @@ static int mov_write_audio_tag(AVFormatContext *s, AVIOContext *pb, MOVMuxContex
          track->par->codec_id == AV_CODEC_ID_ADPCM_IMA_WAV ||
          track->par->codec_id == AV_CODEC_ID_QDM2          ||
          track->par->codec_id == AV_CODEC_ID_QDMC          ||
+         track->par->codec_id == AV_CODEC_ID_VORBIS        ||
          (mov_pcm_le_gt16(track->par->codec_id) && version==1) ||
          (mov_pcm_be_gt16(track->par->codec_id) && version==1)))
         ret = mov_write_wave_tag(s, pb, track);
@@ -2810,44 +2818,6 @@ static int mov_write_gama_tag(AVFormatContext *s, AVIOContext *pb, MOVTrack *tra
     return 0;
 }
 
-/* Write values that are not ISO/IEC 23091-2 code points as unspecified.
- * For nclc, also convert the code points QuickTime reserves or deprecates. */
-static enum AVColorPrimaries mov_colr_primaries(enum AVColorPrimaries pri, int nclc)
-{
-    if (nclc && pri == AVCOL_PRI_SMPTE240M)
-        return AVCOL_PRI_SMPTE170M;
-    if (pri >= AVCOL_PRI_EXT_BASE || pri == AVCOL_PRI_RESERVED0 ||
-        pri == AVCOL_PRI_RESERVED || !av_color_primaries_name(pri))
-        return AVCOL_PRI_UNSPECIFIED;
-    return pri;
-}
-
-static enum AVColorTransferCharacteristic mov_colr_trc(enum AVColorTransferCharacteristic trc,
-                                                       int nclc)
-{
-    if (nclc && (trc == AVCOL_TRC_SMPTE170M || trc == AVCOL_TRC_BT2020_10 ||
-                 trc == AVCOL_TRC_BT2020_12))
-        return AVCOL_TRC_BT709;
-    // nclc signals these as unspecified, with the gamma in a gama atom
-    if (nclc && (trc == AVCOL_TRC_GAMMA22 || trc == AVCOL_TRC_GAMMA28))
-        return AVCOL_TRC_UNSPECIFIED;
-    if (trc >= AVCOL_TRC_EXT_BASE || trc == AVCOL_TRC_RESERVED0 ||
-        trc == AVCOL_TRC_RESERVED || !av_color_transfer_name(trc))
-        return AVCOL_TRC_UNSPECIFIED;
-    return trc;
-}
-
-static enum AVColorSpace mov_colr_matrix(enum AVColorSpace matrix, int nclc)
-{
-    if (nclc && matrix == AVCOL_SPC_BT470BG)
-        return AVCOL_SPC_SMPTE170M;
-    // nclc reserves 0, so it cannot signal RGB
-    if ((nclc && matrix == AVCOL_SPC_RGB) ||
-        matrix == AVCOL_SPC_RESERVED || !av_color_space_name(matrix))
-        return AVCOL_SPC_UNSPECIFIED;
-    return matrix;
-}
-
 static const char *color_name(const char *name)
 {
     return name ? name : "reserved";
@@ -2902,9 +2872,14 @@ static int mov_write_colr_tag(AVFormatContext *s, AVIOContext *pb,
     if (track->mode == MODE_MOV || track->mode == MODE_MP4) {
         int nclc = track->mode == MODE_MOV;
 
-        primaries = mov_colr_primaries(track->par->color_primaries, nclc);
-        trc       = mov_colr_trc(track->par->color_trc, nclc);
-        matrix    = mov_colr_matrix(track->par->color_space, nclc);
+        if (nclc) {
+            ff_mov_csp_translate(&primaries, &trc, &matrix, 0);
+        } else {
+            primaries = ff_csp_color_code(primaries, 0);
+            trc       = ff_csp_color_code(trc, 0);
+            /* Matrix 0 signals RGB in nclx; nclc reserves it. */
+            matrix    = ff_csp_color_code(matrix, 1);
+        }
 
         if (!track->colr_warned) {
             const char *type = nclc ? "nclc" : "nclx";
@@ -9652,8 +9627,7 @@ static int mov_init(AVFormatContext *s)
                 }
             }
             if (track->par->codec_id == AV_CODEC_ID_FLAC ||
-                track->par->codec_id == AV_CODEC_ID_TRUEHD ||
-                track->par->codec_id == AV_CODEC_ID_OPUS) {
+                track->par->codec_id == AV_CODEC_ID_TRUEHD) {
                 if (track->mode != MODE_MP4) {
                     av_log(s, AV_LOG_ERROR, "%s only supported in MP4.\n", avcodec_get_name(track->par->codec_id));
                     return AVERROR(EINVAL);
