@@ -232,6 +232,11 @@ fate-mov-t35-rndr-track: CMD = run ffprobe$(PROGSSUF)$(EXESUF) -show_entries str
 FATE_MOV_FFMPEG-$(call REMUX, MP4 MOV, OPUS_ENCODER LAVFI_INDEV PCM_U8_DECODER ANULLSRC_FILTER ARESAMPLE_FILTER) += fate-mov-mp4-opus-trim
 fate-mov-mp4-opus-trim: CMD = transcode lavfi "anullsrc=r=48000:cl=stereo:d=0.021" mp4 "-auto_conversion_filters -c:a opus -strict -2 -use_editlist 0" "-c copy"
 
+# MOV uses a Core Audio cookie in wave instead of the MP4 dOps box.
+FATE_MOV_FFMPEG_FFPROBE-$(call REMUX, MOV MOV, OPUS_ENCODER LAVFI_INDEV PCM_U8_DECODER ANULLSRC_FILTER ARESAMPLE_FILTER) += fate-mov-opus-wave
+fate-mov-opus-wave: CMD = transcode lavfi "anullsrc=r=48000:cl=stereo:d=0.021" mov "-auto_conversion_filters -c:a opus -strict -2 -use_editlist 0" "-c copy" \
+  "-show_entries stream=codec_tag_string,extradata_size:packet=duration:packet_side_data=side_data_type,discard_padding -of compact"
+
 # Decrypt and check the trim, then probe without a key and check that
 # ciphertext does not produce discard padding.
 FATE_MOV_FFMPEG_FFPROBE-$(call REMUX, MP4 MOV, OPUS_ENCODER LAVFI_INDEV PCM_U8_DECODER ANULLSRC_FILTER ARESAMPLE_FILTER) += fate-mov-mp4-opus-cenc-trim
@@ -308,6 +313,9 @@ fate-mov-mp4-aac-sbr-best-fit-ts: CMD = framecrc -best_fit_ts 1 -i $(TARGET_SAMP
 FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call REMUX, MP4 MOV, OGG_DEMUXER VORBIS_DECODER) \
                           += fate-mov-mp4-chapters
 fate-mov-mp4-chapters: CMD = transcode ogg $(TARGET_SAMPLES)/vorbis/vorbis_chapter_extension_demo.ogg mp4 "-c copy" "-c copy -t 0.1" "-show_chapters"
+
+FATE_MOV_FFMPEG_SAMPLES-$(call REMUX, MOV) += fate-mov-vorbis-remux
+fate-mov-vorbis-remux: CMD = transcode mov $(TARGET_SAMPLES)/mov/vorbis.mov mov "-map 0:a -map_metadata -1 -map_chapters -1 -c copy" "-c copy -t 0.1"
 
 # Seek in a fragmented file with a chapter track: the chapter track's samples
 # all sit in the first fragment, and its own seek must not send the read
@@ -535,10 +543,27 @@ fate-mov-aac-head-skip-duration: CMD = transcode mov $(TARGET_SAMPLES)/audiomatc
 FATE_MOV_FFMPEG_SAMPLES-$(call REMUX, MOV, QDMC_DECODER) += fate-mov-qdmc-remux
 fate-mov-qdmc-remux: CMD = transcode mov $(TARGET_SAMPLES)/qdmc/rumcoke.mov mov "-c copy -t 0.4" "-c copy"
 
-# Reserved colour values must not be written to colr
+# Preserve code point 3 even though the reader reports it as unspecified.
 FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call REMUX, MP4 MOV, H264_PARSER H264_DECODER) += fate-mov-colr-reserved-color-tags
 fate-mov-colr-reserved-color-tags: CMD = stream_remux mov $(TARGET_SAMPLES)/mov/test_iibbibb.mp4 "" mp4 \
     "-map 0:v -frames:v 1 -color_primaries 3 -color_trc 3 -colorspace 3" "" "-c:v copy" \
+    "-select_streams v -show_entries stream=color_primaries,color_transfer,color_space -of default=nw=1"
+
+# Preserve caller-supplied byte-sized codes even when the reader has no name for them.
+FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call REMUX, MOV, H264_PARSER H264_DECODER) += fate-mov-colr-forward-color-tags
+fate-mov-colr-forward-color-tags: CMD = stream_remux mov $(TARGET_SAMPLES)/mov/test_iibbibb.mp4 "" mov \
+    "-map 0:v -frames:v 1 -color_primaries 255 -color_trc 255 -colorspace 255" "" "-c:v copy" \
+    "-select_streams v -show_entries stream=color_primaries,color_transfer,color_space -of default=nw=1"
+
+FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call REMUX, MP4 MOV, H264_PARSER H264_DECODER) += fate-mov-mp4-colr-forward-color-tags
+fate-mov-mp4-colr-forward-color-tags: CMD = stream_remux mov $(TARGET_SAMPLES)/mov/test_iibbibb.mp4 "" mp4 \
+    "-map 0:v -frames:v 1 -color_primaries 255 -color_trc 255 -colorspace 255" "" "-c:v copy" \
+    "-select_streams v -show_entries stream=color_primaries,color_transfer,color_space -of default=nw=1"
+
+# nclx keeps CICP codes that nclc aliases or cannot signal.
+FATE_MOV_FFMPEG_FFPROBE_SAMPLES-$(call REMUX, MP4 MOV, H264_PARSER H264_DECODER) += fate-mov-mp4-colr-distinct-color-tags
+fate-mov-mp4-colr-distinct-color-tags: CMD = stream_remux mov $(TARGET_SAMPLES)/mov/test_iibbibb.mp4 "" mp4 \
+    "-map 0:v -frames:v 1 -color_primaries smpte240m -color_trc bt2020-10 -colorspace rgb" "" "-c:v copy" \
     "-select_streams v -show_entries stream=color_primaries,color_transfer,color_space -of default=nw=1"
 
 # nclc signals gamma 2.8 as an unspecified transfer with a gama atom
