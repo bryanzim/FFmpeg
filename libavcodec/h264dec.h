@@ -150,6 +150,8 @@ typedef struct H264Picture {
     int reference;
     int recovered;          ///< picture at IDR or recovery point + recovery count
     int invalid_gap;
+    int concealed;          ///< gap dummy standing in for a missing picture
+    int missing_ref;        ///< this picture, or a reference it used, was missing
     int sei_recovery_frame_cnt;
     int needs_fg;           ///< whether picture needs film grain synthesis (see `f_grain`)
 

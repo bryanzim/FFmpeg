@@ -37,6 +37,8 @@
 #include "libavutil/thread.h"
 #include "libavutil/video_enc_params.h"
 
+#include <stdatomic.h>
+
 #include "codec_internal.h"
 #include "internal.h"
 #include "error_resilience.h"
@@ -1044,6 +1046,19 @@ static int finalize_frame(H264Context *h, AVFrame *dst, H264Picture *out, int *g
             !(h->avctx->flags2 & AV_CODEC_FLAG2_SHOW_ALL)
         )
             return 0;
+
+        /* A gray picture is a gap stand-in, not a decoded image. Keep the
+         * sample and mark it so the caller can conceal it without a hole. */
+        if (out->gray) {
+            out->missing_ref = 1;
+            if (out->decode_error_flags) {
+                atomic_fetch_or_explicit(out->decode_error_flags,
+                                         FF_DECODE_ERROR_MISSING_REFERENCE,
+                                         memory_order_relaxed);
+            }
+            if (out->f)
+                out->f->decode_error_flags |= FF_DECODE_ERROR_MISSING_REFERENCE;
+        }
 
         if (!h->avctx->hwaccel && !ff_decode_skip_all_pixels(h->avctx) &&
             (out->field_poc[0] == INT_MAX ||
