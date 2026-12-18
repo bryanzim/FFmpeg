@@ -401,6 +401,7 @@ int ff_h264_update_thread_context(AVCodecContext *dst,
     h->width_from_caller    = h1->width_from_caller;
     h->height_from_caller   = h1->height_from_caller;
     h->first_field          = h1->first_field;
+    h->missing_fields       = h1->missing_fields;
     h->picture_structure    = h1->picture_structure;
     h->mb_aff_frame         = h1->mb_aff_frame;
     h->droppable            = h1->droppable;
@@ -519,6 +520,8 @@ static int h264_frame_start(H264Context *h)
     pic->mmco_reset  = 0;
     pic->recovered   = 0;
     pic->invalid_gap = 0;
+    pic->concealed   = 0;
+    pic->missing_ref = 0;
     pic->sei_recovery_frame_cnt = h->sei.recovery_point.recovery_frame_cnt;
 
     pic->f->pict_type = h->slice_ctx[0].slice_type;
@@ -928,8 +931,9 @@ static enum AVPixelFormat get_pixel_format(H264Context *h, int force_callback,
         return AVERROR_INVALIDDATA;
     }
 
-    /* hwaccels take one self-contained slice NAL, not three */
-    if (data_partitioning) {
+    /* hwaccels take one self-contained slice NAL, not three,
+     * and all slices of a field in one packet */
+    if (data_partitioning || (h->avctx->flags2 & AV_CODEC_FLAG2_CHUNKS)) {
         pix_fmts[0] = fmt[-1];
         fmt         = pix_fmts + 1;
     }
@@ -1590,6 +1594,7 @@ static int h264_field_start(H264Context *h, const H264SliceContext *sl,
         h->poc.prev_frame_num        %= 1 << sps->log2_max_frame_num;
         h->cur_pic_ptr->frame_num = h->poc.prev_frame_num;
         h->cur_pic_ptr->invalid_gap = !sps->gaps_in_frame_num_allowed_flag;
+        h->cur_pic_ptr->concealed = 1;
         ff_thread_report_progress(&h->cur_pic_ptr->tf, INT_MAX, 0);
         ff_thread_report_progress(&h->cur_pic_ptr->tf, INT_MAX, 1);
 
@@ -1677,6 +1682,8 @@ static int h264_field_start(H264Context *h, const H264SliceContext *sl,
                 /* This frame was already output, we cannot draw into it
                  * anymore.
                  */
+                ff_thread_report_progress(&h->cur_pic_ptr->tf, INT_MAX,
+                                          h->picture_structure==PICT_BOTTOM_FIELD);
                 h->first_field = 1;
                 h->cur_pic_ptr = NULL;
             } else {
