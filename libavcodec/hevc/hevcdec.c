@@ -2972,10 +2972,6 @@ static int hls_decode_entry_wpp(AVCodecContext *avctx, void *hevc_lclist,
     lc->sub.size   = lc->sh->size[ctb_row];
     lc->sub.opened = 0;
 
-    /* Slices starting mid-row skip the initialization below */
-    if (ctb_row)
-        ff_init_cabac_decoder(&lc->sub.cc, lc->sub.data, lc->sub.size);
-
     while(more_data && ctb_addr_ts < sps->ctb_size) {
         int x_ctb = (ctb_addr_rs % sps->ctb_width) << sps->log2_ctb_size;
         int y_ctb = (ctb_addr_rs / sps->ctb_width) << sps->log2_ctb_size;
@@ -3290,9 +3286,11 @@ static int decode_tiles_row_major(HEVCContext *s, const HEVCLayerContext *l,
 
         bind_slice_ctx(lc, t->seg->sh, t->seg->rpl, t->seg->collocated_ref);
 
-        if (enter)
+        if (enter) {
             substream_load(&lc->sub, t->seg->data, t->seg->size,
                            t->seg->qp_y_seed);
+            lc->sub.qPy_pred = t->seg->sh->slice_qp;
+        }
 
         ret = decode_ctb(s, l, lc, rs);
         if (ret < 0)
@@ -3943,7 +3941,7 @@ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
     if (ff_decode_skip_all_pixels(s->avctx))
         return 0;
 
-    if (s->avctx->profile == AV_PROFILE_HEVC_SCC) {
+    if (s->avctx->profile == AV_PROFILE_HEVC_SCC || pps->pps_curr_pic_ref_enabled_flag) {
         av_log(s->avctx, AV_LOG_ERROR,
                "SCC profile is not yet implemented in hevc native decoder.\n");
         return AVERROR_PATCHWELCOME;
@@ -3962,6 +3960,8 @@ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
     bind_current_slice(s, &s->local_ctx[0]);
 
     s->local_ctx[0].sub.first_qp_group = !s->sh.dependent_slice_segment_flag;
+    if (!s->sh.dependent_slice_segment_flag)
+        s->local_ctx[0].sub.qPy_pred = s->sh.slice_qp;
 
     if (!pps->cu_qp_delta_enabled_flag)
         s->local_ctx[0].sub.qp_y = s->sh.slice_qp;
@@ -3971,6 +3971,7 @@ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
 
     if (s->avctx->active_thread_type == FF_THREAD_SLICE  &&
         s->sh.num_entry_point_offsets > 0                &&
+        s->sh.slice_ctb_addr_rs % pps->sps->ctb_width == 0 &&
         pps->num_tile_rows == 1 && pps->num_tile_columns == 1)
         return hls_slice_data_wpp(s, nal);
 
@@ -4855,18 +4856,27 @@ fail:
             ret = fret;
     }
 
+    int had_picture = 0;
     for (int i = 0; i < FF_ARRAY_ELEMS(s->layers); i++) {
         HEVCLayerContext *l = &s->layers[i];
 
         if (!l->cur_frame)
             continue;
 
+        had_picture = 1;
         if (ret >= 0)
             ret = hevc_frame_end(s, l);
 
         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
             ff_progress_frame_report(&l->cur_frame->tf, INT_MAX);
     }
+
+    /* A parameter-set packet at a random access point must not consume the
+     * end-of-sequence state. The following CRA still has to drop RASL pictures
+     * that reference frames which were never delivered. An EOS NAL in this
+     * packet has already set eos and must be kept. */
+    if (!had_picture && !s->eos)
+        s->eos = s->last_eos;
 
     return ret;
 }
@@ -5272,12 +5282,18 @@ static av_cold void hevc_decode_flush(AVCodecContext *avctx)
 {
     HEVCContext *s = avctx->priv_data;
     ff_hevc_flush_dpb(s);
+    av_container_fifo_drain(s->output_fifo, av_container_fifo_can_read(s->output_fifo));
     ff_hevc_reset_sei(&s->sei);
     ff_dovi_ctx_flush(&s->dovi_ctx);
     av_buffer_unref(&s->rpu_buf);
     s->nb_tile_slices    = 0;
     s->tile_slices_frame = NULL;
     s->eos = 1;
+    s->last_eos = 1;
+    /* Drop RASL until the next IRAP recalculates NoRaslOutputFlag. After a seek
+     * or file change those pictures still reference frames that were never sent;
+     * with DXVA that poisons the DPB and the rest of the sequence stays corrupt. */
+    s->no_rasl_output_flag = 1;
     s->skipping_frame = 0;
 
     if (FF_HW_HAS_CB(avctx, flush))

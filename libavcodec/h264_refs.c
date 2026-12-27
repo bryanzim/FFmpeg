@@ -25,7 +25,9 @@
  * @author Michael Niedermayer <michaelni@gmx.at>
  */
 
+#include <assert.h>
 #include <inttypes.h>
+#include <stdatomic.h>
 
 #include "libavutil/avassert.h"
 #include "avcodec.h"
@@ -34,7 +36,20 @@
 #include "golomb.h"
 #include "mpegutils.h"
 
-#include <assert.h>
+static void h264_mark_missing_reference(H264Context *h)
+{
+    if (!h->cur_pic_ptr)
+        return;
+
+    if (h->cur_pic_ptr->decode_error_flags) {
+        atomic_fetch_or_explicit(h->cur_pic_ptr->decode_error_flags,
+                                 FF_DECODE_ERROR_MISSING_REFERENCE,
+                                 memory_order_relaxed);
+    } else if (h->cur_pic_ptr->f) {
+        h->cur_pic_ptr->f->decode_error_flags |= FF_DECODE_ERROR_MISSING_REFERENCE;
+    }
+    h->cur_pic_ptr->missing_ref = 1;
+}
 
 static void pic_as_field(H264Ref *pic, const int parity)
 {
@@ -402,11 +417,18 @@ int ff_h264_build_ref_list(H264Context *h, H264SliceContext *sl)
                 for (int i = 0; i < FF_ARRAY_ELEMS(h->last_pocs); i++)
                     h->last_pocs[i] = INT_MIN;
                 if (h->default_ref[list].parent
-                    && !(!FIELD_PICTURE(h) && (h->default_ref[list].reference&3) != 3))
+                    && !(!FIELD_PICTURE(h) && (h->default_ref[list].reference&3) != 3)) {
                     sl->ref_list[list][index] = h->default_ref[list];
-                else
+                    h264_mark_missing_reference(h);
+                } else
                     return -1;
             }
+            if (sl->ref_list[list][index].parent &&
+                (sl->ref_list[list][index].parent->concealed ||
+                 sl->ref_list[list][index].parent->invalid_gap ||
+                 sl->ref_list[list][index].parent->missing_ref ||
+                 (sl->ref_list[list][index].parent->gray && h->non_gray)))
+                h264_mark_missing_reference(h);
             if (h->noref_gray>0 && sl->ref_list[list][index].parent->gray && h->non_gray) {
                 for (int j=0; j<sl->list_count; j++) {
                     int list2 = (list+j)&1;
