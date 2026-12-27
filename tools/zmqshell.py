@@ -2,11 +2,13 @@
 
 import argparse
 import cmd
+import contextlib
 import logging
 import sys
+
 import zmq
 
-HELP = '''
+HELP = """
 Provide a shell used to send interactive commands to a zmq filter.
 
 The command assumes there is a running zmq or azmq filter acting as a
@@ -22,14 +24,14 @@ TARGET COMMAND [COMMAND_ARGS]
 See the zmq/azmq filters documentation for more details, and the
 zeromq documentation at:
 https://zeromq.org/
-'''
+"""
 
-logging.basicConfig(format='zmqshell|%(levelname)s> %(message)s', level=logging.INFO)
+logging.basicConfig(format="zmqshell|%(levelname)s> %(message)s", level=logging.INFO)
 log = logging.getLogger()
 
 
 class LavfiCmd(cmd.Cmd):
-    prompt = 'lavfi> '
+    prompt = "lavfi> "
 
     def __init__(self, bind_address):
         context = zmq.Context()
@@ -37,31 +39,32 @@ class LavfiCmd(cmd.Cmd):
         self.requester.connect(bind_address)
         cmd.Cmd.__init__(self)
 
-    def onecmd(self, cmd):
-        if cmd == 'EOF':
+    def onecmd(self, line):
+        if line == "EOF":
             sys.exit(0)
-        log.info(f"Sending command: {cmd}")
-        self.requester.send_string(cmd)
+        log.info(f"Sending command: {line}")
+        self.requester.send_string(line)
         response = self.requester.recv_string()
         log.info(f"Received response: {response}")
 
 
-class Formatter(
-    argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter
-):
+class Formatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
     pass
 
 
 def main():
     parser = argparse.ArgumentParser(description=HELP, formatter_class=Formatter)
-    parser.add_argument('--bind-address', '-b', default='tcp://localhost:5555', help='specify bind address used to communicate with ZMQ')
+    parser.add_argument(
+        "--bind-address",
+        "-b",
+        default="tcp://localhost:5555",
+        help="specify bind address used to communicate with ZMQ",
+    )
 
     args = parser.parse_args()
-    try:
-        LavfiCmd(args.bind_address).cmdloop('FFmpeg libavfilter interactive shell')
-    except KeyboardInterrupt:
-        pass
+    with contextlib.suppress(KeyboardInterrupt):
+        LavfiCmd(args.bind_address).cmdloop("FFmpeg libavfilter interactive shell")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

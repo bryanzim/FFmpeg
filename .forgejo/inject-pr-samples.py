@@ -83,7 +83,7 @@ def validate_path(path):
     if ".." in p.parts:
         raise ValueError(f"path must not contain '..': {path!r}")
     if not p.parts:
-        raise ValueError(f"empty path")
+        raise ValueError("empty path")
     if len(p.parts) > MAX_PATH_DEPTH:
         raise ValueError(f"path too deep (max {MAX_PATH_DEPTH} components): {path!r}")
 
@@ -113,7 +113,7 @@ def download(url, dst):
             if dst.exists() and digest(dst) != digest(tmp_path):
                 raise ValueError(f"already exists with different content: {dst}")
             tmp_path.rename(dst)
-        except:
+        except Exception:
             tmp_path.unlink(missing_ok=True)
             raise
 

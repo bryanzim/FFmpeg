@@ -1,0 +1,19 @@
+# Ruff lints and formats the Python scripts in this tree.
+target-version = "py38"
+line-length = 100
+
+[lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
