@@ -51,6 +51,8 @@
 /src
 /mapfile
 /tools/python/__pycache__/
+__pycache__/
+.ruff_cache/
 /libavcodec/vulkan/*.c
 /libavfilter/vulkan/*.c
 /.*/
