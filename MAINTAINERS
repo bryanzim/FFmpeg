@@ -183,7 +183,7 @@ Codecs:
   celp_filters.*                        Vitor Sessak
   cinepak.c                             Roberto Togni
   cinepakenc.c                          Rl / Aetey G.T. AB
-  ccaption_dec.c                        Anshul Maheshwari, Aman Gupta
+  ccaption_dec.c                        Anshul Maheshwari, Aman Gupta, Devin Heitmueller
   cljr                                  Alex Beregszaszi
   cpia.c                                Stephan Hilb
   cscd.c                                Reimar Doeffinger
@@ -526,6 +526,7 @@ Protocols:
   libssh.c                              Lukasz Marek
   libzmq.c                              Andriy Gelman
   mms*.c                                Ronald S. Bultje
+  tls*                              [2] Jack Lau
   udp.c                                 Luca Abeni
   icecast.c                         [2] Marvin Scholz (CC <epirat07@gmail.com>)
 

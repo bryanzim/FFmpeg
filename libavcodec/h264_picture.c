@@ -94,6 +94,8 @@ static void h264_copy_picture_params(H264Picture *dst, const H264Picture *src)
     dst->recovered     = src->recovered;
     dst->gray          = src->gray;
     dst->invalid_gap   = src->invalid_gap;
+    dst->concealed     = src->concealed;
+    dst->missing_ref   = src->missing_ref;
     dst->sei_recovery_frame_cnt = src->sei_recovery_frame_cnt;
     dst->mb_width      = src->mb_width;
     dst->mb_height     = src->mb_height;
@@ -204,7 +206,7 @@ int ff_h264_field_end(H264Context *h, H264SliceContext *sl, int in_setup)
         h->poc.prev_frame_num        = h->poc.frame_num;
     }
 
-    if (avctx->hwaccel) {
+    if (avctx->hwaccel && h->current_slice) {
         err = FF_HW_SIMPLE_CALL(avctx, end_frame);
         if (err < 0)
             av_log(avctx, AV_LOG_ERROR,
