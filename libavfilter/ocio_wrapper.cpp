@@ -18,8 +18,22 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include "ocio_wrapper.hpp"
+
+extern "C"
+{
+#include "formats.h"
+#include "libavutil/dict.h"
+#include "libavutil/frame.h"
+#include "libavutil/pixdesc.h"
+}
+
 #include <OpenColorIO/OpenColorIO.h>
+
+#include <array>
+#include <cstdint>
 #include <exception>
+#include <stdexcept>
 
 namespace OCIO = OCIO_NAMESPACE;
 
@@ -33,12 +47,6 @@ struct OCIOState
 
 extern "C"
 {
-
-#include "formats.h"
-#include "ocio_wrapper.hpp"
-#include <libavutil/frame.h>
-#include <libavutil/pixdesc.h>
-#include <libavutil/dict.h>
 
     // Helper to map AV_PIX_FMT to OCIO BitDepth
     static OCIO::BitDepth get_ocio_depth(int format)
@@ -73,18 +81,22 @@ extern "C"
     static OCIO::ConstContextRcPtr add_context_params(OCIO::ConstConfigRcPtr config, AVDictionary *params)
     {
 
-        OCIO::ConstContextRcPtr context = config->getCurrentContext();
+        OCIO::ConstContextRcPtr context{ config->getCurrentContext() };
         if (!params)
+        {
             return context;
+        }
         if (!context)
+        {
             return nullptr;
+        }
 
-        OCIO::ContextRcPtr ctx = context->createEditableCopy();
+        OCIO::ContextRcPtr ctx{ context->createEditableCopy() };
         if (!ctx)
         {
             return context;
         }
-        const AVDictionaryEntry *e = NULL;
+        const AVDictionaryEntry *e{ nullptr };
         while ((e = av_dict_iterate(params, e)))
         {
             ctx->setStringVar(e->key, e->value);
@@ -98,33 +110,43 @@ extern "C"
     {
         try
         {
-            OCIOState *s = new OCIOState();
+            OCIOState *s{ new OCIOState() };
             if (!config_path)
+            {
                 s->config = OCIO::Config::CreateFromEnv();
+            }
             else
+            {
                 s->config = OCIO::Config::CreateFromFile(config_path);
+            }
 
             if (!s->config || !input_color_space || !output_color_space)
             {
                 av_log(ctx, AV_LOG_ERROR, "Error: Config or color spaces invalid.\n");
                 if (!s->config)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Config is null\n");
+                }
                 if (!input_color_space)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Input color space is null\n");
+                }
                 if (!output_color_space)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Output color space is null\n");
+                }
                 delete s;
                 return nullptr;
             }
 
             // ColorSpace Transform: InputSpace -> OutputSpace
-            OCIO::ColorSpaceTransformRcPtr cst = OCIO::ColorSpaceTransform::Create();
+            OCIO::ColorSpaceTransformRcPtr cst{ OCIO::ColorSpaceTransform::Create() };
             cst->setSrc(input_color_space);
             cst->setDst(output_color_space);
-            auto context = add_context_params(s->config, params);
+            auto context{ add_context_params(s->config, params) };
             s->processor = s->config->getProcessor(context, cst, OCIO::TRANSFORM_DIR_FORWARD);
 
-            return (OCIOHandle)s;
+            return static_cast<OCIOHandle>(s);
         }
         catch (OCIO::Exception &e)
         {
@@ -145,39 +167,53 @@ extern "C"
         try
         {
 
-            OCIOState *s = new OCIOState();
+            OCIOState *s{ new OCIOState() };
             if (!config_path)
+            {
                 s->config = OCIO::Config::CreateFromEnv();
+            }
             else
+            {
                 s->config = OCIO::Config::CreateFromFile(config_path);
+            }
 
             if (!s->config || !input_color_space || !display || !view)
             {
                 av_log(ctx, AV_LOG_ERROR, "Error: Config or arguments invalid.\n");
                 if (!s->config)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Config is null\n");
+                }
                 if (!input_color_space)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Input color space is null\n");
+                }
                 if (!display)
+                {
                     av_log(ctx, AV_LOG_ERROR, "Display is null\n");
+                }
                 if (!view)
+                {
                     av_log(ctx, AV_LOG_ERROR, "View is null\n");
+                }
                 delete s;
                 return nullptr;
             }
 
             // Display/View Transform: InputSpace -> Display/View
-            OCIO::DisplayViewTransformRcPtr dv = OCIO::DisplayViewTransform::Create();
+            OCIO::DisplayViewTransformRcPtr dv{ OCIO::DisplayViewTransform::Create() };
             dv->setSrc(input_color_space);
             dv->setDisplay(display);
             dv->setView(view);
-            OCIO::TransformDirection direction = OCIO::TRANSFORM_DIR_FORWARD;
+            OCIO::TransformDirection direction{ OCIO::TRANSFORM_DIR_FORWARD };
             if (inverse)
+            {
                 direction = OCIO::TRANSFORM_DIR_INVERSE;
-            OCIO::ConstContextRcPtr context = add_context_params(s->config, params);
+            }
+            OCIO::ConstContextRcPtr context{ add_context_params(s->config, params) };
             s->processor = s->config->getProcessor(context, dv, direction);
 
-            return (OCIOHandle)s;
+            return static_cast<OCIOHandle>(s);
         }
         catch (OCIO::Exception &e)
         {
@@ -200,18 +236,20 @@ extern "C"
                 av_log(ctx, AV_LOG_ERROR, "File transform is null\n");
                 return nullptr;
             }
-            OCIOState *s = new OCIOState();
+            OCIOState *s{ new OCIOState() };
 
             // File Transform: InputSpace -> FileTransform -> OutputSpace
-            OCIO::FileTransformRcPtr ft = OCIO::FileTransform::Create();
+            OCIO::FileTransformRcPtr ft{ OCIO::FileTransform::Create() };
             ft->setSrc(file_transform);
-            OCIO::TransformDirection direction = OCIO::TRANSFORM_DIR_FORWARD;
+            OCIO::TransformDirection direction{ OCIO::TRANSFORM_DIR_FORWARD };
             if (inverse)
+            {
                 direction = OCIO::TRANSFORM_DIR_INVERSE;
+            }
             s->config = OCIO::Config::Create();
             s->processor = s->config->getProcessor(ft, direction);
 
-            return (OCIOHandle)s;
+            return static_cast<OCIOHandle>(s);
         }
         catch (OCIO::Exception &e)
         {
@@ -230,24 +268,26 @@ extern "C"
     {
         try
         {
-            OCIOState *s = (OCIOState *)handle;
+            OCIOState *s{ static_cast<OCIOState *>(handle) };
             if (!s || !s->processor)
+            {
                 return -1;
+            }
 
-            OCIO::ConstProcessorRcPtr processor = s->processor;
-            const AVPixFmtDescriptor *in_desc = av_pix_fmt_desc_get((AVPixelFormat)input_format);
-            const AVPixFmtDescriptor *out_desc = av_pix_fmt_desc_get((AVPixelFormat)output_format);
+            OCIO::ConstProcessorRcPtr processor{ s->processor };
+            const AVPixFmtDescriptor *in_desc{ av_pix_fmt_desc_get(static_cast<AVPixelFormat>(input_format)) };
+            const AVPixFmtDescriptor *out_desc{ av_pix_fmt_desc_get(static_cast<AVPixelFormat>(output_format)) };
 
             if (!(in_desc->flags & AV_PIX_FMT_FLAG_ALPHA) && (out_desc->flags & AV_PIX_FMT_FLAG_ALPHA))
             {
                 // Supply opaque input alpha before the user's transform so it
                 // can use alpha in RGB calculations and transform alpha itself.
-                const double matrix[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0};
-                const double offset[4] = {0, 0, 0, 1};
-                OCIO::MatrixTransformRcPtr opaque = OCIO::MatrixTransform::Create();
-                opaque->setMatrix(matrix);
-                opaque->setOffset(offset);
-                OCIO::GroupTransformRcPtr group = OCIO::GroupTransform::Create();
+                const std::array<double, 16U> matrix{ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0 };
+                const std::array<double, 4U> offset{ 0, 0, 0, 1 };
+                OCIO::MatrixTransformRcPtr opaque{ OCIO::MatrixTransform::Create() };
+                opaque->setMatrix(matrix.data());
+                opaque->setOffset(offset.data());
+                OCIO::GroupTransformRcPtr group{ OCIO::GroupTransform::Create() };
                 group->appendTransform(opaque);
                 group->appendTransform(s->processor->createGroupTransform());
                 processor = s->config->getProcessor(group);
@@ -272,59 +312,61 @@ extern "C"
 
     static OCIO::ImageDesc *AVFrame2ImageDescSlice(AVFrame *frame, int y_start, int height)
     {
-        OCIO::BitDepth ocio_bitdepth = get_ocio_depth(frame->format);
+        OCIO::BitDepth ocio_bitdepth{ get_ocio_depth(frame->format) };
         if (ocio_bitdepth == OCIO::BIT_DEPTH_UNKNOWN)
         {
             throw std::runtime_error("Unsupported pixel format for OCIO processing");
         }
 
-        int stridex = frame->linesize[0];
-        const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get((enum AVPixelFormat)frame->format);
+        int stridex{ frame->linesize[0] };
+        const AVPixFmtDescriptor *desc{ av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame->format)) };
         if (!desc)
         {
             throw std::runtime_error("Invalid pixel format descriptor");
         }
 
-        bool is_planar = desc && (desc->flags & AV_PIX_FMT_FLAG_PLANAR);
+        bool is_planar{ desc && (desc->flags & AV_PIX_FMT_FLAG_PLANAR) };
 
         if (is_planar)
         {
             // For planar, we need to offset each plane
-            uint8_t *red = frame->data[2] + y_start * frame->linesize[2];
-            uint8_t *green = frame->data[0] + y_start * frame->linesize[0];
-            uint8_t *blue = frame->data[1] + y_start * frame->linesize[1];
-            uint8_t *alpha = (desc->nb_components == 4) ? (frame->data[3] + y_start * frame->linesize[3]) : nullptr;
+            std::uint8_t *red{ frame->data[2] + y_start * frame->linesize[2] };
+            std::uint8_t *green{ frame->data[0] + y_start * frame->linesize[0] };
+            std::uint8_t *blue{ frame->data[1] + y_start * frame->linesize[1] };
+            std::uint8_t *alpha{ (desc->nb_components == 4) ? (frame->data[3] + y_start * frame->linesize[3]) : nullptr };
 
-            return new OCIO::PlanarImageDesc((void *)red, (void *)green, (void *)blue, (void *)alpha, frame->width,
+            return new OCIO::PlanarImageDesc(static_cast<void *>(red), static_cast<void *>(green), static_cast<void *>(blue), static_cast<void *>(alpha), frame->width,
                                              height, ocio_bitdepth, desc->comp[0].step, stridex);
         }
 
-        uint8_t *data = frame->data[0] + y_start * frame->linesize[0];
+        std::uint8_t *data{ frame->data[0] + y_start * frame->linesize[0] };
         // Note we are assuming that these are RGB or RGBA channel ordering.
         // And are also likely to be integer.
-        return new OCIO::PackedImageDesc((void *)data, frame->width, height, desc->nb_components, ocio_bitdepth,
+        return new OCIO::PackedImageDesc(static_cast<void *>(data), frame->width, height, desc->nb_components, ocio_bitdepth,
                                          desc->comp[0].depth / 8, desc->comp[0].step, frame->linesize[0]);
     }
 
     int ocio_apply(AVFilterContext *ctx, OCIOHandle handle, AVFrame *input_frame, AVFrame *output_frame, int y_start,
                    int height)
     {
-        OCIOState *s = (OCIOState *)handle;
+        OCIOState *s{ static_cast<OCIOState *>(handle) };
         if (!s || !s->cpu)
+        {
             return -1;
+        }
 
         try
         {
             if (input_frame == output_frame)
             {
-                OCIO::ImageDesc *imgDesc = AVFrame2ImageDescSlice(input_frame, y_start, height);
+                OCIO::ImageDesc *imgDesc{ AVFrame2ImageDescSlice(input_frame, y_start, height) };
                 s->cpu->apply(*imgDesc);
                 delete imgDesc;
                 return 0;
             }
 
-            OCIO::ImageDesc *input = AVFrame2ImageDescSlice(input_frame, y_start, height);
-            OCIO::ImageDesc *output = AVFrame2ImageDescSlice(output_frame, y_start, height);
+            OCIO::ImageDesc *input{ AVFrame2ImageDescSlice(input_frame, y_start, height) };
+            OCIO::ImageDesc *output{ AVFrame2ImageDescSlice(output_frame, y_start, height) };
             s->cpu->apply(*input, *output);
 
             delete input;
@@ -348,11 +390,13 @@ extern "C"
         }
     }
 
-    void ocio_destroy_processor(AVFilterContext *ctx, OCIOHandle handle)
+    void ocio_destroy_processor([[maybe_unused]] AVFilterContext *ctx, OCIOHandle handle)
     {
         if (!handle)
+        {
             return;
-        delete (OCIOState *)handle;
+        }
+        delete static_cast<OCIOState *>(handle);
     }
 
 } // extern "C"

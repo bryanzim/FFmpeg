@@ -26,11 +26,22 @@ extern "C"
 #include "libavformat/internal.h"
 }
 
+extern "C"
+{
+#include "avdevice.h"
+#include "libavformat/avformat.h"
+#include "libavutil/bswap.h"
+#include "libavutil/imgutils.h"
+#include "libavutil/intreadwrite.h"
+}
+
 #include <DeckLinkAPIVersion.h>
 #include <DeckLinkAPI.h>
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0e030000
 #include <DeckLinkAPI_v14_2_1.h>
 #endif
+
+#include "decklink_common.h"
 
 #ifdef _WIN32
 #include <DeckLinkAPI_i.c>
@@ -49,31 +60,24 @@ extern "C"
 #endif
 #endif
 
-extern "C"
-{
-#include "libavformat/avformat.h"
-#include "libavutil/imgutils.h"
-#include "libavutil/intreadwrite.h"
-#include "libavutil/bswap.h"
-#include "avdevice.h"
-}
-
-#include "decklink_common.h"
+#include <array>
+#include <cstdint>
+#include <cstring>
 
 static IDeckLinkIterator *decklink_create_iterator(AVFormatContext *avctx)
 {
     IDeckLinkIterator *iter;
 
 #ifdef _WIN32
-    if (CoInitialize(NULL) < 0)
+    if (CoInitialize(nullptr) < 0)
     {
         av_log(avctx, AV_LOG_ERROR, "COM initialization failed.\n");
-        return NULL;
+        return nullptr;
     }
 
-    if (CoCreateInstance(CLSID_CDeckLinkIterator, NULL, CLSCTX_ALL, IID_IDeckLinkIterator, (void **)&iter) != S_OK)
+    if (CoCreateInstance(CLSID_CDeckLinkIterator, nullptr, CLSCTX_ALL, IID_IDeckLinkIterator, reinterpret_cast<void **>(&iter)) != S_OK)
     {
-        iter = NULL;
+        iter = nullptr;
     }
 #else
     iter = CreateDeckLinkIteratorInstance();
@@ -87,31 +91,35 @@ static IDeckLinkIterator *decklink_create_iterator(AVFormatContext *avctx)
     else
     {
         IDeckLinkAPIInformation *api;
-        int64_t version;
+        std::int64_t version;
 #ifdef _WIN32
-        if (CoCreateInstance(CLSID_CDeckLinkAPIInformation, NULL, CLSCTX_ALL, IID_IDeckLinkAPIInformation,
-                             (void **)&api) != S_OK)
+        if (CoCreateInstance(CLSID_CDeckLinkAPIInformation, nullptr, CLSCTX_ALL, IID_IDeckLinkAPIInformation,
+                             reinterpret_cast<void **>(&api)) != S_OK)
         {
-            api = NULL;
+            api = nullptr;
         }
 #else
         api = CreateDeckLinkAPIInformationInstance();
 #endif
-        if (api && api->GetInt(BMDDeckLinkAPIVersion, &version) == S_OK)
+        if (api && (api->GetInt(BMDDeckLinkAPIVersion, &version) == S_OK))
         {
             if (version < BLACKMAGIC_DECKLINK_API_VERSION)
+            {
                 av_log(avctx, AV_LOG_WARNING,
-                       "Installed DeckLink drivers are too old and may be incompatible with the SDK this module was "
-                       "built against. "
-                       "Make sure you have DeckLink drivers " BLACKMAGIC_DECKLINK_API_VERSION_STRING
-                       " or newer installed.\n");
+                "Installed DeckLink drivers are too old and may be incompatible with the SDK this module was "
+                "built against. "
+                "Make sure you have DeckLink drivers " BLACKMAGIC_DECKLINK_API_VERSION_STRING
+                " or newer installed.\n");
+            }
         }
         else
         {
             av_log(avctx, AV_LOG_ERROR, "Failed to check installed DeckLink API version.\n");
         }
         if (api)
+        {
             api->Release();
+        }
     }
 
     return iter;
@@ -122,9 +130,11 @@ static int decklink_get_attr_string(IDeckLink *dl, BMDDeckLinkAttributeID cfg_id
     DECKLINK_STR tmp;
     HRESULT hr;
     IDeckLinkProfileAttributes *attr;
-    *s = NULL;
-    if (dl->QueryInterface(IID_IDeckLinkProfileAttributes, (void **)&attr) != S_OK)
+    *s = nullptr;
+    if (dl->QueryInterface(IID_IDeckLinkProfileAttributes, reinterpret_cast<void **>(&attr)) != S_OK)
+    {
         return AVERROR_EXTERNAL;
+    }
     hr = attr->GetString(cfg_id, &tmp);
     attr->Release();
     if (hr == S_OK)
@@ -132,7 +142,9 @@ static int decklink_get_attr_string(IDeckLink *dl, BMDDeckLinkAttributeID cfg_id
         *s = DECKLINK_STRDUP(tmp);
         DECKLINK_FREE(tmp);
         if (!*s)
+        {
             return AVERROR(ENOMEM);
+        }
     }
     else if (hr == E_FAIL)
     {
@@ -143,15 +155,15 @@ static int decklink_get_attr_string(IDeckLink *dl, BMDDeckLinkAttributeID cfg_id
 
 static int decklink_select_input(AVFormatContext *avctx, BMDDeckLinkConfigurationID cfg_id)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
-    BMDDeckLinkAttributeID attr_id = (cfg_id == bmdDeckLinkConfigAudioInputConnection)
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
+    BMDDeckLinkAttributeID attr_id{ (cfg_id == bmdDeckLinkConfigAudioInputConnection)
                                          ? BMDDeckLinkAudioInputConnections
-                                         : BMDDeckLinkVideoInputConnections;
-    int64_t bmd_input =
-        (cfg_id == bmdDeckLinkConfigAudioInputConnection) ? (int64_t)ctx->audio_input : (int64_t)ctx->video_input;
-    const char *type_name = (cfg_id == bmdDeckLinkConfigAudioInputConnection) ? "audio" : "video";
-    int64_t supported_connections = 0;
+                                         : BMDDeckLinkVideoInputConnections };
+    std::int64_t bmd_input{
+        (cfg_id == bmdDeckLinkConfigAudioInputConnection) ? static_cast<std::int64_t>(ctx->audio_input) : static_cast<std::int64_t>(ctx->video_input) };
+    const char *type_name{ (cfg_id == bmdDeckLinkConfigAudioInputConnection) ? "audio" : "video" };
+    std::int64_t supported_connections{ 0 };
     HRESULT res;
 
     if (bmd_input)
@@ -180,44 +192,58 @@ static int decklink_select_input(AVFormatContext *avctx, BMDDeckLinkConfiguratio
 static DECKLINK_BOOL field_order_eq(enum AVFieldOrder field_order, BMDFieldDominance bmd_field_order)
 {
     if (field_order == AV_FIELD_UNKNOWN)
+    {
         return true;
-    if ((field_order == AV_FIELD_TT || field_order == AV_FIELD_TB) && bmd_field_order == bmdUpperFieldFirst)
+    }
+    if (((field_order == AV_FIELD_TT) || (field_order == AV_FIELD_TB)) && (bmd_field_order == bmdUpperFieldFirst))
+    {
         return true;
-    if ((field_order == AV_FIELD_BB || field_order == AV_FIELD_BT) && bmd_field_order == bmdLowerFieldFirst)
+    }
+    if (((field_order == AV_FIELD_BB) || (field_order == AV_FIELD_BT)) && (bmd_field_order == bmdLowerFieldFirst))
+    {
         return true;
-    if (field_order == AV_FIELD_PROGRESSIVE &&
-        (bmd_field_order == bmdProgressiveFrame || bmd_field_order == bmdProgressiveSegmentedFrame))
+    }
+    if ((field_order == AV_FIELD_PROGRESSIVE) &&
+        ((bmd_field_order == bmdProgressiveFrame) || (bmd_field_order == bmdProgressiveSegmentedFrame)))
+    {
         return true;
+    }
     return false;
 }
 
 int ff_decklink_set_configs(AVFormatContext *avctx, decklink_direction_t direction)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
     HRESULT res;
 
     if (ctx->duplex_mode)
     {
-        DECKLINK_BOOL duplex_supported = false;
+        DECKLINK_BOOL duplex_supported{ false };
 
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
-        IDeckLinkProfileManager *manager = NULL;
-        if (ctx->dl->QueryInterface(IID_IDeckLinkProfileManager, (void **)&manager) == S_OK)
+        IDeckLinkProfileManager *manager{ nullptr };
+        if (ctx->dl->QueryInterface(IID_IDeckLinkProfileManager, reinterpret_cast<void **>(&manager)) == S_OK)
+        {
             duplex_supported = true;
+        }
 #else
         if (ctx->attr->GetFlag(BMDDeckLinkSupportsDuplexModeConfiguration, &duplex_supported) != S_OK)
+        {
             duplex_supported = false;
+        }
 #endif
 
         if (duplex_supported)
         {
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
-            IDeckLinkProfile *profile = NULL;
+            IDeckLinkProfile *profile{ nullptr };
             BMDProfileID bmd_profile_id;
 
-            if (ctx->duplex_mode < 0 || ctx->duplex_mode >= FF_ARRAY_ELEMS(decklink_profile_id_map))
+            if ((ctx->duplex_mode < 0) || (static_cast<std::size_t>(ctx->duplex_mode) >= decklink_profile_id_map.size()))
+            {
                 return EINVAL;
+            }
             bmd_profile_id = decklink_profile_id_map[ctx->duplex_mode];
             res = manager->GetProfile(bmd_profile_id, &profile);
             if (res == S_OK)
@@ -231,10 +257,14 @@ int ff_decklink_set_configs(AVFormatContext *avctx, decklink_direction_t directi
                                    ctx->duplex_mode == 2 ? bmdDuplexModeFull : bmdDuplexModeHalf);
 #endif
             if (res != S_OK)
+            {
                 av_log(avctx, AV_LOG_WARNING, "Setting duplex mode failed.\n");
+            }
             else
+            {
                 av_log(avctx, AV_LOG_VERBOSE, "Successfully set duplex mode to %s duplex.\n",
-                       ctx->duplex_mode == 2 || ctx->duplex_mode == 4 ? "full" : "half");
+                (ctx->duplex_mode == 2) || (ctx->duplex_mode == 4) ? "full" : "half");
+            }
         }
         else
         {
@@ -246,49 +276,69 @@ int ff_decklink_set_configs(AVFormatContext *avctx, decklink_direction_t directi
         int ret;
         ret = decklink_select_input(avctx, bmdDeckLinkConfigAudioInputConnection);
         if (ret < 0)
+        {
             return ret;
+        }
         ret = decklink_select_input(avctx, bmdDeckLinkConfigVideoInputConnection);
         if (ret < 0)
+        {
             return ret;
+        }
     }
-    if (direction == DIRECTION_OUT && cctx->timing_offset != INT_MIN)
+    if ((direction == DIRECTION_OUT) && (cctx->timing_offset != INT_MIN))
     {
         res = ctx->cfg->SetInt(bmdDeckLinkConfigReferenceInputTimingOffset, cctx->timing_offset);
         if (res != S_OK)
-            av_log(avctx, AV_LOG_WARNING, "Setting timing offset failed.\n");
-    }
-
-    if (direction == DIRECTION_OUT && ctx->link > 0)
-    {
-        res = ctx->cfg->SetInt(bmdDeckLinkConfigSDIOutputLinkConfiguration, ctx->link);
-        if (res != S_OK)
-            av_log(avctx, AV_LOG_WARNING, "Setting link configuration failed.\n");
-        else
-            av_log(avctx, AV_LOG_VERBOSE, "Successfully set link configuration: 0x%x.\n", ctx->link);
-        if (ctx->link == bmdLinkConfigurationQuadLink && cctx->sqd >= 0)
         {
-            res = ctx->cfg->SetFlag(bmdDeckLinkConfigQuadLinkSDIVideoOutputSquareDivisionSplit, cctx->sqd);
-            if (res != S_OK)
-                av_log(avctx, AV_LOG_WARNING, "Setting SquareDivisionSplit failed.\n");
-            else
-                av_log(avctx, AV_LOG_VERBOSE, "Successfully set SquareDivisionSplit.\n");
+            av_log(avctx, AV_LOG_WARNING, "Setting timing offset failed.\n");
         }
     }
 
-    if (direction == DIRECTION_OUT && cctx->level_a >= 0)
+    if ((direction == DIRECTION_OUT) && (ctx->link > 0))
     {
-        DECKLINK_BOOL level_a_supported = false;
+        res = ctx->cfg->SetInt(bmdDeckLinkConfigSDIOutputLinkConfiguration, ctx->link);
+        if (res != S_OK)
+        {
+            av_log(avctx, AV_LOG_WARNING, "Setting link configuration failed.\n");
+        }
+        else
+        {
+            av_log(avctx, AV_LOG_VERBOSE, "Successfully set link configuration: 0x%x.\n", ctx->link);
+        }
+        if ((ctx->link == bmdLinkConfigurationQuadLink) && (cctx->sqd >= 0))
+        {
+            res = ctx->cfg->SetFlag(bmdDeckLinkConfigQuadLinkSDIVideoOutputSquareDivisionSplit, cctx->sqd);
+            if (res != S_OK)
+            {
+                av_log(avctx, AV_LOG_WARNING, "Setting SquareDivisionSplit failed.\n");
+            }
+            else
+            {
+                av_log(avctx, AV_LOG_VERBOSE, "Successfully set SquareDivisionSplit.\n");
+            }
+        }
+    }
+
+    if ((direction == DIRECTION_OUT) && (cctx->level_a >= 0))
+    {
+        DECKLINK_BOOL level_a_supported{ false };
 
         if (ctx->attr->GetFlag(BMDDeckLinkSupportsSMPTELevelAOutput, &level_a_supported) != S_OK)
+        {
             level_a_supported = false;
+        }
 
         if (level_a_supported)
         {
             res = ctx->cfg->SetFlag(bmdDeckLinkConfigSMPTELevelAOutput, cctx->level_a);
             if (res != S_OK)
+            {
                 av_log(avctx, AV_LOG_WARNING, "Setting SMPTE levelA failed.\n");
+            }
             else
+            {
                 av_log(avctx, AV_LOG_VERBOSE, "Successfully set SMPTE levelA.\n");
+            }
         }
         else
         {
@@ -302,8 +352,8 @@ int ff_decklink_set_configs(AVFormatContext *avctx, decklink_direction_t directi
 int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb_num, int tb_den,
                            enum AVFieldOrder field_order, decklink_direction_t direction)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
     DECKLINK_BOOL support;
 #else
@@ -311,7 +361,7 @@ int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb
 #endif
     IDeckLinkDisplayModeIterator *itermode;
     IDeckLinkDisplayMode *mode;
-    int i = 1;
+    int i{ 1 };
     HRESULT res;
 
     av_log(
@@ -334,26 +384,28 @@ int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb
         return AVERROR(EIO);
     }
 
-    char format_buf[] = "    ";
+    std::array<char, 5U> format_buf{ ' ', ' ', ' ', ' ', '\0' };
     if (cctx->format_code)
-        memcpy(format_buf, cctx->format_code, FFMIN(strlen(cctx->format_code), sizeof(format_buf)));
-    BMDDisplayMode target_mode = (BMDDisplayMode)AV_RB32(format_buf);
-    AVRational target_tb = av_make_q(tb_num, tb_den);
+    {
+        std::memcpy(format_buf.data(), cctx->format_code, FFMIN(std::strlen(cctx->format_code), format_buf.size()));
+    }
+    BMDDisplayMode target_mode{ static_cast<BMDDisplayMode>(AV_RB32(format_buf.data())) };
+    AVRational target_tb{ av_make_q(tb_num, tb_den) };
     ctx->bmd_mode = bmdModeUnknown;
-    while ((ctx->bmd_mode == bmdModeUnknown) && itermode->Next(&mode) == S_OK)
+    while ((ctx->bmd_mode == bmdModeUnknown) && (itermode->Next(&mode) == S_OK))
     {
         BMDTimeValue bmd_tb_num, bmd_tb_den;
-        int bmd_width = mode->GetWidth();
-        int bmd_height = mode->GetHeight();
-        BMDDisplayMode bmd_mode = mode->GetDisplayMode();
-        BMDFieldDominance bmd_field_dominance = mode->GetFieldDominance();
+        int bmd_width{ mode->GetWidth() };
+        int bmd_height{ mode->GetHeight() };
+        BMDDisplayMode bmd_mode{ mode->GetDisplayMode() };
+        BMDFieldDominance bmd_field_dominance{ mode->GetFieldDominance() };
 
         mode->GetFrameRate(&bmd_tb_num, &bmd_tb_den);
-        AVRational mode_tb = av_make_q(bmd_tb_num, bmd_tb_den);
+        AVRational mode_tb{ av_make_q(bmd_tb_num, bmd_tb_den) };
 
-        if ((bmd_width == width && bmd_height == height && !av_cmp_q(mode_tb, target_tb) &&
+        if (((bmd_width == width) && (bmd_height == height) && !av_cmp_q(mode_tb, target_tb) &&
              field_order_eq(field_order, bmd_field_dominance)) ||
-            target_mode == bmd_mode)
+            (target_mode == bmd_mode))
         {
             ctx->bmd_mode = bmd_mode;
             ctx->bmd_width = bmd_width;
@@ -363,37 +415,43 @@ int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb
             ctx->bmd_field_dominance = bmd_field_dominance;
             av_log(avctx, AV_LOG_INFO, "Found Decklink mode %d x %d with rate %.2f%s\n", bmd_width, bmd_height,
                    1 / av_q2d(mode_tb),
-                   (ctx->bmd_field_dominance == bmdLowerFieldFirst || ctx->bmd_field_dominance == bmdUpperFieldFirst)
+                   ((ctx->bmd_field_dominance == bmdLowerFieldFirst) || (ctx->bmd_field_dominance == bmdUpperFieldFirst))
                        ? "(i)"
                        : "");
         }
 
         mode->Release();
-        i++;
+        ++i;
     }
 
     itermode->Release();
 
     if (ctx->bmd_mode == bmdModeUnknown)
+    {
         return -1;
+    }
 
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b050000
     if (direction == DIRECTION_IN)
     {
-        BMDDisplayMode actualMode = ctx->bmd_mode;
-        if (ctx->dli->DoesSupportVideoMode(ctx->video_input, ctx->bmd_mode, ctx->raw_format, bmdNoVideoInputConversion,
-                                           bmdSupportedVideoModeDefault, &actualMode, &support) != S_OK ||
-            !support || ctx->bmd_mode != actualMode)
+        BMDDisplayMode actualMode{ ctx->bmd_mode };
+        if ((ctx->dli->DoesSupportVideoMode(ctx->video_input, ctx->bmd_mode, ctx->raw_format, bmdNoVideoInputConversion,
+                                           bmdSupportedVideoModeDefault, &actualMode, &support) != S_OK) ||
+            !support || (ctx->bmd_mode != actualMode))
+        {
             return -1;
+        }
     }
     else
     {
-        BMDDisplayMode actualMode = ctx->bmd_mode;
-        if (ctx->dlo->DoesSupportVideoMode(bmdVideoConnectionUnspecified, ctx->bmd_mode, ctx->raw_format,
+        BMDDisplayMode actualMode{ ctx->bmd_mode };
+        if ((ctx->dlo->DoesSupportVideoMode(bmdVideoConnectionUnspecified, ctx->bmd_mode, ctx->raw_format,
                                            bmdNoVideoOutputConversion, bmdSupportedVideoModeDefault, &actualMode,
-                                           &support) != S_OK ||
-            !support || ctx->bmd_mode != actualMode)
+                                           &support) != S_OK) ||
+            !support || (ctx->bmd_mode != actualMode))
+        {
             return -1;
+        }
     }
     return 0;
 #elif BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
@@ -401,37 +459,43 @@ int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb
     {
         if (ctx->dli->DoesSupportVideoMode(ctx->video_input, ctx->bmd_mode, ctx->raw_format,
                                            bmdSupportedVideoModeDefault, &support) != S_OK)
+        {
             return -1;
+        }
     }
     else
     {
-        BMDDisplayMode actualMode = ctx->bmd_mode;
-        if (ctx->dlo->DoesSupportVideoMode(bmdVideoConnectionUnspecified, ctx->bmd_mode, ctx->raw_format,
-                                           bmdSupportedVideoModeDefault, &actualMode, &support) != S_OK ||
-            !support || ctx->bmd_mode != actualMode)
+        BMDDisplayMode actualMode{ ctx->bmd_mode };
+        if ((ctx->dlo->DoesSupportVideoMode(bmdVideoConnectionUnspecified, ctx->bmd_mode, ctx->raw_format,
+                                           bmdSupportedVideoModeDefault, &actualMode, &support) != S_OK) ||
+            !support || (ctx->bmd_mode != actualMode))
         {
             return -1;
         }
     }
     if (support)
+    {
         return 0;
+    }
 #else
     if (direction == DIRECTION_IN)
     {
-        if (ctx->dli->DoesSupportVideoMode(ctx->bmd_mode, ctx->raw_format, bmdVideoOutputFlagDefault, &support, NULL) !=
+        if (ctx->dli->DoesSupportVideoMode(ctx->bmd_mode, ctx->raw_format, bmdVideoOutputFlagDefault, &support, nullptr) !=
             S_OK)
+        {
             return -1;
+        }
     }
     else
     {
         if (!ctx->supports_vanc ||
-            ctx->dlo->DoesSupportVideoMode(ctx->bmd_mode, ctx->raw_format, bmdVideoOutputVANC, &support, NULL) !=
-                S_OK ||
-            support != bmdDisplayModeSupported)
+            (ctx->dlo->DoesSupportVideoMode(ctx->bmd_mode, ctx->raw_format, bmdVideoOutputVANC, &support, nullptr) !=
+                S_OK) ||
+            (support != bmdDisplayModeSupported))
         {
             /* Try without VANC enabled */
             if (ctx->dlo->DoesSupportVideoMode(ctx->bmd_mode, ctx->raw_format, bmdVideoOutputFlagDefault, &support,
-                                               NULL) != S_OK)
+                                               nullptr) != S_OK)
             {
                 return -1;
             }
@@ -439,7 +503,9 @@ int ff_decklink_set_format(AVFormatContext *avctx, int width, int height, int tb
         }
     }
     if (support == bmdDisplayModeSupported)
+    {
         return 0;
+    }
 #endif
 
     return -1;
@@ -450,11 +516,11 @@ int ff_decklink_set_format(AVFormatContext *avctx, decklink_direction_t directio
     return ff_decklink_set_format(avctx, 0, 0, 0, 0, AV_FIELD_UNKNOWN, direction);
 }
 
-void ff_decklink_packet_queue_init(AVFormatContext *avctx, DecklinkPacketQueue *q, int64_t queue_size)
+void ff_decklink_packet_queue_init(AVFormatContext *avctx, DecklinkPacketQueue *q, std::int64_t queue_size)
 {
-    memset(q, 0, sizeof(DecklinkPacketQueue));
-    pthread_mutex_init(&q->mutex, NULL);
-    pthread_cond_init(&q->cond, NULL);
+    std::memset(q, 0, sizeof(DecklinkPacketQueue));
+    pthread_mutex_init(&q->mutex, nullptr);
+    pthread_cond_init(&q->cond, nullptr);
     q->avctx = avctx;
     q->max_q_size = queue_size;
 }
@@ -491,11 +557,11 @@ unsigned long long ff_decklink_packet_queue_size(DecklinkPacketQueue *q)
 
 int ff_decklink_packet_queue_put(DecklinkPacketQueue *q, AVPacket *pkt)
 {
-    int pkt_size = pkt->size;
+    int pkt_size{ pkt->size };
     int ret;
 
     // Drop Packet if queue size is > maximum queue size
-    if (ff_decklink_packet_queue_size(q) > (uint64_t)q->max_q_size)
+    if (ff_decklink_packet_queue_size(q) > static_cast<std::uint64_t>(q->max_q_size))
     {
         av_packet_unref(pkt);
         av_log(q->avctx, AV_LOG_WARNING, "Decklink input buffer overrun!\n");
@@ -510,10 +576,10 @@ int ff_decklink_packet_queue_put(DecklinkPacketQueue *q, AVPacket *pkt)
 
     pthread_mutex_lock(&q->mutex);
 
-    ret = ff_packet_list_put(&q->pkt_list, pkt, NULL, 0);
+    ret = ff_packet_list_put(&q->pkt_list, pkt, nullptr, 0);
     if (ret == 0)
     {
-        q->nb_packets++;
+        ++q->nb_packets;
         q->size += pkt_size + sizeof(AVPacket);
         pthread_cond_signal(&q->cond);
     }
@@ -537,7 +603,7 @@ int ff_decklink_packet_queue_get(DecklinkPacketQueue *q, AVPacket *pkt, int bloc
         ret = ff_packet_list_get(&q->pkt_list, pkt);
         if (ret == 0)
         {
-            q->nb_packets--;
+            --q->nb_packets;
             q->size -= pkt->size + sizeof(AVPacket);
             ret = 1;
             break;
@@ -556,10 +622,10 @@ int ff_decklink_packet_queue_get(DecklinkPacketQueue *q, AVPacket *pkt, int bloc
     return ret;
 }
 
-int64_t ff_decklink_packet_queue_peekpts(DecklinkPacketQueue *q)
+std::int64_t ff_decklink_packet_queue_peekpts(DecklinkPacketQueue *q)
 {
     PacketListEntry *pkt1;
-    int64_t pts = -1;
+    std::int64_t pts{ -1 };
 
     pthread_mutex_lock(&q->mutex);
     pkt1 = q->pkt_list.head;
@@ -575,32 +641,38 @@ int64_t ff_decklink_packet_queue_peekpts(DecklinkPacketQueue *q)
 int ff_decklink_list_devices(AVFormatContext *avctx, struct AVDeviceInfoList *device_list, int show_inputs,
                              int show_outputs)
 {
-    IDeckLink *dl = NULL;
-    IDeckLinkIterator *iter = decklink_create_iterator(avctx);
-    int ret = 0;
+    IDeckLink *dl{ nullptr };
+    IDeckLinkIterator *iter{ decklink_create_iterator(avctx) };
+    int ret{ 0 };
 
     if (!iter)
+    {
         return AVERROR(EIO);
+    }
 
-    while (ret == 0 && iter->Next(&dl) == S_OK)
+    while ((ret == 0) && (iter->Next(&dl) == S_OK))
     {
         IDeckLinkOutput_v14_2_1 *output_config;
         IDeckLinkInput_v14_2_1 *input_config;
-        const char *display_name = NULL;
-        const char *unique_name = NULL;
-        AVDeviceInfo *new_device = NULL;
-        int add = 0;
+        const char *display_name{ nullptr };
+        const char *unique_name{ nullptr };
+        AVDeviceInfo *new_device{ nullptr };
+        int add{ 0 };
 
         ret = decklink_get_attr_string(dl, BMDDeckLinkDisplayName, &display_name);
         if (ret < 0)
+        {
             goto next;
+        }
         ret = decklink_get_attr_string(dl, BMDDeckLinkDeviceHandle, &unique_name);
         if (ret < 0)
+        {
             goto next;
+        }
 
         if (show_outputs)
         {
-            if (dl->QueryInterface(IID_IDeckLinkOutput_v14_2_1, (void **)&output_config) == S_OK)
+            if (dl->QueryInterface(IID_IDeckLinkOutput_v14_2_1, reinterpret_cast<void **>(&output_config)) == S_OK)
             {
                 output_config->Release();
                 add = 1;
@@ -609,7 +681,7 @@ int ff_decklink_list_devices(AVFormatContext *avctx, struct AVDeviceInfoList *de
 
         if (show_inputs)
         {
-            if (dl->QueryInterface(IID_IDeckLinkInput_v14_2_1, (void **)&input_config) == S_OK)
+            if (dl->QueryInterface(IID_IDeckLinkInput_v14_2_1, reinterpret_cast<void **>(&input_config)) == S_OK)
             {
                 input_config->Release();
                 add = 1;
@@ -618,7 +690,7 @@ int ff_decklink_list_devices(AVFormatContext *avctx, struct AVDeviceInfoList *de
 
         if (add == 1)
         {
-            new_device = (AVDeviceInfo *)av_mallocz(sizeof(AVDeviceInfo));
+            new_device = static_cast<AVDeviceInfo *>(av_mallocz(sizeof(AVDeviceInfo)));
             if (!new_device)
             {
                 ret = AVERROR(ENOMEM);
@@ -629,7 +701,7 @@ int ff_decklink_list_devices(AVFormatContext *avctx, struct AVDeviceInfoList *de
             new_device->device_description = av_strdup(display_name);
 
             if (!new_device->device_name || !new_device->device_description ||
-                av_dynarray_add_nofree(&device_list->devices, &device_list->nb_devices, new_device) < 0)
+                (av_dynarray_add_nofree(&device_list->devices, &device_list->nb_devices, new_device) < 0))
             {
                 ret = AVERROR(ENOMEM);
                 av_freep(&new_device->device_name);
@@ -653,18 +725,20 @@ int ff_decklink_list_devices(AVFormatContext *avctx, struct AVDeviceInfoList *de
    "-list_devices" argument). */
 void ff_decklink_list_devices_legacy(AVFormatContext *avctx, int show_inputs, int show_outputs)
 {
-    struct AVDeviceInfoList *device_list = NULL;
+    struct AVDeviceInfoList *device_list{ nullptr };
     int ret;
 
-    device_list = (struct AVDeviceInfoList *)av_mallocz(sizeof(AVDeviceInfoList));
+    device_list = static_cast<AVDeviceInfoList *>(av_mallocz(sizeof(AVDeviceInfoList)));
     if (!device_list)
+    {
         return;
+    }
 
     ret = ff_decklink_list_devices(avctx, device_list, show_inputs, show_outputs);
     if (ret == 0)
     {
         av_log(avctx, AV_LOG_INFO, "Blackmagic DeckLink %s devices:\n", show_inputs ? "input" : "output");
-        for (int i = 0; i < device_list->nb_devices; i++)
+        for (int i{ 0 }; i < device_list->nb_devices; ++i)
         {
             av_log(avctx, AV_LOG_INFO, "\t'%s'\n", device_list->devices[i]->device_description);
         }
@@ -674,11 +748,11 @@ void ff_decklink_list_devices_legacy(AVFormatContext *avctx, int show_inputs, in
 
 int ff_decklink_list_formats(AVFormatContext *avctx, decklink_direction_t direction)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
     IDeckLinkDisplayModeIterator *itermode;
     IDeckLinkDisplayMode *mode;
-    uint32_t format_code;
+    std::uint32_t format_code;
     HRESULT res;
 
     if (direction == DIRECTION_IN)
@@ -686,10 +760,14 @@ int ff_decklink_list_formats(AVFormatContext *avctx, decklink_direction_t direct
         int ret;
         ret = decklink_select_input(avctx, bmdDeckLinkConfigAudioInputConnection);
         if (ret < 0)
+        {
             return ret;
+        }
         ret = decklink_select_input(avctx, bmdDeckLinkConfigVideoInputConnection);
         if (ret < 0)
+        {
             return ret;
+        }
         res = ctx->dli->GetDisplayModeIterator(&itermode);
     }
     else
@@ -709,8 +787,8 @@ int ff_decklink_list_formats(AVFormatContext *avctx, decklink_direction_t direct
         BMDTimeValue tb_num, tb_den;
         mode->GetFrameRate(&tb_num, &tb_den);
         format_code = av_bswap32(mode->GetDisplayMode());
-        av_log(avctx, AV_LOG_INFO, "\n\t%.4s\t\t%ldx%ld at %d/%d fps", (char *)&format_code, mode->GetWidth(),
-               mode->GetHeight(), (int)tb_den, (int)tb_num);
+        av_log(avctx, AV_LOG_INFO, "\n\t%.4s\t\t%ldx%ld at %d/%d fps", static_cast<char *>(&format_code), mode->GetWidth(),
+               mode->GetHeight(), static_cast<int>(tb_den), static_cast<int>(tb_num));
         switch (mode->GetFieldDominance())
         {
         case bmdLowerFieldFirst: av_log(avctx, AV_LOG_INFO, " (interlaced, lower field first)"); break;
@@ -727,59 +805,73 @@ int ff_decklink_list_formats(AVFormatContext *avctx, decklink_direction_t direct
 
 void ff_decklink_cleanup(AVFormatContext *avctx)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
 
     if (ctx->dli)
+    {
         ctx->dli->Release();
+    }
     if (ctx->dlo)
+    {
         ctx->dlo->Release();
+    }
     if (ctx->attr)
+    {
         ctx->attr->Release();
+    }
     if (ctx->cfg)
+    {
         ctx->cfg->Release();
+    }
     if (ctx->dl)
+    {
         ctx->dl->Release();
+    }
 }
 
 int ff_decklink_init_device(AVFormatContext *avctx, const char *name)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
-    IDeckLink *dl = NULL;
-    IDeckLinkIterator *iter = decklink_create_iterator(avctx);
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
+    IDeckLink *dl{ nullptr };
+    IDeckLinkIterator *iter{ decklink_create_iterator(avctx) };
     if (!iter)
+    {
         return AVERROR_EXTERNAL;
+    }
 
     while (iter->Next(&dl) == S_OK)
     {
-        const char *display_name = NULL;
-        const char *unique_name = NULL;
+        const char *display_name{ nullptr };
+        const char *unique_name{ nullptr };
         decklink_get_attr_string(dl, BMDDeckLinkDisplayName, &display_name);
         decklink_get_attr_string(dl, BMDDeckLinkDeviceHandle, &unique_name);
-        if (display_name && !strcmp(name, display_name) || unique_name && !strcmp(name, unique_name))
+        if ((display_name && !std::strcmp(name, display_name)) || (unique_name && !std::strcmp(name, unique_name)))
         {
-            av_free((void *)unique_name);
-            av_free((void *)display_name);
+            av_free(const_cast<void *>(static_cast<const void *>(unique_name)));
+            av_free(const_cast<void *>(static_cast<const void *>(display_name)));
             ctx->dl = dl;
             break;
         }
-        av_free((void *)display_name);
-        av_free((void *)unique_name);
+        av_free(const_cast<void *>(static_cast<const void *>(display_name)));
+        av_free(const_cast<void *>(static_cast<const void *>(unique_name)));
         dl->Release();
     }
     iter->Release();
     if (!ctx->dl)
+    {
         return AVERROR(ENXIO);
+    }
 
-    if (ctx->dl->QueryInterface(IID_IDeckLinkConfiguration, (void **)&ctx->cfg) != S_OK)
+    if (ctx->dl->QueryInterface(IID_IDeckLinkConfiguration, reinterpret_cast<void **>(&ctx->cfg)) != S_OK)
     {
         av_log(avctx, AV_LOG_ERROR, "Could not get configuration interface for '%s'\n", name);
         ff_decklink_cleanup(avctx);
         return AVERROR_EXTERNAL;
     }
 
-    if (ctx->dl->QueryInterface(IID_IDeckLinkProfileAttributes, (void **)&ctx->attr) != S_OK)
+    if (ctx->dl->QueryInterface(IID_IDeckLinkProfileAttributes, reinterpret_cast<void **>(&ctx->attr)) != S_OK)
     {
         av_log(avctx, AV_LOG_ERROR, "Could not get attributes interface for '%s'\n", name);
         ff_decklink_cleanup(avctx);

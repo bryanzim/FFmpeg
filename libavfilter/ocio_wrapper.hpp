@@ -19,6 +19,7 @@
  */
 
 #pragma once
+
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -26,6 +27,7 @@ extern "C"
 {
 #endif
 
+    /* C API: keep a C typedef so vf_opencolorio.c can include this header. */
     typedef void *OCIOHandle;
 
     // Create an OCIO processor for Display/View transform.

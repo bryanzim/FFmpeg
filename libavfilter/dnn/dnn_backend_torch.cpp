@@ -23,17 +23,14 @@
  * DNN Torch backend implementation.
  */
 
-#include <torch/torch.h>
-#include <torch/script.h>
-
 extern "C"
 {
 #include "config.h"
-#include "dnn_io_proc.h"
 #include "dnn_backend_common.h"
-#include "libavutil/opt.h"
-#include "libavutil/mem.h"
+#include "dnn_io_proc.h"
 #include "libavutil/cpu.h"
+#include "libavutil/mem.h"
+#include "libavutil/opt.h"
 #if CONFIG_CUDA
 #include "libavutil/hwcontext.h"
 #include "libavutil/hwcontext_cuda.h"
@@ -44,7 +41,14 @@ extern "C"
 #include "safe_queue.h"
 }
 
-typedef struct THModel
+#include <torch/script.h>
+#include <torch/torch.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+struct THModel
 {
     DNNModel model;
     DnnContext *ctx;
@@ -53,33 +57,34 @@ typedef struct THModel
     Queue *task_queue;
     Queue *lltask_queue;
     int nb_requests;
-} THModel;
+};
 
-typedef struct THInferRequest
+struct THInferRequest
 {
     torch::Tensor *output;
     torch::Tensor *input_tensor;
-} THInferRequest;
+};
 
-typedef struct THRequestItem
+struct THRequestItem
 {
     THInferRequest *infer_request;
     LastLevelTaskItem **lltasks;
-    uint32_t lltask_count;
+    std::uint32_t lltask_count;
     DNNAsyncExecModule exec_module;
-} THRequestItem;
+};
 
 #define OFFSET(x) offsetof(THOptions, x)
 #define FLAGS AV_OPT_FLAG_FILTERING_PARAM
-static const AVOption dnn_th_options[] = {
-    {"optimize", "turn on graph executor optimization", OFFSET(optimize), AV_OPT_TYPE_INT, {.i64 = 0}, 0, 1, FLAGS},
-    {NULL}};
+static const std::array<AVOption, 2U> dnn_th_options{
+    AVOption{ "optimize", "turn on graph executor optimization", OFFSET(optimize), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 1, FLAGS },
+    AVOption{ nullptr }
+};
 
 static int extract_lltask_from_task(TaskItem *task, Queue *lltask_queue)
 {
-    THModel *th_model = (THModel *)task->model;
-    DnnContext *ctx = th_model->ctx;
-    LastLevelTaskItem *lltask = (LastLevelTaskItem *)av_malloc(sizeof(*lltask));
+    THModel *th_model{ static_cast<THModel *>(task->model) };
+    DnnContext *ctx{ th_model->ctx };
+    LastLevelTaskItem *lltask{ static_cast<LastLevelTaskItem *>(av_malloc(sizeof(*lltask))) };
     if (!lltask)
     {
         av_log(ctx, AV_LOG_ERROR, "Failed to allocate memory for LastLevelTaskItem\n");
@@ -100,16 +105,18 @@ static int extract_lltask_from_task(TaskItem *task, Queue *lltask_queue)
 static void th_free_request(THInferRequest *request)
 {
     if (!request)
+    {
         return;
+    }
     if (request->output)
     {
         delete (request->output);
-        request->output = NULL;
+        request->output = nullptr;
     }
     if (request->input_tensor)
     {
         delete (request->input_tensor);
-        request->input_tensor = NULL;
+        request->input_tensor = nullptr;
     }
     return;
 }
@@ -133,36 +140,44 @@ static void dnn_free_model_th(DNNModel **model)
 {
     THModel *th_model;
     if (!model || !*model)
+    {
         return;
+    }
 
-    th_model = (THModel *)(*model);
+    th_model = static_cast<THModel *>((*model));
 
     if (th_model->request_queue)
     {
         ff_dnn_wait_requests(th_model->request_queue, th_model->nb_requests);
         while (ff_safe_queue_size(th_model->request_queue) != 0)
         {
-            THRequestItem *item = (THRequestItem *)ff_safe_queue_pop_front(th_model->request_queue);
+            THRequestItem *item{ static_cast<THRequestItem *>(ff_safe_queue_pop_front(th_model->request_queue)) };
             destroy_request_item(&item);
         }
         ff_safe_queue_destroy(th_model->request_queue);
     }
 
     if (th_model->lltask_queue)
+    {
         ff_queue_destroy(th_model->lltask_queue);
+    }
     if (th_model->task_queue)
+    {
         ff_queue_destroy(th_model->task_queue);
+    }
 
     if (th_model->jit_model)
+    {
         delete th_model->jit_model;
+    }
 
     av_freep(&th_model);
-    *model = NULL;
+    *model = nullptr;
 }
 
-static int get_input_th(DNNModel *model, DNNData *input, const char *input_name)
+static int get_input_th(DNNModel *model, DNNData *input, [[maybe_unused]] const char *input_name)
 {
-    THModel *th_model = (THModel *)model;
+    THModel *th_model{ static_cast<THModel *>(model) };
 
     input->order = DCO_RGB;
     input->layout = DL_NCHW;
@@ -183,9 +198,9 @@ static int get_input_th(DNNModel *model, DNNData *input, const char *input_name)
          * detection rarely succeeds; set input_dtype=uint8 when it fails. */
         try
         {
-            auto forward_method = th_model->jit_model->get_method("forward");
-            auto graph = forward_method.graph();
-            auto graph_inputs = graph->inputs();
+            auto forward_method{ th_model->jit_model->get_method("forward") };
+            auto graph{ forward_method.graph() };
+            auto graph_inputs{ graph->inputs() };
             for (auto gi : graph_inputs)
             {
                 if (auto tt = gi->type()->cast<c10::TensorType>())
@@ -203,7 +218,7 @@ static int get_input_th(DNNModel *model, DNNData *input, const char *input_name)
                 }
             }
         }
-        catch (const c10::Error &e)
+        catch ([[maybe_unused]] const c10::Error &e)
         {
             av_log(th_model->ctx, AV_LOG_VERBOSE,
                    "Could not inspect model graph for input dtype, defaulting to DNN_FLOAT\n");
@@ -220,11 +235,10 @@ static void deleter(void *arg)
 }
 
 #if CONFIG_CUDA
-static void cuda_tensor_deleter(void *arg)
+static void cuda_tensor_deleter([[maybe_unused]] void *arg)
 {
     /* No-op: GPU memory is owned by FFmpeg AVBuffer ref-counting.
      * LibTorch must not free it. */
-    (void)arg;
 }
 
 /**
@@ -234,31 +248,31 @@ static void cuda_tensor_deleter(void *arg)
  * The resulting tensor is a zero-copy view over the frame's VRAM
  * buffer; the AVBuffer reference keeps the memory alive.
  */
-static int fill_model_input_th_cuda(THModel *th_model, THRequestItem *request)
+static int fill_model_input_th_cuda([[maybe_unused]] THModel *th_model, THRequestItem *request)
 {
-    THInferRequest *infer_request = request->infer_request;
-    LastLevelTaskItem *lltask = request->lltasks[0];
-    TaskItem *task = lltask->task;
-    AVFrame *frame = task->in_frame;
+    THInferRequest *infer_request{ request->infer_request };
+    LastLevelTaskItem *lltask{ request->lltasks[0] };
+    TaskItem *task{ lltask->task };
+    AVFrame *frame{ task->in_frame };
 
-    int height = frame->height;
-    int width = frame->width;
+    int height{ frame->height };
+    int width{ frame->width };
     /* linesize[0] is in bytes; for packed RGB/BGR it equals width * channels
      * plus alignment padding. Use it as the stride so PyTorch respects the
      * actual memory layout. */
-    int stride_bytes = frame->linesize[0];
-    int channels = stride_bytes / width; /* 3 for RGB24, 4 for RGB0/BGR0 */
+    int stride_bytes{ frame->linesize[0] };
+    int channels{ stride_bytes / width }; /* 3 for RGB24, 4 for RGB0/BGR0 */
 
     /* Wrap the GPU device pointer in a LibTorch tensor (no copy). */
-    torch::Tensor byte_tensor =
-        torch::from_blob(frame->data[0], {1, height, width, channels},
-                         {(long)(height * stride_bytes), (long)stride_bytes, (long)channels, 1L}, cuda_tensor_deleter,
-                         torch::TensorOptions().dtype(torch::kUInt8).device(torch::kCUDA));
+    torch::Tensor byte_tensor{
+        torch::from_blob(frame->data[0], { 1, height, width, channels },
+                         { static_cast<long>((height * stride_bytes)), static_cast<long>(stride_bytes), static_cast<long>(channels), 1L }, cuda_tensor_deleter,
+                         torch::TensorOptions().dtype(torch::kUInt8).device(torch::kCUDA)) };
 
     /* Convert NHWC uint8 → NCHW float32 in [0, 1] and keep on GPU. */
     *infer_request->input_tensor = byte_tensor.to(torch::kFloat32)
                                        .div(255.0f)
-                                       .permute({0, 3, 1, 2}) /* NHWC → NCHW */
+                                       .permute({ 0, 3, 1, 2 }) /* NHWC → NCHW */
                                        .slice(1, 0, 3)        /* drop alpha if present */
                                        .contiguous();
 
@@ -267,12 +281,12 @@ static int fill_model_input_th_cuda(THModel *th_model, THRequestItem *request)
 
 static void fill_model_output_th_cuda(THModel *th_model, TaskItem *task, torch::Tensor &out_slice)
 {
-    AVHWFramesContext *hw_frames_ctx = (AVHWFramesContext *)task->out_frame->hw_frames_ctx->data;
+    AVHWFramesContext *hw_frames_ctx{ reinterpret_cast<AVHWFramesContext *>(task->out_frame->hw_frames_ctx->data) };
 
     /* Determine channel layout from sw_format. */
-    int hw_channels = 3;
-    int rgb_start = 0;
-    bool needs_flip = false;
+    int hw_channels{ 3 };
+    int rgb_start{ 0 };
+    bool needs_flip{ false };
     switch (hw_frames_ctx->sw_format)
     {
     case AV_PIX_FMT_RGB24:
@@ -312,19 +326,21 @@ static void fill_model_output_th_cuda(THModel *th_model, TaskItem *task, torch::
     }
 
     /* Convert model output: NCHW float [0,1] → NHWC uint8 [0,255]. */
-    torch::Tensor out_u8 = out_slice.mul(255.0f).permute({0, 2, 3, 1}).to(torch::kUInt8).contiguous();
+    torch::Tensor out_u8{ out_slice.mul(255.0f).permute({ 0, 2, 3, 1 }).to(torch::kUInt8).contiguous() };
     if (needs_flip)
-        out_u8 = out_u8.flip({3});
+    {
+        out_u8 = out_u8.flip({ 3 });
+    }
 
-    int out_h = (int)out_u8.size(1);
-    int out_w = (int)out_u8.size(2);
+    int out_h{ static_cast<int>(out_u8.size(1)) };
+    int out_w{ static_cast<int>(out_u8.size(2)) };
 
     /* Map the output frame's VRAM into a tensor with correct
      * stride (linesize includes alignment padding). */
-    torch::Tensor out_frame_tensor = torch::from_blob(
-        task->out_frame->data[0], {1, out_h, out_w, hw_channels},
-        {(long)(out_h * task->out_frame->linesize[0]), (long)task->out_frame->linesize[0], (long)hw_channels, 1L},
-        cuda_tensor_deleter, torch::TensorOptions().dtype(torch::kUInt8).device(torch::kCUDA));
+    torch::Tensor out_frame_tensor{ torch::from_blob(
+        task->out_frame->data[0], { 1, out_h, out_w, hw_channels },
+        { static_cast<long>((out_h * task->out_frame->linesize[0])), static_cast<long>(task->out_frame->linesize[0]), static_cast<long>(hw_channels), 1L },
+        cuda_tensor_deleter, torch::TensorOptions().dtype(torch::kUInt8).device(torch::kCUDA)) };
 
     /* Device-to-Device copy into the correct channel slice. */
     out_frame_tensor.slice(3, rgb_start, rgb_start + 3).copy_(out_u8);
@@ -336,20 +352,20 @@ static void fill_model_output_th_cuda(THModel *th_model, TaskItem *task, torch::
 
 static int fill_model_input_th(THModel *th_model, THRequestItem *request)
 {
-    LastLevelTaskItem *lltask = NULL;
-    TaskItem *task = NULL;
-    THInferRequest *infer_request = NULL;
-    DNNData input = {0};
-    DnnContext *ctx = th_model->ctx;
+    LastLevelTaskItem *lltask{ nullptr };
+    TaskItem *task{ nullptr };
+    THInferRequest *infer_request{ nullptr };
+    DNNData input{};
+    DnnContext *ctx{ th_model->ctx };
     int ret, width_idx, height_idx, channel_idx;
-    int batch_size = ctx->batch_size;
-    void *batch_data = NULL;
-    size_t input_tensor_size;
-    int frame_size = 0;
+    int batch_size{ ctx->batch_size };
+    void *batch_data{ nullptr };
+    std::size_t input_tensor_size;
+    int frame_size{ 0 };
 
     infer_request = request->infer_request;
 
-    ret = get_input_th(&th_model->model, &input, NULL);
+    ret = get_input_th(&th_model->model, &input, nullptr);
     if (ret != 0)
     {
         goto err;
@@ -358,7 +374,7 @@ static int fill_model_input_th(THModel *th_model, THRequestItem *request)
     height_idx = dnn_get_height_idx_by_layout(input.layout);
     channel_idx = dnn_get_channel_idx_by_layout(input.layout);
 
-    lltask = (LastLevelTaskItem *)ff_queue_peek_front(th_model->lltask_queue);
+    lltask = static_cast<LastLevelTaskItem *>(ff_queue_peek_front(th_model->lltask_queue));
     if (!lltask)
     {
         ret = AVERROR(EINVAL);
@@ -369,7 +385,7 @@ static int fill_model_input_th(THModel *th_model, THRequestItem *request)
     input.dims[width_idx] = task->in_frame->width;
 
     frame_size = input.dims[height_idx] * input.dims[width_idx] * input.dims[channel_idx];
-    input_tensor_size = (input.dt == DNN_UINT8) ? sizeof(uint8_t) : sizeof(float);
+    input_tensor_size = (input.dt == DNN_UINT8) ? sizeof(std::uint8_t) : sizeof(float);
     batch_data = av_malloc(batch_size * frame_size * input_tensor_size);
     if (!batch_data)
     {
@@ -377,17 +393,19 @@ static int fill_model_input_th(THModel *th_model, THRequestItem *request)
         goto err;
     }
 
-    for (int i = 0; i < batch_size; i++)
+    for (int i{ 0 }; i < batch_size; ++i)
     {
-        lltask = (LastLevelTaskItem *)ff_queue_pop_front(th_model->lltask_queue);
+        lltask = static_cast<LastLevelTaskItem *>(ff_queue_pop_front(th_model->lltask_queue));
         if (!lltask)
+        {
             break;
+        }
 
         request->lltasks[i] = lltask;
         request->lltask_count = i + 1;
         task = lltask->task;
 
-        input.data = (char *)batch_data + i * frame_size * input_tensor_size;
+        input.data = static_cast<char *>(batch_data) + i * frame_size * input_tensor_size;
 
         switch (th_model->model.func_type)
         {
@@ -395,7 +413,7 @@ static int fill_model_input_th(THModel *th_model, THRequestItem *request)
             input.scale = (input.dt == DNN_UINT8) ? 1 : 255;
             if (task->do_ioproc)
             {
-                if (th_model->model.frame_pre_proc != NULL)
+                if (th_model->model.frame_pre_proc != nullptr)
                 {
                     th_model->model.frame_pre_proc(task->in_frame, &input, th_model->model.filter_ctx);
                 }
@@ -405,51 +423,57 @@ static int fill_model_input_th(THModel *th_model, THRequestItem *request)
                 }
             }
             break;
-        default: avpriv_report_missing_feature(NULL, "model function type %d", th_model->model.func_type); break;
+        default: avpriv_report_missing_feature(nullptr, "model function type %d", th_model->model.func_type); break;
         }
     }
 
     infer_request->input_tensor = new torch::Tensor();
     infer_request->output = new torch::Tensor();
     *infer_request->input_tensor = torch::from_blob(
-        batch_data, {request->lltask_count, input.dims[channel_idx], input.dims[height_idx], input.dims[width_idx]},
+        batch_data, { request->lltask_count, input.dims[channel_idx], input.dims[height_idx], input.dims[width_idx] },
         deleter, (input.dt == DNN_UINT8) ? torch::kUInt8 : torch::kFloat32);
 
     return 0;
 
 err:
     if (batch_data)
+    {
         av_freep(&batch_data);
+    }
     th_free_request(infer_request);
     return ret;
 }
 
 static int th_start_inference(void *args)
 {
-    THRequestItem *request = (THRequestItem *)args;
-    THInferRequest *infer_request = NULL;
-    LastLevelTaskItem *lltask = NULL;
-    TaskItem *task = NULL;
-    THModel *th_model = NULL;
-    DnnContext *ctx = NULL;
+    THRequestItem *request{ static_cast<THRequestItem *>(args) };
+    THInferRequest *infer_request{ nullptr };
+    LastLevelTaskItem *lltask{ nullptr };
+    TaskItem *task{ nullptr };
+    THModel *th_model{ nullptr };
+    DnnContext *ctx{ nullptr };
     std::vector<torch::jit::IValue> inputs;
     torch::NoGradGuard no_grad;
 
     if (!request)
     {
-        av_log(NULL, AV_LOG_ERROR, "THRequestItem is NULL\n");
+        av_log(nullptr, AV_LOG_ERROR, "THRequestItem is NULL\n");
         return AVERROR(EINVAL);
     }
     infer_request = request->infer_request;
     lltask = request->lltasks[0];
     task = lltask->task;
-    th_model = (THModel *)task->model;
+    th_model = static_cast<THModel *>(task->model);
     ctx = th_model->ctx;
 
     if (ctx->torch_option.optimize)
+    {
         torch::jit::setGraphExecutorOptimize(true);
+    }
     else
+    {
         torch::jit::setGraphExecutorOptimize(false);
+    }
 
     if (!infer_request->input_tensor || !infer_request->output)
     {
@@ -457,10 +481,12 @@ static int th_start_inference(void *args)
         return DNN_GENERIC_ERROR;
     }
     // Transfer tensor to the same device as model
-    const char *device_name = ctx->device ? ctx->device : "cpu";
+    const char *device_name{ ctx->device ? ctx->device : "cpu" };
     c10::Device device(device_name);
     if (infer_request->input_tensor->device() != device)
+    {
         *infer_request->input_tensor = infer_request->input_tensor->to(device);
+    }
     inputs.push_back(*infer_request->input_tensor);
 
     *infer_request->output = th_model->jit_model->forward(inputs).toTensor();
@@ -470,21 +496,21 @@ static int th_start_inference(void *args)
 
 static void infer_completion_callback(void *args)
 {
-    THRequestItem *request = (THRequestItem *)args;
-    THInferRequest *infer_request = request->infer_request;
-    LastLevelTaskItem *lltask = request->lltasks[0];
-    THModel *th_model = (THModel *)lltask->task->model;
-    torch::Tensor *output = infer_request->output;
-    DNNData outputs = {0};
+    THRequestItem *request{ static_cast<THRequestItem *>(args) };
+    THInferRequest *infer_request{ request->infer_request };
+    LastLevelTaskItem *lltask{ request->lltasks[0] };
+    THModel *th_model{ static_cast<THModel *>(lltask->task->model) };
+    torch::Tensor *output{ infer_request->output };
+    DNNData outputs{};
 
-    auto slices = torch::split(*output, /*split_size=*/1, /*dim=*/0);
-    for (uint32_t i = 0; i < request->lltask_count; i++)
+    auto slices{ torch::split(*output, /*split_size=*/1, /*dim=*/0) };
+    for (std::uint32_t i{ 0U }; i < request->lltask_count; ++i)
     {
         lltask = request->lltasks[i];
-        TaskItem *task = lltask->task;
-        int ret = 0;
-        torch::Tensor out_slice = slices[i];
-        c10::IntArrayRef sizes = out_slice.sizes();
+        TaskItem *task{ lltask->task };
+        int ret{ 0 };
+        torch::Tensor out_slice{ slices[i] };
+        c10::IntArrayRef sizes{ out_slice.sizes() };
 
         outputs.order = DCO_RGB;
         outputs.layout = DL_NCHW;
@@ -526,10 +552,12 @@ static void infer_completion_callback(void *args)
                 {
 #endif
                     if (out_slice.device() != torch::kCPU)
+                    {
                         out_slice = out_slice.to(torch::kCPU);
+                    }
                     outputs.scale = (outputs.dt == DNN_UINT8) ? 1 : 255;
                     outputs.data = out_slice.data_ptr();
-                    if (th_model->model.frame_post_proc != NULL)
+                    if (th_model->model.frame_post_proc != nullptr)
                     {
                         ret = th_model->model.frame_post_proc(task->out_frame, &outputs, th_model->model.filter_ctx);
                     }
@@ -555,7 +583,7 @@ static void infer_completion_callback(void *args)
     }
 
 err:
-    for (uint32_t i = 0; i < request->lltask_count; i++)
+    for (std::uint32_t i{ 0U }; i < request->lltask_count; ++i)
     {
         av_freep(&request->lltasks[i]);
     }
@@ -572,10 +600,10 @@ err:
 
 static int execute_model_th(THRequestItem *request, Queue *lltask_queue)
 {
-    THModel *th_model = NULL;
+    THModel *th_model{ nullptr };
     LastLevelTaskItem *lltask;
-    TaskItem *task = NULL;
-    int ret = 0;
+    TaskItem *task{ nullptr };
+    int ret{ 0 };
 
     if (ff_queue_size(lltask_queue) == 0)
     {
@@ -583,22 +611,22 @@ static int execute_model_th(THRequestItem *request, Queue *lltask_queue)
         return 0;
     }
 
-    lltask = (LastLevelTaskItem *)ff_queue_peek_front(lltask_queue);
-    if (lltask == NULL)
+    lltask = static_cast<LastLevelTaskItem *>(ff_queue_peek_front(lltask_queue));
+    if (lltask == nullptr)
     {
-        av_log(NULL, AV_LOG_ERROR, "Failed to get LastLevelTaskItem\n");
+        av_log(nullptr, AV_LOG_ERROR, "Failed to get LastLevelTaskItem\n");
         ret = AVERROR(EINVAL);
         goto err;
     }
     task = lltask->task;
-    th_model = (THModel *)task->model;
+    th_model = static_cast<THModel *>(task->model);
 
 #if CONFIG_CUDA
     if (task->in_frame->format == AV_PIX_FMT_CUDA)
     {
-        DNNData input = {0};
+        DNNData input{};
 
-        ret = get_input_th(&th_model->model, &input, NULL);
+        ret = get_input_th(&th_model->model, &input, nullptr);
         if (ret != 0)
         {
             goto err;
@@ -637,7 +665,7 @@ static int execute_model_th(THRequestItem *request, Queue *lltask_queue)
     else
     {
         // Synchronous execution path
-        ret = th_start_inference((void *)(request));
+        ret = th_start_inference(static_cast<void *>((request)));
         if (ret != 0)
         {
             goto err;
@@ -658,17 +686,17 @@ err:
 static int get_output_th(DNNModel *model, const char *input_name, int input_width, int input_height,
                          const char *output_name, int *output_width, int *output_height)
 {
-    int ret = 0;
-    THModel *th_model = (THModel *)model;
-    DnnContext *ctx = th_model->ctx;
-    TaskItem task = {0};
-    THRequestItem *request = NULL;
-    DNNExecBaseParams exec_params = {
+    int ret{ 0 };
+    THModel *th_model{ static_cast<THModel *>(model) };
+    DnnContext *ctx{ th_model->ctx };
+    TaskItem task{};
+    THRequestItem *request{ nullptr };
+    DNNExecBaseParams exec_params{
         .input_name = input_name,
         .output_names = &output_name,
         .nb_output = 1,
-        .in_frame = NULL,
-        .out_frame = NULL,
+        .in_frame = nullptr,
+        .out_frame = nullptr,
     };
     ret = ff_dnn_fill_gettingoutput_task(&task, &exec_params, th_model, input_height, input_width, ctx);
     if (ret != 0)
@@ -683,7 +711,7 @@ static int get_output_th(DNNModel *model, const char *input_name, int input_widt
         goto err;
     }
 
-    request = (THRequestItem *)ff_safe_queue_pop_front(th_model->request_queue);
+    request = static_cast<THRequestItem *>(ff_safe_queue_pop_front(th_model->request_queue));
     if (!request)
     {
         av_log(ctx, AV_LOG_ERROR, "unable to get infer request.\n");
@@ -703,30 +731,32 @@ err:
 
 static THInferRequest *th_create_inference_request(void)
 {
-    THInferRequest *request = (THInferRequest *)av_malloc(sizeof(THInferRequest));
+    THInferRequest *request{ static_cast<THInferRequest *>(av_malloc(sizeof(THInferRequest))) };
     if (!request)
     {
-        return NULL;
+        return nullptr;
     }
-    request->input_tensor = NULL;
-    request->output = NULL;
+    request->input_tensor = nullptr;
+    request->output = nullptr;
     return request;
 }
 
 static DNNModel *dnn_load_model_th(DnnContext *ctx, DNNFunctionType func_type, AVFilterContext *filter_ctx)
 {
-    DNNModel *model = NULL;
-    THModel *th_model = NULL;
-    THRequestItem *item = NULL;
-    const char *device_name = ctx->device ? ctx->device : "cpu";
+    DNNModel *model{ nullptr };
+    THModel *th_model{ nullptr };
+    THRequestItem *item{ nullptr };
+    const char *device_name{ ctx->device ? ctx->device : "cpu" };
 
-    th_model = (THModel *)av_mallocz(sizeof(THModel));
+    th_model = static_cast<THModel *>(av_mallocz(sizeof(THModel)));
     if (!th_model)
-        return NULL;
+    {
+        return nullptr;
+    }
     model = &th_model->model;
     th_model->ctx = ctx;
 
-    c10::Device device = c10::Device(device_name);
+    c10::Device device{ c10::Device(device_name) };
     if (device.is_xpu())
     {
         if (!at::hasXPU())
@@ -762,7 +792,7 @@ static DNNModel *dnn_load_model_th(DnnContext *ctx, DNNFunctionType func_type, A
         (*th_model->jit_model) = torch::jit::load(ctx->model_filename);
         th_model->jit_model->to(device);
     }
-    catch (const c10::Error &e)
+    catch ([[maybe_unused]] const c10::Error &e)
     {
         av_log(ctx, AV_LOG_ERROR, "Failed to load torch model\n");
         goto fail;
@@ -779,9 +809,9 @@ static DNNModel *dnn_load_model_th(DnnContext *ctx, DNNFunctionType func_type, A
         goto fail;
     }
 
-    for (int i = 0; i < ctx->nireq; i++)
+    for (int i{ 0 }; i < ctx->nireq; ++i)
     {
-        item = (THRequestItem *)av_mallocz(sizeof(THRequestItem));
+        item = static_cast<THRequestItem *>(av_mallocz(sizeof(THRequestItem)));
         if (!item)
         {
             goto fail;
@@ -791,7 +821,7 @@ static DNNModel *dnn_load_model_th(DnnContext *ctx, DNNFunctionType func_type, A
         {
             goto fail;
         }
-        item->lltasks = (LastLevelTaskItem **)av_malloc_array(ctx->batch_size, sizeof(*item->lltasks));
+        item->lltasks = static_cast<LastLevelTaskItem * *>(av_malloc_array(ctx->batch_size, sizeof(*item->lltasks)));
         if (!item->lltasks)
         {
             goto fail;
@@ -806,8 +836,8 @@ static DNNModel *dnn_load_model_th(DnnContext *ctx, DNNFunctionType func_type, A
         {
             goto fail;
         }
-        th_model->nb_requests++;
-        item = NULL;
+        ++th_model->nb_requests;
+        item = nullptr;
     }
 
     th_model->task_queue = ff_queue_create();
@@ -825,16 +855,16 @@ fail:
         destroy_request_item(&item);
     }
     dnn_free_model_th(&model);
-    return NULL;
+    return nullptr;
 }
 
 static int dnn_execute_model_th(const DNNModel *model, DNNExecBaseParams *exec_params)
 {
-    THModel *th_model = (THModel *)model;
-    DnnContext *ctx = th_model->ctx;
+    THModel *th_model{ static_cast<THModel *>(model) };
+    DnnContext *ctx{ th_model->ctx };
     TaskItem *task;
     THRequestItem *request;
-    int ret = 0;
+    int ret{ 0 };
 
     ret = ff_check_exec_params(ctx, DNN_TH, model->func_type, exec_params);
     if (ret != 0)
@@ -843,7 +873,7 @@ static int dnn_execute_model_th(const DNNModel *model, DNNExecBaseParams *exec_p
         return ret;
     }
 
-    task = (TaskItem *)av_malloc(sizeof(TaskItem));
+    task = static_cast<TaskItem *>(av_malloc(sizeof(TaskItem)));
     if (!task)
     {
         av_log(ctx, AV_LOG_ERROR, "unable to alloc memory for task item.\n");
@@ -875,7 +905,7 @@ static int dnn_execute_model_th(const DNNModel *model, DNNExecBaseParams *exec_p
 
     while (ff_queue_size(th_model->lltask_queue) >= ctx->batch_size)
     {
-        request = (THRequestItem *)ff_safe_queue_pop_front(th_model->request_queue);
+        request = static_cast<THRequestItem *>(ff_safe_queue_pop_front(th_model->request_queue));
         if (!request)
         {
             av_log(ctx, AV_LOG_ERROR, "unable to get infer request.\n");
@@ -894,20 +924,22 @@ static int dnn_execute_model_th(const DNNModel *model, DNNExecBaseParams *exec_p
 
 static DNNAsyncStatusType dnn_get_result_th(const DNNModel *model, AVFrame **in, AVFrame **out, int *status)
 {
-    THModel *th_model = (THModel *)model;
+    THModel *th_model{ static_cast<THModel *>(model) };
     return ff_dnn_get_result_common(th_model->task_queue, in, out, status);
 }
 
 static int dnn_flush_th(const DNNModel *model)
 {
-    THModel *th_model = (THModel *)model;
+    THModel *th_model{ static_cast<THModel *>(model) };
     THRequestItem *request;
 
     if (ff_queue_size(th_model->lltask_queue) == 0)
+    {
         // no pending task need to flush
         return 0;
+    }
 
-    request = (THRequestItem *)ff_safe_queue_pop_front(th_model->request_queue);
+    request = static_cast<THRequestItem *>(ff_safe_queue_pop_front(th_model->request_queue));
     if (!request)
     {
         av_log(th_model->ctx, AV_LOG_ERROR, "unable to get infer request.\n");
@@ -918,7 +950,7 @@ static int dnn_flush_th(const DNNModel *model)
 }
 
 extern const DNNModule ff_dnn_backend_torch = {
-    .clazz = DNN_DEFINE_CLASS(dnn_th),
+    .clazz = DNN_DEFINE_CLASS_EXT(dnn_th, "dnn_th", dnn_th_options.data()),
     .type = DNN_TH,
     .load_model = dnn_load_model_th,
     .execute_model = dnn_execute_model_th,
