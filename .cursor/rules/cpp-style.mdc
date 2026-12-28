@@ -1,12 +1,14 @@
 ---
 description: C++ style for FFmpeg C++ sources
 globs: "**/*.{cpp,hpp,ipp},libavdevice/decklink_common.h"
-alwaysApply: false
+alwaysApply: true
 ---
 
 # C++ style
 
-Apply these rules to new and edited C++ sources: `.cpp`, `.hpp`, `.ipp`, and `libavdevice/decklink_common.h`. Leave `.c` files and every other `.h` file on the FFmpeg C style, including `compat/cuda/cuda_runtime.h`.
+Apply these rules to every C++ source in this tree: `.cpp`, `.hpp`, `.ipp`, and `libavdevice/decklink_common.h`. Leave `.c` files and every other `.h` file on the FFmpeg C style, including `compat/cuda/cuda_runtime.h`.
+
+After merging or integrating upstream FFmpeg, reapply every rule in this guide to incoming C++ sources before treating the merge as complete. Upstream style does not override this guide.
 
 - Brace-initialize objects: `Vector{ x, y }`, `std::size_t count{ 0U }`. Keep parentheses when braces change meaning, such as `std::vector<T>(count)` or a constructor that would be narrowed by braces.
 - Suffix unsigned indices, sizes, and unsigned constants by value: `U` through 4294967295, `ULL` above that. Do not suffix signed, floating, or character literals.

@@ -89,7 +89,9 @@ template <typename... Interfaces> struct FFComObject : Interfaces...
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppvObject) override
     {
         if (!ppvObject)
+        {
             return E_POINTER;
+        }
 
         if (query_all<Interfaces...>(riid, ppvObject))
         {
@@ -105,9 +107,11 @@ template <typename... Interfaces> struct FFComObject : Interfaces...
 
     ULONG STDMETHODCALLTYPE Release() override
     {
-        ULONG rc = --ref_count;
+        ULONG rc{ --ref_count };
         if (rc == 0)
+        {
             delete this;
+        }
         return rc;
     }
 
@@ -131,7 +135,7 @@ template <typename... Interfaces> struct FFComObject : Interfaces...
         return false;
     }
 
-    std::atomic<ULONG> ref_count{1};
+    std::atomic<ULONG> ref_count{ 1U };
 };
 
 /*******************************************
@@ -178,17 +182,17 @@ template <typename Ret, typename... Args> struct Win32Callback
     std::function<Ret(Args...)> fn;
     static Ret CALLBACK thunk(Args... args, LPARAM lparam)
     {
-        auto self = reinterpret_cast<Win32Callback *>(lparam);
+        auto self{ reinterpret_cast<Win32Callback *>(lparam) };
         return self->fn(std::forward<Args>(args)...);
     }
-    decltype(&Win32Callback::thunk) proc = &Win32Callback::thunk;
-    LPARAM lparam = 0;
+    decltype(&Win32Callback::thunk) proc{ &Win32Callback::thunk };
+    LPARAM lparam{ 0 };
 };
 
 template <typename Ret, typename... Args> auto make_win32_callback(const std::function<Ret(Args...)> &&fn)
 {
     using T = Win32Callback<Ret, Args...>;
-    auto res = std::make_unique<T>(T{std::forward<decltype(fn)>(fn)});
+    auto res{ std::make_unique<T>(T{ std::forward<decltype(fn)>(fn) }) };
     res->lparam = reinterpret_cast<LPARAM>(res.get());
     return res;
 }
@@ -199,25 +203,29 @@ template <typename Ret, typename... Args> auto make_win32_callback(const std::fu
  *****************************/
 struct HMODULEDeleter
 {
-    typedef HMODULE pointer;
+    using pointer = HMODULE;
     void operator()(HMODULE handle) const
     {
         if (handle)
+        {
             FreeLibrary(handle);
+        }
     }
 };
-typedef std::unique_ptr<HMODULE, HMODULEDeleter> hmodule_ptr_t;
+using hmodule_ptr_t = std::unique_ptr<HMODULE, HMODULEDeleter>;
 
 struct HANDLEDeleter
 {
-    typedef HANDLE pointer;
+    using pointer = HANDLE;
     void operator()(HANDLE handle) const
     {
-        if (handle && handle != INVALID_HANDLE_VALUE)
+        if (handle && (handle != INVALID_HANDLE_VALUE))
+        {
             CloseHandle(handle);
+        }
     }
 };
-typedef std::unique_ptr<HANDLE, HANDLEDeleter> handle_ptr_t;
+using handle_ptr_t = std::unique_ptr<HANDLE, HANDLEDeleter>;
 
 #define HLSL(shader) #shader
 

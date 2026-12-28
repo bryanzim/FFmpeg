@@ -17,12 +17,13 @@
  */
 
 #include "vsrc_gfxcapture_winrt.hpp"
+
 #include "vsrc_gfxcapture_shader.h"
 
-#include <dwmapi.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <dispatcherqueue.h>
+#include <dwmapi.h>
 #include <windows.foundation.h>
 #include <windows.graphics.capture.h>
 #include <windows.graphics.capture.interop.h>
@@ -33,28 +34,30 @@
 
 extern "C"
 {
+#include "avfilter.h"
+#include "filters.h"
 #include "libavutil/avassert.h"
+#include "libavutil/hwcontext.h"
+#include "libavutil/hwcontext_d3d11va.h"
 #include "libavutil/internal.h"
 #include "libavutil/mem.h"
 #include "libavutil/opt.h"
-#include "libavutil/time.h"
 #include "libavutil/pixdesc.h"
-#include "libavutil/hwcontext.h"
-#include "libavutil/hwcontext_d3d11va.h"
-#include "avfilter.h"
-#include "filters.h"
+#include "libavutil/time.h"
 #include "video.h"
-
 #include "vsrc_gfxcapture.h"
 }
 
+#include <array>
 #include <cinttypes>
 #include <condition_variable>
+#include <cstdint>
 #include <cwchar>
 #include <memory>
 #include <mutex>
 #include <regex>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <type_traits>
@@ -81,7 +84,7 @@ enum
 
 #define CCTX(ctx) static_cast<GfxCaptureContext *>(ctx)
 
-typedef struct GfxCaptureFunctions
+struct GfxCaptureFunctions
 {
     hmodule_ptr_t graphicscapture_handle;
 
@@ -112,7 +115,7 @@ typedef struct GfxCaptureFunctions
     HRESULT(WINAPI *D3DCompile)(LPCVOID pSrcData, SIZE_T SrcDataSize, LPCSTR pSourceName,
                                 const D3D10_SHADER_MACRO *pDefines, ID3DInclude *pInclude, LPCSTR pEntrypoint,
                                 LPCSTR pTarget, UINT Flags1, UINT Flags2, ID3DBlob **ppCode, ID3DBlob **ppErrorMsgs);
-} GfxCaptureFunctions;
+};
 
 // This struct contains all data handled by the capture thread
 struct GfxCaptureContextWgc
@@ -125,16 +128,16 @@ struct GfxCaptureContextWgc
     ComPtr<IDirect3D11CaptureFramePool> frame_pool;
     ComPtr<IGraphicsCaptureSession> capture_session;
 
-    EventRegistrationToken frame_arrived_token{0};
-    EventRegistrationToken closed_token{0};
+    EventRegistrationToken frame_arrived_token{ 0 };
+    EventRegistrationToken closed_token{ 0 };
 
     std::mutex frame_arrived_mutex;
     std::condition_variable frame_arrived_cond;
-    bool window_closed{false};
-    uint64_t frame_seq{0};
+    bool window_closed{ false };
+    std::uint64_t frame_seq{ 0U };
 
-    SizeInt32 cap_size{0, 0};
-    RECT client_area_offsets{0, 0, 0, 0};
+    SizeInt32 cap_size{ 0, 0 };
+    RECT client_area_offsets{ 0, 0, 0, 0 };
 };
 
 struct GfxCaptureContextD3D
@@ -153,40 +156,42 @@ struct GfxCaptureContextCpp
     std::unique_ptr<GfxCaptureContextD3D> d3d;
 
     std::thread wgc_thread;
-    DWORD wgc_thread_id{0};
+    DWORD wgc_thread_id{ 0U };
     std::mutex wgc_thread_init_mutex;
     std::condition_variable wgc_thread_init_cond;
-    volatile int wgc_thread_init_res{INT_MAX};
+    volatile int wgc_thread_init_res{ INT_MAX };
     std::recursive_mutex wgc_thread_uninit_mutex;
-    volatile int wgc_thread_res{0};
+    volatile int wgc_thread_res{ 0 };
 
-    HWND capture_hwnd{nullptr};
-    HMONITOR capture_hmonitor{nullptr};
+    HWND capture_hwnd{ nullptr };
+    HMONITOR capture_hmonitor{ nullptr };
 
-    AVBufferRef *device_ref{nullptr};
-    AVHWDeviceContext *device_ctx{nullptr};
-    AVD3D11VADeviceContext *device_hwctx{nullptr};
+    AVBufferRef *device_ref{ nullptr };
+    AVHWDeviceContext *device_ctx{ nullptr };
+    AVD3D11VADeviceContext *device_hwctx{ nullptr };
 
-    AVBufferRef *frames_ref{nullptr};
-    AVHWFramesContext *frames_ctx{nullptr};
-    AVD3D11VAFramesContext *frames_hwctx{nullptr};
+    AVBufferRef *frames_ref{ nullptr };
+    AVHWFramesContext *frames_ctx{ nullptr };
+    AVD3D11VAFramesContext *frames_hwctx{ nullptr };
 
-    int64_t first_pts{AV_NOPTS_VALUE};
-    int64_t last_pts{AV_NOPTS_VALUE};
+    std::int64_t first_pts{ AV_NOPTS_VALUE };
+    std::int64_t last_pts{ AV_NOPTS_VALUE };
 
     // dup_frames: last output frame and the QPC time (100 ns units) the next repeat is due
-    AVFrame *last_frame{nullptr};
-    int64_t next_pts{AV_NOPTS_VALUE};
+    AVFrame *last_frame{ nullptr };
+    std::int64_t next_pts{ AV_NOPTS_VALUE };
 };
 
 template <typename T> static HRESULT get_activation_factory(GfxCaptureContextCpp *ctx, PCWSTR clsid, T **factory)
 {
-    HSTRING_HEADER hsheader = {0};
-    HSTRING hs = NULL;
+    HSTRING_HEADER hsheader{};
+    HSTRING hs{ nullptr };
 
-    HRESULT hr = ctx->fn.WindowsCreateStringReference(clsid, (UINT32)wcslen(clsid), &hsheader, &hs);
+    HRESULT hr{ ctx->fn.WindowsCreateStringReference(clsid, static_cast<UINT32>(std::wcslen(clsid)), &hsheader, &hs) };
     if (FAILED(hr))
+    {
         return hr;
+    }
 
     return ctx->fn.RoGetActivationFactory(hs, IID_PPV_ARGS(factory));
 }
@@ -194,7 +199,7 @@ template <typename T> static HRESULT get_activation_factory(GfxCaptureContextCpp
 #define CHECK_HR(fcall, action)                                            \
     do                                                                     \
     {                                                                      \
-        HRESULT fhr = fcall;                                               \
+        HRESULT fhr{ fcall };                                              \
         if (FAILED(fhr))                                                   \
         {                                                                  \
             av_log(avctx, AV_LOG_ERROR, #fcall " failed: 0x%08lX\n", fhr); \
@@ -230,9 +235,9 @@ static void wgc_closed_handler(const std::unique_ptr<GfxCaptureContextWgc> &wgct
 
 static void wgc_stop_capture_session(AVFilterContext *avctx) noexcept
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
     if (wgctx->closed_token.value && wgctx->capture_item)
     {
@@ -280,9 +285,9 @@ static void wgc_stop_capture_session(AVFilterContext *avctx) noexcept
 
 static int wgc_calculate_client_area(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
     if (!ctx->capture_hwnd)
     {
@@ -293,9 +298,9 @@ static int wgc_calculate_client_area(AVFilterContext *avctx)
         return 0;
     }
 
-    RECT client_rect = {};
-    RECT frame_bounds = {};
-    RECT window_rect = {};
+    RECT client_rect{};
+    RECT frame_bounds{};
+    RECT window_rect{};
 
     if (IsIconic(ctx->capture_hwnd))
     {
@@ -310,7 +315,7 @@ static int wgc_calculate_client_area(AVFilterContext *avctx)
     }
 
     SetLastError(0);
-    if (!MapWindowPoints(ctx->capture_hwnd, nullptr, (POINT *)&client_rect, 2) && GetLastError())
+    if (!MapWindowPoints(ctx->capture_hwnd, nullptr, reinterpret_cast<POINT *>(&client_rect), 2) && GetLastError())
     {
         av_log(avctx, AV_LOG_ERROR, "MapWindowPoints failed\n");
         return AVERROR_EXTERNAL;
@@ -318,26 +323,30 @@ static int wgc_calculate_client_area(AVFilterContext *avctx)
 
     if (FAILED(ctx->fn.DwmGetWindowAttribute(ctx->capture_hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &frame_bounds,
                                              sizeof(window_rect))))
+    {
         av_log(avctx, AV_LOG_DEBUG, "DwmGetWindowAttribute failed\n");
+    }
 
     if (!GetWindowRect(ctx->capture_hwnd, &window_rect))
+    {
         av_log(avctx, AV_LOG_DEBUG, "GetWindowRect failed\n");
+    }
 
-    if (wgctx->cap_size.Width == frame_bounds.right - frame_bounds.left ||
-        wgctx->cap_size.Height == frame_bounds.bottom - frame_bounds.top)
+    if ((wgctx->cap_size.Width == frame_bounds.right - frame_bounds.left) ||
+        (wgctx->cap_size.Height == frame_bounds.bottom - frame_bounds.top))
     {
         av_log(avctx, AV_LOG_DEBUG, "Using window rect from DWMWA_EXTENDED_FRAME_BOUNDS\n");
     }
-    else if (wgctx->cap_size.Width == window_rect.right - window_rect.left ||
-             wgctx->cap_size.Height == window_rect.bottom - window_rect.top)
+    else if ((wgctx->cap_size.Width == window_rect.right - window_rect.left) ||
+             (wgctx->cap_size.Height == window_rect.bottom - window_rect.top))
     {
         av_log(avctx, AV_LOG_DEBUG, "Using window rect from GetWindowRect\n");
         frame_bounds = window_rect;
     }
     else
     {
-        if ((frame_bounds.top == frame_bounds.bottom || frame_bounds.left == frame_bounds.right) &&
-            (window_rect.top == window_rect.bottom || window_rect.left == window_rect.right))
+        if (((frame_bounds.top == frame_bounds.bottom) || (frame_bounds.left == frame_bounds.right)) &&
+            ((window_rect.top == window_rect.bottom) || (window_rect.left == window_rect.right)))
         {
             av_log(avctx, AV_LOG_ERROR, "No valid window rect found\n");
             return AVERROR_EXTERNAL;
@@ -360,27 +369,31 @@ static int wgc_calculate_client_area(AVFilterContext *avctx)
 
 static int wgc_setup_gfxcapture_session(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
     int ret;
 
     ComPtr<IDirect3D11CaptureFramePoolStatics2> frame_pool_statics;
-    ComPtr<ID3D11Device> d3d11_device = ctx->device_hwctx->device;
+    ComPtr<ID3D11Device> d3d11_device{ ctx->device_hwctx->device };
     ComPtr<ID3D10Multithread> d3d10_multithread;
     ComPtr<IDXGIDevice> dxgi_device;
     ComPtr<IGraphicsCaptureSession2> session2;
     ComPtr<IGraphicsCaptureSession3> session3;
     ComPtr<IGraphicsCaptureSession5> session5;
 
-    DirectXPixelFormat fmt = DirectXPixelFormat::DirectXPixelFormat_B8G8R8A8UIntNormalized;
+    DirectXPixelFormat fmt{ DirectXPixelFormat::DirectXPixelFormat_B8G8R8A8UIntNormalized };
     if (cctx->out_fmt != AV_PIX_FMT_BGRA)
+    {
         fmt = DirectXPixelFormat::DirectXPixelFormat_R16G16B16A16Float;
+    }
 
     CHECK_HR_RET(wgctx->capture_item->get_Size(&wgctx->cap_size));
     ret = wgc_calculate_client_area(avctx);
     if (ret < 0)
+    {
         return ret;
+    }
 
     CHECK_HR_RET(d3d11_device.As(&d3d10_multithread));
     d3d10_multithread->SetMultithreadProtected(TRUE);
@@ -421,7 +434,7 @@ static int wgc_setup_gfxcapture_session(AVFilterContext *avctx)
 
     if (SUCCEEDED(wgctx->capture_session.As(&session5)))
     {
-        TimeSpan ivl = {av_rescale_q(1, av_inv_q(cctx->frame_rate), AVRational{1, TIMESPAN_RES})};
+        TimeSpan ivl{ av_rescale_q(1, av_inv_q(cctx->frame_rate), AVRational{ 1, TIMESPAN_RES }) };
         if (FAILED(session5->put_MinUpdateInterval(ivl)))
         {
             av_log(avctx, AV_LOG_WARNING, "Failed setting minimum update interval, framerate may be limited\n");
@@ -457,9 +470,9 @@ static int wgc_setup_gfxcapture_session(AVFilterContext *avctx)
 
 static int wgc_setup_gfxcapture_capture(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
     HRESULT hr;
     int ret;
 
@@ -505,34 +518,40 @@ static int wgc_setup_gfxcapture_capture(AVFilterContext *avctx)
 
 static int wgc_try_get_next_frame(AVFilterContext *avctx, ComPtr<IDirect3D11CaptureFrame> &capture_frame)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
     ComPtr<IDirect3DSurface> capture_surface;
     ComPtr<IDirect3DDxgiInterfaceAccess> dxgi_interface_access;
     ComPtr<ID3D11Texture2D> frame_texture;
-    SizeInt32 frame_size = {0, 0};
+    SizeInt32 frame_size{ 0, 0 };
 
     CHECK_HR_RET(wgctx->frame_pool->TryGetNextFrame(&capture_frame));
     if (!capture_frame)
+    {
         return AVERROR(EAGAIN);
+    }
 
     CHECK_HR_RET(capture_frame->get_ContentSize(&frame_size));
-    if (frame_size.Width != wgctx->cap_size.Width || frame_size.Height != wgctx->cap_size.Height)
+    if ((frame_size.Width != wgctx->cap_size.Width) || (frame_size.Height != wgctx->cap_size.Height))
     {
         av_log(avctx, AV_LOG_VERBOSE, "Capture size changed to %dx%d\n", frame_size.Width, frame_size.Height);
 
-        DirectXPixelFormat fmt = DirectXPixelFormat::DirectXPixelFormat_B8G8R8A8UIntNormalized;
+        DirectXPixelFormat fmt{ DirectXPixelFormat::DirectXPixelFormat_B8G8R8A8UIntNormalized };
         if (cctx->out_fmt != AV_PIX_FMT_BGRA)
+        {
             fmt = DirectXPixelFormat::DirectXPixelFormat_R16G16B16A16Float;
+        }
 
         CHECK_HR_RET(wgctx->frame_pool->Recreate(wgctx->d3d_device.Get(), fmt, CAPTURE_POOL_SIZE, frame_size));
         wgctx->cap_size = frame_size;
 
-        int ret = wgc_calculate_client_area(avctx);
+        int ret{ wgc_calculate_client_area(avctx) };
         if (ret < 0)
+        {
             return ret;
+        }
     }
 
     return 0;
@@ -540,15 +559,15 @@ static int wgc_try_get_next_frame(AVFilterContext *avctx, ComPtr<IDirect3D11Capt
 
 static int wgc_setup_winrt(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
     MSG msg;
 
     // pre-create the message-queue
     PeekMessage(&msg, nullptr, 0, 0, PM_NOREMOVE);
 
-    DispatcherQueueOptions options = {0};
+    DispatcherQueueOptions options{};
     options.dwSize = sizeof(DispatcherQueueOptions);
     options.threadType = DISPATCHERQUEUE_THREAD_TYPE::DQTYPE_THREAD_CURRENT;
     options.apartmentType = DISPATCHERQUEUE_THREAD_APARTMENTTYPE::DQTAT_COM_NONE;
@@ -561,8 +580,8 @@ static int wgc_setup_winrt(AVFilterContext *avctx)
 
 static void wgc_thread_uninit(AVFilterContext *avctx) noexcept
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
     wgc_stop_capture_session(avctx);
 
@@ -572,8 +591,8 @@ static void wgc_thread_uninit(AVFilterContext *avctx) noexcept
 
 static int wgc_thread_init(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
     HRESULT hr;
     int ret;
 
@@ -612,15 +631,15 @@ fail:
 
 static int wgc_thread_worker(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
     ComPtr<IAsyncAction> async;
     MSG msg;
 
     av_log(avctx, AV_LOG_DEBUG, "Starting message loop\n");
 
-    while (BOOL res = GetMessage(&msg, NULL, 0, 0))
+    while (BOOL res = GetMessage(&msg, nullptr, 0, 0))
     {
         if (res == -1)
         {
@@ -628,7 +647,7 @@ static int wgc_thread_worker(AVFilterContext *avctx)
             return AVERROR(EIO);
         }
 
-        if (!msg.hwnd && msg.message == WM_WGC_THREAD_SHUTDOWN)
+        if (!msg.hwnd && (msg.message == WM_WGC_THREAD_SHUTDOWN))
         {
             av_log(avctx, AV_LOG_DEBUG, "Initializing WGC thread shutdown\n");
 
@@ -643,7 +662,7 @@ static int wgc_thread_worker(AVFilterContext *avctx)
                 create_cb_handler<IAsyncActionCompletedHandler, IAsyncAction *, AsyncStatus>([avctx, ctx](auto,
                                                                                                           auto status) {
                     PostThreadMessage(ctx->wgc_thread_id, WM_QUIT, 0, 0);
-                    av_log(avctx, AV_LOG_DEBUG, "WGC thread async shutdown completed: %d\n", (int)status);
+                    av_log(avctx, AV_LOG_DEBUG, "WGC thread async shutdown completed: %d\n", static_cast<int>(status));
                     return S_OK;
                 }).Get());
             continue;
@@ -668,14 +687,15 @@ static int wgc_thread_worker(AVFilterContext *avctx)
 
 static void wgc_thread_entry(AVFilterContext *avctx) noexcept
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
     {
-        static const wchar_t name_prefix[] = L"wgc_winrt@0x";
-        wchar_t thread_name[FF_ARRAY_ELEMS(name_prefix) + sizeof(void *) * 2] = {0};
-        swprintf(thread_name, FF_ARRAY_ELEMS(thread_name), L"%ls%" PRIxPTR, name_prefix, (uintptr_t)avctx);
-        ctx->fn.SetThreadDescription(GetCurrentThread(), thread_name);
+        static constexpr std::wstring_view name_prefix{ L"wgc_winrt@0x" };
+        std::array<wchar_t, name_prefix.size() + 1U + sizeof(void *) * 2U> thread_name{};
+        std::swprintf(thread_name.data(), thread_name.size(), L"%.*ls%" PRIxPTR, static_cast<int>(name_prefix.size()),
+                      name_prefix.data(), reinterpret_cast<std::uintptr_t>(avctx));
+        ctx->fn.SetThreadDescription(GetCurrentThread(), thread_name.data());
 
         std::lock_guard init_lock(ctx->wgc_thread_init_mutex);
         ctx->wgc_thread_id = GetCurrentThreadId();
@@ -740,14 +760,16 @@ static void wgc_thread_entry(AVFilterContext *avctx) noexcept
 
 static int stop_wgc_thread(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    int ret = 0;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    int ret{ 0 };
 
     if (ctx->wgc_thread.joinable())
     {
         if (ctx->wgc_thread_id && !PostThreadMessage(ctx->wgc_thread_id, WM_WGC_THREAD_SHUTDOWN, 0, 0))
+        {
             av_log(avctx, AV_LOG_ERROR, "Failed to post shutdown message to WGC thread\n");
+        }
 
         ctx->wgc_thread.join();
         ret = ctx->wgc_thread_res;
@@ -760,8 +782,8 @@ static int stop_wgc_thread(AVFilterContext *avctx)
 
 static int start_wgc_thread(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
     if (ctx->wgc_thread.joinable() || ctx->wgc_thread_id)
     {
@@ -794,9 +816,9 @@ static int start_wgc_thread(AVFilterContext *avctx)
 
 template <typename F> static int run_on_wgc_thread(AVFilterContext *avctx, F &&cb)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
     std::lock_guard uninit_lock(ctx->wgc_thread_uninit_mutex);
     if (!wgctx)
@@ -813,18 +835,20 @@ template <typename F> static int run_on_wgc_thread(AVFilterContext *avctx, F &&c
         bool cancel;
         int ret;
     };
-    auto cbdata = std::make_shared<CBData>();
+    auto cbdata{ std::make_shared<CBData>() };
 
     cbdata->done = cbdata->cancel = false;
     cbdata->ret = AVERROR_BUG;
 
-    boolean res = 0;
+    boolean res{ 0 };
     CHECK_HR_RET(wgctx->dispatcher_queue->TryEnqueue(
         create_cb_handler<IDispatcherQueueHandler>([cb = std::forward<F>(cb), cbdata]() {
             {
                 std::lock_guard lock(cbdata->mutex);
                 if (cbdata->cancel)
+                {
                     return S_OK;
+                }
 
                 try
                 {
@@ -870,17 +894,19 @@ template <typename F> static int run_on_wgc_thread(AVFilterContext *avctx, F &&c
 static int build_regex(AVFilterContext *avctx, const char *pattern, std::regex *out)
 {
     if (!pattern)
+    {
         return 0;
+    }
 
     std::string pat(pattern);
 
-    auto flags = std::regex::ECMAScript | std::regex::optimize;
-    if (pat.rfind("(?i)", 0) == 0 || pat.rfind("(?I)", 0) == 0)
+    auto flags{ std::regex::ECMAScript | std::regex::optimize };
+    if ((pat.rfind("(?i)", 0) == 0) || (pat.rfind("(?I)", 0) == 0))
     {
         pat.erase(0, 4);
         flags |= std::regex::icase;
     }
-    else if (pat.rfind("(?c)", 0) == 0 || pat.rfind("(?C)", 0) == 0)
+    else if ((pat.rfind("(?c)", 0) == 0) || (pat.rfind("(?C)", 0) == 0))
     {
         pat.erase(0, 4);
     }
@@ -902,15 +928,19 @@ static int build_regex(AVFilterContext *avctx, const char *pattern, std::regex *
 
 static int wstring_to_utf8(const wchar_t *in, std::string *out)
 {
-    int utf8size = WideCharToMultiByte(CP_UTF8, 0, in, -1, nullptr, 0, nullptr, nullptr);
+    int utf8size{ WideCharToMultiByte(CP_UTF8, 0, in, -1, nullptr, 0, nullptr, nullptr) };
     if (utf8size <= 0)
+    {
         return AVERROR(EINVAL);
+    }
 
     // over-writing std::string by one is valid in C++17 according to 27.4.3.6 if and only if it's overwritten with 0
     out->resize(utf8size - 1);
 
     if (WideCharToMultiByte(CP_UTF8, 0, in, -1, out->data(), utf8size, nullptr, nullptr) != utf8size)
+    {
         return AVERROR_EXTERNAL;
+    }
 
     return 0;
 }
@@ -919,20 +949,24 @@ static int get_window_exe_name(HWND hwnd, std::string *out)
 {
     out->clear();
 
-    DWORD pid = 0;
+    DWORD pid{ 0U };
     if (!GetWindowThreadProcessId(hwnd, &pid))
+    {
         return AVERROR(ENOENT);
+    }
 
     handle_ptr_t proc(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
     if (!proc)
+    {
         return AVERROR(EACCES);
+    }
 
     std::wstring image_name;
-    DWORD image_name_size = 512;
+    DWORD image_name_size{ 512U };
 
     for (;;)
     {
-        DWORD len = image_name_size;
+        DWORD len{ image_name_size };
         image_name.resize(len);
         if (QueryFullProcessImageNameW(proc.get(), 0, image_name.data(), &len))
         {
@@ -948,38 +982,42 @@ static int get_window_exe_name(HWND hwnd, std::string *out)
     }
 
     if (image_name.empty())
+    {
         return AVERROR_EXTERNAL;
+    }
 
-    const wchar_t *base = image_name.c_str();
-    size_t pos = image_name.find_last_of(L"\\/");
+    const wchar_t *base{ image_name.c_str() };
+    std::size_t pos{ image_name.find_last_of(L"\\/") };
     if (pos != std::string::npos)
+    {
         base += pos + 1;
+    }
 
     return wstring_to_utf8(base, out);
 }
 
 static int find_capture_source(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    int cur_idx = 0;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    int cur_idx{ 0 };
 
-    ctx->capture_hwnd = NULL;
-    ctx->capture_hmonitor = NULL;
+    ctx->capture_hwnd = nullptr;
+    ctx->capture_hmonitor = nullptr;
 
     if (cctx->user_hmonitor)
     {
-        ctx->capture_hmonitor = (HMONITOR)(uintptr_t)cctx->user_hmonitor;
+        ctx->capture_hmonitor = reinterpret_cast<HMONITOR>(reinterpret_cast<std::uintptr_t>(cctx->user_hmonitor));
         return 0;
     }
     else if (cctx->user_hwnd)
     {
-        ctx->capture_hwnd = (HWND)(uintptr_t)cctx->user_hwnd;
+        ctx->capture_hwnd = reinterpret_cast<HWND>(reinterpret_cast<std::uintptr_t>(cctx->user_hwnd));
         return 0;
     }
     else if (cctx->monitor_idx >= 0)
     {
-        auto cb = make_win32_callback([&](HMONITOR hmonitor, HDC, LPRECT) {
+        auto cb{ make_win32_callback([&](HMONITOR hmonitor, [[maybe_unused]] HDC hdc, [[maybe_unused]] LPRECT rect) {
             if (cur_idx++ == cctx->monitor_idx)
             {
                 av_log(avctx, AV_LOG_DEBUG, "Found capture monitor: %d\n", cctx->monitor_idx);
@@ -987,42 +1025,54 @@ static int find_capture_source(AVFilterContext *avctx)
                 return FALSE;
             }
             return TRUE;
-        });
-        if (EnumDisplayMonitors(NULL, NULL, cb->proc, cb->lparam) || !ctx->capture_hmonitor)
+        }) };
+        if (EnumDisplayMonitors(nullptr, nullptr, cb->proc, cb->lparam) || !ctx->capture_hmonitor)
+        {
             return AVERROR(ENOENT);
+        }
         return 0;
     }
     else if (cctx->window_text || cctx->window_class || cctx->window_exe)
     {
         std::regex text_regex;
         if (build_regex(avctx, cctx->window_text, &text_regex) < 0)
+        {
             return AVERROR(EINVAL);
+        }
 
         std::regex class_regex;
         if (build_regex(avctx, cctx->window_class, &class_regex) < 0)
+        {
             return AVERROR(EINVAL);
+        }
 
         std::regex exe_regex;
         if (build_regex(avctx, cctx->window_exe, &exe_regex) < 0)
+        {
             return AVERROR(EINVAL);
+        }
 
         std::string window_text;
         std::wstring window_text_w;
         std::string window_class;
         std::wstring window_class_w;
         std::string window_exe;
-        auto cb = make_win32_callback([&](HWND hwnd) {
-            RECT r = {0};
-            if (!GetWindowRect(hwnd, &r) || r.right <= r.left || r.bottom <= r.top || !IsWindowVisible(hwnd))
+        auto cb{ make_win32_callback([&](HWND hwnd) {
+            RECT r{};
+            if (!GetWindowRect(hwnd, &r) || (r.right <= r.left) || (r.bottom <= r.top) || !IsWindowVisible(hwnd))
+            {
                 return TRUE;
+            }
 
             window_text_w.resize(GetWindowTextLengthW(hwnd) + 1);
-            int len = GetWindowTextW(hwnd, window_text_w.data(), (int)window_text_w.size());
+            int len{ GetWindowTextW(hwnd, window_text_w.data(), static_cast<int>(window_text_w.size())) };
             if (len >= 0)
             {
                 window_text_w.resize(len);
                 if (wstring_to_utf8(window_text_w.c_str(), &window_text) < 0)
+                {
                     window_text.clear();
+                }
             }
             else
             {
@@ -1030,12 +1080,14 @@ static int find_capture_source(AVFilterContext *avctx)
             }
 
             window_class_w.resize(256);
-            len = GetClassNameW(hwnd, window_class_w.data(), (int)window_class_w.size());
+            len = GetClassNameW(hwnd, window_class_w.data(), static_cast<int>(window_class_w.size()));
             if (len >= 0)
             {
                 window_class_w.resize(len);
                 if (wstring_to_utf8(window_class_w.c_str(), &window_class) < 0)
+                {
                     window_class.clear();
+                }
             }
             else
             {
@@ -1050,33 +1102,41 @@ static int find_capture_source(AVFilterContext *avctx)
             if (cctx->window_text)
             {
                 if (window_text.empty() || !std::regex_search(window_text, text_regex))
+                {
                     return TRUE;
+                }
             }
 
             if (cctx->window_class)
             {
                 if (window_class.empty() || !std::regex_search(window_class, class_regex))
+                {
                     return TRUE;
+                }
             }
 
             if (cctx->window_exe)
             {
                 if (window_exe.empty() || !std::regex_search(window_exe, exe_regex))
+                {
                     return TRUE;
+                }
             }
 
             av_log(avctx, AV_LOG_VERBOSE, "Found capture window: %s (Class: %s, Exe: %s)\n", window_text.c_str(),
                    window_class.c_str(), window_exe.c_str());
             ctx->capture_hwnd = hwnd;
             return FALSE;
-        });
+        }) };
         if (EnumWindows(cb->proc, cb->lparam) || !ctx->capture_hwnd)
+        {
             return AVERROR(ENOENT);
+        }
 
         if (cctx->monitor_idx == GFX_MONITOR_IDX_WINDOW)
         {
             ctx->capture_hmonitor = MonitorFromWindow(ctx->capture_hwnd, MONITOR_DEFAULTTONEAREST);
-            ctx->capture_hwnd = NULL;
+            ctx->capture_hwnd = nullptr;
             if (!ctx->capture_hmonitor)
             {
                 av_log(avctx, AV_LOG_ERROR, "Failed to get monitor for capture window\n");
@@ -1093,11 +1153,13 @@ static int find_capture_source(AVFilterContext *avctx)
 
 static av_cold void gfxcapture_uninit(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
     if (!ctx)
+    {
         return;
+    }
 
     stop_wgc_thread(avctx);
 
@@ -1118,11 +1180,11 @@ template <typename T> static av_cold void GetProcAddressTyped(const hmodule_ptr_
 
 static av_cold int load_functions(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
 #define LOAD_DLL(handle, name)                                                           \
-    handle = hmodule_ptr_t(LoadLibraryExW(L##name, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)); \
+    handle = hmodule_ptr_t(LoadLibraryExW(L##name, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)); \
     if (!handle)                                                                         \
     {                                                                                    \
         av_log(avctx, AV_LOG_ERROR, "Failed opening " #name "\n");                       \
@@ -1172,10 +1234,11 @@ static av_cold int load_functions(AVFilterContext *avctx)
 
 static av_cold int gfxcapture_init(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    int ret = 0;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    int ret{ 0 };
 
-    GfxCaptureContextCpp *ctx = cctx->ctx = new GfxCaptureContextCpp();
+    cctx->ctx = new GfxCaptureContextCpp();
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
     ctx->d3d = std::make_unique<GfxCaptureContextD3D>();
 
     ret = load_functions(avctx);
@@ -1194,22 +1257,26 @@ fail:
 
 static int init_hwframes_ctx(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    int ret = 0;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    int ret{ 0 };
 
     ctx->frames_ref = av_hwframe_ctx_alloc(ctx->device_ref);
     if (!ctx->frames_ref)
+    {
         return AVERROR(ENOMEM);
-    ctx->frames_ctx = (AVHWFramesContext *)ctx->frames_ref->data;
-    ctx->frames_hwctx = (AVD3D11VAFramesContext *)ctx->frames_ctx->hwctx;
+    }
+    ctx->frames_ctx = reinterpret_cast<AVHWFramesContext *>(ctx->frames_ref->data);
+    ctx->frames_hwctx = static_cast<AVD3D11VAFramesContext *>(ctx->frames_ctx->hwctx);
 
     ctx->frames_ctx->format = AV_PIX_FMT_D3D11;
     ctx->frames_ctx->width = cctx->canvas_width;
     ctx->frames_ctx->height = cctx->canvas_height;
-    ctx->frames_ctx->sw_format = (AVPixelFormat)cctx->out_fmt;
+    ctx->frames_ctx->sw_format = static_cast<AVPixelFormat>(cctx->out_fmt);
     if (avctx->extra_hw_frames > 0)
+    {
         ctx->frames_ctx->initial_pool_size = 8 + avctx->extra_hw_frames;
+    }
 
     ctx->frames_hwctx->BindFlags = D3D11_BIND_RENDER_TARGET;
 
@@ -1228,10 +1295,10 @@ fail:
 
 static int setup_gfxcapture_capture(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
-    int ret = 0;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
+    int ret{ 0 };
 
     stop_wgc_thread(avctx);
 
@@ -1249,8 +1316,8 @@ static int setup_gfxcapture_capture(AVFilterContext *avctx)
         return ret;
     }
 
-    int cap_w = wgctx->cap_size.Width - cctx->crop_left - cctx->crop_right;
-    int cap_h = wgctx->cap_size.Height - cctx->crop_top - cctx->crop_bottom;
+    int cap_w{ wgctx->cap_size.Width - cctx->crop_left - cctx->crop_right };
+    int cap_h{ wgctx->cap_size.Height - cctx->crop_top - cctx->crop_bottom };
 
     if (!cctx->capture_border)
     {
@@ -1259,37 +1326,45 @@ static int setup_gfxcapture_capture(AVFilterContext *avctx)
     }
 
     if (cctx->canvas_width == 0)
+    {
         cctx->canvas_width = cap_w;
+    }
     else if (cctx->canvas_width < 0)
+    {
         cctx->canvas_width = (cap_w / cctx->canvas_width) * cctx->canvas_width;
+    }
 
     if (cctx->canvas_height == 0)
+    {
         cctx->canvas_height = cap_h;
+    }
     else if (cctx->canvas_height < 0)
+    {
         cctx->canvas_height = (cap_h / cctx->canvas_height) * cctx->canvas_height;
+    }
 
     return 0;
 }
 
 static int prepare_render_resources(AVFilterContext *avctx)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextD3D> &d3dctx = ctx->d3d;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextD3D> &d3dctx{ ctx->d3d };
     HRESULT hr;
 
     ComPtr<ID3DBlob> vs_blob, ps_blob, err_blob;
     CD3D11_SAMPLER_DESC sampler_desc(CD3D11_DEFAULT{});
-    UINT flags = D3DCOMPILE_OPTIMIZATION_LEVEL3;
+    UINT flags{ D3DCOMPILE_OPTIMIZATION_LEVEL3 };
 
-    hr = ctx->fn.D3DCompile(render_shader_src, sizeof(render_shader_src) - 1, NULL, NULL, NULL, "main_vs", "vs_4_0",
+    hr = ctx->fn.D3DCompile(render_shader_src, sizeof(render_shader_src) - 1, nullptr, nullptr, nullptr, "main_vs", "vs_4_0",
                             flags, 0, &vs_blob, &err_blob);
     if (FAILED(hr))
     {
         if (err_blob)
         {
-            av_log(avctx, AV_LOG_ERROR, "Failed compiling vertex shader: %.*s\n", (int)err_blob->GetBufferSize(),
-                   (char *)err_blob->GetBufferPointer());
+            av_log(avctx, AV_LOG_ERROR, "Failed compiling vertex shader: %.*s\n", static_cast<int>(err_blob->GetBufferSize()),
+                   static_cast<char *>(err_blob->GetBufferPointer()));
         }
         else
         {
@@ -1298,21 +1373,21 @@ static int prepare_render_resources(AVFilterContext *avctx)
         return AVERROR_EXTERNAL;
     }
 
-    const char *ps_entry = "main_ps_bicubic";
-    if (cctx->resize_mode == GFX_RESIZE_CROP || cctx->scale_mode == GFX_SCALE_POINT)
+    const char *ps_entry{ "main_ps_bicubic" };
+    if ((cctx->resize_mode == GFX_RESIZE_CROP) || (cctx->scale_mode == GFX_SCALE_POINT))
     {
         ps_entry = "main_ps";
         sampler_desc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
     }
 
-    hr = ctx->fn.D3DCompile(render_shader_src, sizeof(render_shader_src) - 1, NULL, NULL, NULL, ps_entry, "ps_4_0",
+    hr = ctx->fn.D3DCompile(render_shader_src, sizeof(render_shader_src) - 1, nullptr, nullptr, nullptr, ps_entry, "ps_4_0",
                             flags, 0, &ps_blob, &err_blob);
     if (FAILED(hr))
     {
         if (err_blob)
         {
-            av_log(avctx, AV_LOG_ERROR, "Failed compiling pixel shader: %.*s\n", (int)err_blob->GetBufferSize(),
-                   (char *)err_blob->GetBufferPointer());
+            av_log(avctx, AV_LOG_ERROR, "Failed compiling pixel shader: %.*s\n", static_cast<int>(err_blob->GetBufferSize()),
+                   static_cast<char *>(err_blob->GetBufferPointer()));
         }
         else
         {
@@ -1322,19 +1397,19 @@ static int prepare_render_resources(AVFilterContext *avctx)
     }
 
     CHECK_HR_RET(ctx->device_hwctx->device->CreateVertexShader(vs_blob->GetBufferPointer(), vs_blob->GetBufferSize(),
-                                                               NULL, &d3dctx->vertex_shader));
+                                                               nullptr, &d3dctx->vertex_shader));
     CHECK_HR_RET(ctx->device_hwctx->device->CreatePixelShader(ps_blob->GetBufferPointer(), ps_blob->GetBufferSize(),
-                                                              NULL, &d3dctx->pixel_shader));
+                                                              nullptr, &d3dctx->pixel_shader));
 
     CHECK_HR_RET(ctx->device_hwctx->device->CreateSamplerState(&sampler_desc, &d3dctx->sampler_state));
 
-    D3D11_BUFFER_DESC cb_desc = {0};
+    D3D11_BUFFER_DESC cb_desc{};
     cb_desc.ByteWidth = 48;
     cb_desc.Usage = D3D11_USAGE_DYNAMIC;
     cb_desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb_desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
-    CHECK_HR_RET(ctx->device_hwctx->device->CreateBuffer(&cb_desc, NULL, &d3dctx->shader_cb));
+    CHECK_HR_RET(ctx->device_hwctx->device->CreateBuffer(&cb_desc, nullptr, &d3dctx->shader_cb));
 
     CHECK_HR_RET(ctx->device_hwctx->device->CreateDeferredContext(0, &d3dctx->deferred_ctx));
 
@@ -1343,16 +1418,16 @@ static int prepare_render_resources(AVFilterContext *avctx)
 
 static int gfxcapture_config_props(AVFilterLink *outlink)
 {
-    AVFilterContext *avctx = outlink->src;
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    AVFilterContext *avctx{ outlink->src };
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
 
-    FilterLink *link = ff_filter_link(outlink);
+    FilterLink *link{ ff_filter_link(outlink) };
     int ret;
 
     if (avctx->hw_device_ctx)
     {
-        ctx->device_ctx = (AVHWDeviceContext *)avctx->hw_device_ctx->data;
+        ctx->device_ctx = reinterpret_cast<AVHWDeviceContext *>(avctx->hw_device_ctx->data);
 
         if (ctx->device_ctx->type != AV_HWDEVICE_TYPE_D3D11VA)
         {
@@ -1362,25 +1437,27 @@ static int gfxcapture_config_props(AVFilterLink *outlink)
 
         ctx->device_ref = av_buffer_ref(avctx->hw_device_ctx);
         if (!ctx->device_ref)
+        {
             return AVERROR(ENOMEM);
+        }
 
         av_log(avctx, AV_LOG_VERBOSE, "Using provided hw_device_ctx\n");
     }
     else
     {
-        ret = av_hwdevice_ctx_create(&ctx->device_ref, AV_HWDEVICE_TYPE_D3D11VA, NULL, NULL, 0);
+        ret = av_hwdevice_ctx_create(&ctx->device_ref, AV_HWDEVICE_TYPE_D3D11VA, nullptr, nullptr, 0);
         if (ret < 0)
         {
             av_log(avctx, AV_LOG_ERROR, "Failed to create D3D11VA device.\n");
             return ret;
         }
 
-        ctx->device_ctx = (AVHWDeviceContext *)ctx->device_ref->data;
+        ctx->device_ctx = reinterpret_cast<AVHWDeviceContext *>(ctx->device_ref->data);
 
         av_log(avctx, AV_LOG_VERBOSE, "Created internal hw_device_ctx\n");
     }
 
-    ctx->device_hwctx = (AVD3D11VADeviceContext *)ctx->device_ctx->hwctx;
+    ctx->device_hwctx = static_cast<AVD3D11VADeviceContext *>(ctx->device_ctx->hwctx);
 
     ret = prepare_render_resources(avctx);
     if (ret < 0)
@@ -1398,11 +1475,15 @@ static int gfxcapture_config_props(AVFilterLink *outlink)
 
     ret = init_hwframes_ctx(avctx);
     if (ret < 0)
+    {
         return ret;
+    }
 
     link->hw_frames_ctx = av_buffer_ref(ctx->frames_ref);
     if (!link->hw_frames_ctx)
+    {
         return AVERROR(ENOMEM);
+    }
 
     std::lock_guard wgc_lock(ctx->wgc_thread_uninit_mutex);
     if (!ctx->wgc)
@@ -1413,7 +1494,7 @@ static int gfxcapture_config_props(AVFilterLink *outlink)
 
     outlink->w = ctx->frames_ctx->width;
     outlink->h = ctx->frames_ctx->height;
-    outlink->time_base = AVRational{1, TIMESPAN_RES};
+    outlink->time_base = AVRational{ 1, TIMESPAN_RES };
     outlink->alpha_mode = cctx->premult_alpha ? AVALPHA_MODE_PREMULTIPLIED : AVALPHA_MODE_STRAIGHT;
     link->frame_rate = cctx->frame_rate;
 
@@ -1425,14 +1506,14 @@ static int gfxcapture_config_props(AVFilterLink *outlink)
 static HRESULT create_frame_rtv(ID3D11Device *dev, const AVFrame *frame, const D3D11_TEXTURE2D_DESC &dst_tex_desc,
                                 ID3D11RenderTargetView **rtv)
 {
-    D3D11_RENDER_TARGET_VIEW_DESC target_desc = {};
+    D3D11_RENDER_TARGET_VIEW_DESC target_desc{};
     target_desc.Format = dst_tex_desc.Format;
 
     if (dst_tex_desc.ArraySize > 1)
     {
         target_desc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2DARRAY;
         target_desc.Texture2DArray.ArraySize = 1;
-        target_desc.Texture2DArray.FirstArraySlice = (uintptr_t)frame->data[1];
+        target_desc.Texture2DArray.FirstArraySlice = reinterpret_cast<std::uintptr_t>(frame->data[1]);
         target_desc.Texture2DArray.MipSlice = 0;
     }
     else
@@ -1446,8 +1527,8 @@ static HRESULT create_frame_rtv(ID3D11Device *dev, const AVFrame *frame, const D
 
 static int clear_frame(AVFilterContext *avctx, AVFrame *frame)
 {
-    GfxCaptureContextCpp *ctx = CCTX(avctx->priv)->ctx;
-    ID3D11DeviceContext *dev_ctx = ctx->device_hwctx->device_context;
+    GfxCaptureContextCpp *ctx{ CCTX(avctx->priv)->ctx };
+    ID3D11DeviceContext *dev_ctx{ ctx->device_hwctx->device_context };
 
     D3D11_TEXTURE2D_DESC dst_tex_desc;
     reinterpret_cast<ID3D11Texture2D *>(frame->data[0])->GetDesc(&dst_tex_desc);
@@ -1455,9 +1536,9 @@ static int clear_frame(AVFilterContext *avctx, AVFrame *frame)
     ComPtr<ID3D11RenderTargetView> rtv;
     CHECK_HR_RET(create_frame_rtv(ctx->device_hwctx->device, frame, dst_tex_desc, &rtv));
 
-    const float clear_color[4] = {0.f, 0.f, 0.f, 1.f};
+    const std::array<float, 4U> clear_color{ 0.f, 0.f, 0.f, 1.f };
     ctx->device_hwctx->lock(ctx->device_hwctx->lock_ctx);
-    dev_ctx->ClearRenderTargetView(rtv.Get(), clear_color);
+    dev_ctx->ClearRenderTargetView(rtv.Get(), clear_color.data());
     ctx->device_hwctx->unlock(ctx->device_hwctx->lock_ctx);
 
     return 0;
@@ -1465,13 +1546,13 @@ static int clear_frame(AVFilterContext *avctx, AVFrame *frame)
 
 static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const ComPtr<ID3D11Texture2D> &src_tex)
 {
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextD3D> &d3dctx = ctx->d3d;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextD3D> &d3dctx{ ctx->d3d };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
-    ID3D11Device *dev = ctx->device_hwctx->device;
-    ID3D11DeviceContext *dev_ctx = ctx->device_hwctx->device_context;
+    ID3D11Device *dev{ ctx->device_hwctx->device };
+    ID3D11DeviceContext *dev_ctx{ ctx->device_hwctx->device_context };
     ComPtr<ID3D11DeviceContext> &def_ctx = d3dctx->deferred_ctx;
 
     D3D11_TEXTURE2D_DESC dst_tex_desc;
@@ -1486,10 +1567,10 @@ static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const
     ComPtr<ID3D11ShaderResourceView> srv;
     CHECK_HR_RET(dev->CreateShaderResourceView(src_tex.Get(), nullptr, &srv));
 
-    int crop_left = cctx->crop_left;
-    int crop_top = cctx->crop_top;
-    int crop_right = cctx->crop_right;
-    int crop_bottom = cctx->crop_bottom;
+    int crop_left{ cctx->crop_left };
+    int crop_top{ cctx->crop_top };
+    int crop_right{ cctx->crop_right };
+    int crop_bottom{ cctx->crop_bottom };
 
     if (!cctx->capture_border)
     {
@@ -1505,25 +1586,25 @@ static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const
     // Just discarding such frames can lead to visible stutter if the source window is being
     // resized continuously, so this code does its best to adjust them instead. With the risk
     // of slight clamping artifacts when enlarging rapidly.
-    int cropped_w = wgctx->cap_size.Width - crop_left - crop_right;
-    int cropped_h = wgctx->cap_size.Height - crop_top - crop_bottom;
+    int cropped_w{ wgctx->cap_size.Width - crop_left - crop_right };
+    int cropped_h{ wgctx->cap_size.Height - crop_top - crop_bottom };
 
-    D3D11_VIEWPORT viewport = {0};
+    D3D11_VIEWPORT viewport{};
     viewport.MinDepth = 0.f;
     viewport.MaxDepth = 1.f;
 
     switch (cctx->resize_mode)
     {
     case GFX_RESIZE_CROP:
-        viewport.Width = (float)cropped_w;
-        viewport.Height = (float)cropped_h;
+        viewport.Width = static_cast<float>(cropped_w);
+        viewport.Height = static_cast<float>(cropped_h);
         break;
     case GFX_RESIZE_SCALE:
         viewport.Width = dst_tex_desc.Width;
         viewport.Height = dst_tex_desc.Height;
         break;
     case GFX_RESIZE_SCALE_ASPECT: {
-        float scale = FFMIN(dst_tex_desc.Width / (float)cropped_w, dst_tex_desc.Height / (float)cropped_h);
+        float scale{ FFMIN(dst_tex_desc.Width / static_cast<float>(cropped_w), dst_tex_desc.Height / static_cast<float>(cropped_h)) };
         viewport.Width = cropped_w * scale;
         viewport.Height = cropped_h * scale;
         break;
@@ -1536,26 +1617,26 @@ static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const
     D3D11_MAPPED_SUBRESOURCE map;
     CHECK_HR_RET(def_ctx->Map(d3dctx->shader_cb.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map));
     {
-        float *cb_f = static_cast<float *>(map.pData);
-        uint32_t *cb_u = static_cast<uint32_t *>(map.pData);
-        cb_f[0] = (float)cropped_w;
-        cb_f[1] = (float)cropped_h;
+        float *cb_f{ static_cast<float *>(map.pData) };
+        std::uint32_t *cb_u{ static_cast<std::uint32_t *>(map.pData) };
+        cb_f[0] = static_cast<float>(cropped_w);
+        cb_f[1] = static_cast<float>(cropped_h);
         cb_f[2] = viewport.Width;
         cb_f[3] = viewport.Height;
-        cb_f[4] = crop_left / (float)src_tex_desc.Width;               // min_u
-        cb_f[5] = crop_top / (float)src_tex_desc.Height;               // min_v
-        cb_f[6] = (crop_left + cropped_w) / (float)src_tex_desc.Width; // max_u
-        cb_f[7] = (crop_top + cropped_h) / (float)src_tex_desc.Height; // max_v
+        cb_f[4] = crop_left / static_cast<float>(src_tex_desc.Width);               // min_u
+        cb_f[5] = crop_top / static_cast<float>(src_tex_desc.Height);               // min_v
+        cb_f[6] = (crop_left + cropped_w) / static_cast<float>(src_tex_desc.Width); // max_u
+        cb_f[7] = (crop_top + cropped_h) / static_cast<float>(src_tex_desc.Height); // max_v
         cb_u[8] = !cctx->premult_alpha;                                // to_unpremult
-        cb_u[9] = src_tex_desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT &&
-                  dst_tex_desc.Format != DXGI_FORMAT_R16G16B16A16_FLOAT; // to_srgb
+        cb_u[9] = (src_tex_desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT) &&
+                  (dst_tex_desc.Format != DXGI_FORMAT_R16G16B16A16_FLOAT); // to_srgb
     }
     def_ctx->Unmap(d3dctx->shader_cb.Get(), 0);
 
     def_ctx->OMSetRenderTargets(1, rtv.GetAddressOf(), nullptr);
 
-    const float clear_color[4] = {0.f, 0.f, 0.f, 1.f};
-    def_ctx->ClearRenderTargetView(rtv.Get(), clear_color);
+    const std::array<float, 4U> clear_color{ 0.f, 0.f, 0.f, 1.f };
+    def_ctx->ClearRenderTargetView(rtv.Get(), clear_color.data());
 
     def_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     def_ctx->VSSetShader(d3dctx->vertex_shader.Get(), nullptr, 0);
@@ -1578,7 +1659,7 @@ static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const
 
 static void set_frame_props(GfxCaptureContextCpp *ctx, AVFrame *frame)
 {
-    frame->sample_aspect_ratio = AVRational{1, 1};
+    frame->sample_aspect_ratio = AVRational{ 1, 1 };
 
     if (ctx->frames_ctx->sw_format == AV_PIX_FMT_RGBAF16)
     {
@@ -1599,24 +1680,28 @@ static void set_frame_props(GfxCaptureContextCpp *ctx, AVFrame *frame)
 }
 
 // Current time in the clock and unit of WGC's SystemRelativeTime (QPC, 100 ns)
-static int64_t qpc_now()
+static std::int64_t qpc_now()
 {
-    static const int64_t freq = []() {
+    static const std::int64_t freq{ []() {
         LARGE_INTEGER f;
         QueryPerformanceFrequency(&f);
         return f.QuadPart;
-    }();
+    }() };
 
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
 
     if (freq == TIMESPAN_RES64)
+    {
         return now.QuadPart;
+    }
     else
+    {
         return av_rescale(now.QuadPart, TIMESPAN_RES64, freq);
+    }
 }
 
-static int64_t dup_interval(GfxCaptureContext *cctx)
+static std::int64_t dup_interval(GfxCaptureContext *cctx)
 {
     return av_rescale(TIMESPAN_RES64, cctx->frame_rate.den, cctx->frame_rate.num);
 }
@@ -1624,16 +1709,20 @@ static int64_t dup_interval(GfxCaptureContext *cctx)
 // frame->pts is in QPC 100 ns units, as SystemRelativeTime
 static int output_frame(AVFilterLink *outlink, AVFrame *frame)
 {
-    GfxCaptureContextCpp *ctx = CCTX(outlink->src->priv)->ctx;
+    GfxCaptureContextCpp *ctx{ CCTX(outlink->src->priv)->ctx };
 
     // a captured frame can carry a time slightly before an already sent repeat
-    if (ctx->last_pts != AV_NOPTS_VALUE && frame->pts <= ctx->last_pts)
+    if ((ctx->last_pts != AV_NOPTS_VALUE) && (frame->pts <= ctx->last_pts))
+    {
         frame->pts = ctx->last_pts + 1;
+    }
 
     ctx->last_pts = frame->pts;
 
     if (ctx->first_pts == AV_NOPTS_VALUE)
+    {
         ctx->first_pts = frame->pts;
+    }
     frame->pts -= ctx->first_pts;
 
     return ff_filter_frame(outlink, frame);
@@ -1641,23 +1730,25 @@ static int output_frame(AVFilterLink *outlink, AVFrame *frame)
 
 static int process_frame_if_exists(AVFilterLink *outlink)
 {
-    AVFilterContext *avctx = outlink->src;
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    AVFilterContext *avctx{ outlink->src };
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
     int ret;
 
-    AVFrame *frame = nullptr;
+    AVFrame *frame{ nullptr };
 
     ret = run_on_wgc_thread(avctx, [&]() {
         ComPtr<IDirect3D11CaptureFrame> capture_frame;
         ComPtr<IDirect3DSurface> capture_surface;
         ComPtr<IDirect3DDxgiInterfaceAccess> dxgi_interface_access;
         ComPtr<ID3D11Texture2D> frame_texture;
-        TimeSpan frame_time = {0};
+        TimeSpan frame_time{};
 
-        int res = wgc_try_get_next_frame(avctx, capture_frame);
+        int res{ wgc_try_get_next_frame(avctx, capture_frame) };
         if (res < 0)
+        {
             return res;
+        }
 
         CHECK_HR_RET(capture_frame->get_SystemRelativeTime(&frame_time));
 
@@ -1666,18 +1757,24 @@ static int process_frame_if_exists(AVFilterLink *outlink)
         CHECK_HR_RET(dxgi_interface_access->GetInterface(IID_PPV_ARGS(&frame_texture)));
 
         if (!frame_texture)
+        {
             return AVERROR(EAGAIN);
+        }
 
         frame = ff_get_video_buffer(outlink, cctx->canvas_width, cctx->canvas_height);
         if (!frame)
+        {
             return AVERROR(ENOMEM);
+        }
 
         frame->pts = frame_time.Duration;
 
         return render_capture_to_frame(avctx, frame, frame_texture);
     });
     if (ret < 0)
+    {
         return ret;
+    }
 
     set_frame_props(ctx, frame);
 
@@ -1706,9 +1803,9 @@ static int process_frame_if_exists(AVFilterLink *outlink)
 // dup_frames: no new frame arrived in time, repeat the last one, or send black before the first.
 static int output_dup_frame(AVFilterLink *outlink)
 {
-    AVFilterContext *avctx = outlink->src;
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
+    AVFilterContext *avctx{ outlink->src };
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
     AVFrame *frame;
     int ret;
 
@@ -1716,7 +1813,9 @@ static int output_dup_frame(AVFilterLink *outlink)
     {
         ctx->last_frame = ff_get_video_buffer(outlink, cctx->canvas_width, cctx->canvas_height);
         if (!ctx->last_frame)
+        {
             return AVERROR(ENOMEM);
+        }
         ret = clear_frame(avctx, ctx->last_frame);
         if (ret < 0)
         {
@@ -1728,25 +1827,29 @@ static int output_dup_frame(AVFilterLink *outlink)
 
     frame = av_frame_clone(ctx->last_frame);
     if (!frame)
+    {
         return AVERROR(ENOMEM);
+    }
 
     // Stamp with the deadline and advance from it, so timer overshoot shows up
     // neither in the timestamps nor in the rate. Restart from now after a stall.
-    int64_t now = qpc_now();
+    std::int64_t now{ qpc_now() };
     frame->pts = ctx->next_pts;
     ctx->next_pts += dup_interval(cctx);
     if (ctx->next_pts <= now)
+    {
         ctx->next_pts = now + dup_interval(cctx);
+    }
 
     return output_frame(outlink, frame);
 }
 
 static int gfxcapture_activate(AVFilterContext *avctx)
 {
-    AVFilterLink *outlink = avctx->outputs[0];
-    GfxCaptureContext *cctx = CCTX(avctx->priv);
-    GfxCaptureContextCpp *ctx = cctx->ctx;
-    std::unique_ptr<GfxCaptureContextWgc> &wgctx = ctx->wgc;
+    AVFilterLink *outlink{ avctx->outputs[0] };
+    GfxCaptureContext *cctx{ CCTX(avctx->priv) };
+    GfxCaptureContextCpp *ctx{ cctx->ctx };
+    std::unique_ptr<GfxCaptureContextWgc> &wgctx{ ctx->wgc };
 
     std::lock_guard wgc_lock(ctx->wgc_thread_uninit_mutex);
     if (!wgctx)
@@ -1756,19 +1859,23 @@ static int gfxcapture_activate(AVFilterContext *avctx)
     }
 
     if (!ff_outlink_frame_wanted(outlink))
+    {
         return FFERROR_NOT_READY;
+    }
 
     for (;;)
     {
-        uint64_t last_seq = wgctx->frame_seq;
+        std::uint64_t last_seq{ wgctx->frame_seq };
 
-        int ret = process_frame_if_exists(outlink);
+        int ret{ process_frame_if_exists(outlink) };
         if (ret != AVERROR(EAGAIN))
+        {
             return ret;
+        }
 
         std::unique_lock frame_lock(wgctx->frame_arrived_mutex);
 
-        if (wgctx->window_closed && wgctx->frame_seq == last_seq)
+        if (wgctx->window_closed && (wgctx->frame_seq == last_seq))
         {
             ff_outlink_set_status(outlink, AVERROR_EOF,
                                   ctx->last_pts == AV_NOPTS_VALUE ? AV_NOPTS_VALUE
@@ -1776,19 +1883,23 @@ static int gfxcapture_activate(AVFilterContext *avctx)
             break;
         }
 
-        int64_t timeout = TIMESPAN_RES64;
+        std::int64_t timeout{ TIMESPAN_RES64 };
         if (cctx->dup_frames)
         {
             if (ctx->next_pts == AV_NOPTS_VALUE)
+            {
                 ctx->next_pts = qpc_now() + dup_interval(cctx);
+            }
             timeout = av_clip64(ctx->next_pts - qpc_now(), 0, TIMESPAN_RES64);
         }
 
         if (wgctx->frame_arrived_cond.wait_for(frame_lock, std::chrono::nanoseconds(timeout * 100),
-                                               [&]() { return wgctx->frame_seq != last_seq || wgctx->window_closed; }))
+                                               [&]() { return (wgctx->frame_seq != last_seq) || wgctx->window_closed; }))
+        {
             continue;
+        }
 
-        if (cctx->dup_frames && qpc_now() >= ctx->next_pts)
+        if (cctx->dup_frames && (qpc_now() >= ctx->next_pts))
         {
             frame_lock.unlock();
             return output_dup_frame(outlink);
@@ -1862,7 +1973,7 @@ int ff_gfxcapture_activate(AVFilterContext *avctx) noexcept
 
 int ff_gfxcapture_config_props(AVFilterLink *outlink) noexcept
 {
-    AVFilterContext *avctx = outlink->src;
+    AVFilterContext *avctx{ outlink->src };
 
     try
     {

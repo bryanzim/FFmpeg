@@ -21,15 +21,34 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include <atomic>
-#include <vector>
-using std::atomic;
-
 /* Include internal.h first to avoid conflict between winsock.h (used by
  * DeckLink headers) and winsock2.h (used by libavformat) in MSVC++ builds */
 extern "C"
 {
 #include "libavformat/internal.h"
+}
+
+#include "decklink_dec.h"
+
+extern "C"
+{
+#include "avdevice.h"
+#include "config.h"
+#include "libavformat/avformat.h"
+#include "libavformat/packet_internal.h"
+#include "libavutil/avassert.h"
+#include "libavutil/avutil.h"
+#include "libavutil/common.h"
+#include "libavutil/imgutils.h"
+#include "libavutil/internal.h"
+#include "libavutil/intreadwrite.h"
+#include "libavutil/mathematics.h"
+#include "libavutil/reverse.h"
+#include "libavutil/time.h"
+#include "libavutil/timecode.h"
+#if CONFIG_LIBZVBI
+#include <libzvbi.h>
+#endif
 }
 
 #include <DeckLinkAPIVersion.h>
@@ -38,78 +57,63 @@ extern "C"
 #include <DeckLinkAPI_v14_2_1.h>
 #endif
 
-extern "C"
-{
-#include "config.h"
-#include "libavformat/packet_internal.h"
-#include "libavformat/avformat.h"
-#include "libavutil/avassert.h"
-#include "libavutil/avutil.h"
-#include "libavutil/common.h"
-#include "libavutil/internal.h"
-#include "libavutil/imgutils.h"
-#include "libavutil/intreadwrite.h"
-#include "libavutil/time.h"
-#include "libavutil/timecode.h"
-#include "libavutil/mathematics.h"
-#include "libavutil/reverse.h"
-#include "avdevice.h"
-#if CONFIG_LIBZVBI
-#include <libzvbi.h>
-#endif
-}
-
 #include "decklink_common.h"
-#include "decklink_dec.h"
+
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+using std::atomic;
 
 #define MAX_WIDTH_VANC 1920
-const BMDDisplayMode AUTODETECT_DEFAULT_MODE = bmdModeNTSC;
+const BMDDisplayMode AUTODETECT_DEFAULT_MODE{ bmdModeNTSC };
 
-typedef struct VANCLineNumber
+struct VANCLineNumber
 {
     BMDDisplayMode mode;
     int vanc_start;
     int field0_vanc_end;
     int field1_vanc_start;
     int vanc_end;
-} VANCLineNumber;
+};
 
 /* These VANC line numbers need not be very accurate. In any case
  * GetBufferForVerticalBlankingLine() will return an error when invalid
  * ancillary line number was requested. We just need to make sure that the
  * entire VANC region is covered, while making sure we don't decode VANC of
  * another source during switching*/
-static VANCLineNumber vanc_line_numbers[] = {
+static const std::array vanc_line_numbers{
     /* SD Modes */
-
-    {bmdModeNTSC, 11, 19, 274, 282},
-    {bmdModeNTSC2398, 11, 19, 274, 282},
-    {bmdModePAL, 7, 22, 320, 335},
-    {bmdModeNTSCp, 11, -1, -1, 39},
-    {bmdModePALp, 7, -1, -1, 45},
+    VANCLineNumber{ bmdModeNTSC, 11, 19, 274, 282 },
+    VANCLineNumber{ bmdModeNTSC2398, 11, 19, 274, 282 },
+    VANCLineNumber{ bmdModePAL, 7, 22, 320, 335 },
+    VANCLineNumber{ bmdModeNTSCp, 11, -1, -1, 39 },
+    VANCLineNumber{ bmdModePALp, 7, -1, -1, 45 },
 
     /* HD 1080 Modes */
-
-    {bmdModeHD1080p2398, 8, -1, -1, 42},
-    {bmdModeHD1080p24, 8, -1, -1, 42},
-    {bmdModeHD1080p25, 8, -1, -1, 42},
-    {bmdModeHD1080p2997, 8, -1, -1, 42},
-    {bmdModeHD1080p30, 8, -1, -1, 42},
-    {bmdModeHD1080i50, 8, 20, 570, 585},
-    {bmdModeHD1080i5994, 8, 20, 570, 585},
-    {bmdModeHD1080i6000, 8, 20, 570, 585},
-    {bmdModeHD1080p50, 8, -1, -1, 42},
-    {bmdModeHD1080p5994, 8, -1, -1, 42},
-    {bmdModeHD1080p6000, 8, -1, -1, 42},
+    VANCLineNumber{ bmdModeHD1080p2398, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p24, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p25, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p2997, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p30, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080i50, 8, 20, 570, 585 },
+    VANCLineNumber{ bmdModeHD1080i5994, 8, 20, 570, 585 },
+    VANCLineNumber{ bmdModeHD1080i6000, 8, 20, 570, 585 },
+    VANCLineNumber{ bmdModeHD1080p50, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p5994, 8, -1, -1, 42 },
+    VANCLineNumber{ bmdModeHD1080p6000, 8, -1, -1, 42 },
 
     /* HD 720 Modes */
-
-    {bmdModeHD720p50, 8, -1, -1, 26},
-    {bmdModeHD720p5994, 8, -1, -1, 26},
-    {bmdModeHD720p60, 8, -1, -1, 26},
+    VANCLineNumber{ bmdModeHD720p50, 8, -1, -1, 26 },
+    VANCLineNumber{ bmdModeHD720p5994, 8, -1, -1, 26 },
+    VANCLineNumber{ bmdModeHD720p60, 8, -1, -1, 26 },
 
     /* For all other modes, for which we don't support VANC */
-    {bmdModeUnknown, 0, -1, -1, -1}};
+    VANCLineNumber{ bmdModeUnknown, 0, -1, -1, -1 }
+};
 
 class decklink_allocator : public IDeckLinkMemoryAllocator_v14_2_1
 {
@@ -123,9 +127,11 @@ class decklink_allocator : public IDeckLinkMemoryAllocator_v14_2_1
     // IDeckLinkMemoryAllocator methods
     virtual HRESULT STDMETHODCALLTYPE AllocateBuffer(unsigned int bufferSize, void **allocatedBuffer)
     {
-        void *buf = av_malloc(bufferSize + AV_INPUT_BUFFER_PADDING_SIZE);
+        void *buf{ av_malloc(bufferSize + AV_INPUT_BUFFER_PADDING_SIZE) };
         if (!buf)
+        {
             return E_OUTOFMEMORY;
+        }
         *allocatedBuffer = buf;
         return S_OK;
     }
@@ -150,7 +156,7 @@ class decklink_allocator : public IDeckLinkMemoryAllocator_v14_2_1
         }
         else
         {
-            *ppv = NULL;
+            *ppv = nullptr;
             return E_NOINTERFACE;
         }
 
@@ -161,9 +167,11 @@ class decklink_allocator : public IDeckLinkMemoryAllocator_v14_2_1
     virtual ULONG STDMETHODCALLTYPE AddRef(void) { return ++_refs; }
     virtual ULONG STDMETHODCALLTYPE Release(void)
     {
-        int ret = --_refs;
+        int ret{ --_refs };
         if (!ret)
+        {
             delete this;
+        }
         return ret;
     }
 
@@ -173,9 +181,9 @@ class decklink_allocator : public IDeckLinkMemoryAllocator_v14_2_1
 
 extern "C"
 {
-    static void decklink_object_free(void *opaque, uint8_t *data)
+    static void decklink_object_free(void *opaque, [[maybe_unused]] std::uint8_t *data)
     {
-        IUnknown *obj = (class IUnknown *)opaque;
+        IUnknown *obj{ static_cast<IUnknown *>(opaque) };
         obj->Release();
     }
 }
@@ -183,32 +191,36 @@ extern "C"
 static int get_vanc_line_idx(BMDDisplayMode mode)
 {
     unsigned int i;
-    for (i = 0; i < FF_ARRAY_ELEMS(vanc_line_numbers); i++)
+    for (i = 0; i < vanc_line_numbers.size(); ++i)
     {
         if (mode == vanc_line_numbers[i].mode)
+        {
             return i;
+        }
     }
     /* Return the VANC idx for Unknown mode */
     return i - 1;
 }
 
-static inline void clear_parity_bits(uint16_t *buf, int len)
+static inline void clear_parity_bits(std::uint16_t *buf, int len)
 {
     int i;
-    for (i = 0; i < len; i++)
+    for (i = 0; i < len; ++i)
+    {
         buf[i] &= 0xff;
+    }
 }
 
-static int check_vanc_parity_checksum(uint16_t *buf, int len, uint16_t checksum)
+static int check_vanc_parity_checksum(std::uint16_t *buf, int len, std::uint16_t checksum)
 {
     int i;
-    uint16_t vanc_sum = 0;
-    for (i = 3; i < len - 1; i++)
+    std::uint16_t vanc_sum{ 0U };
+    for (i = 3; i < len - 1; ++i)
     {
-        uint16_t v = buf[i];
-        int np = v >> 8;
-        int p = av_parity(v & 0xff);
-        if ((!!p ^ !!(v & 0x100)) || (np != 1 && np != 2))
+        std::uint16_t v{ buf[i] };
+        int np{ v >> 8 };
+        int p{ av_parity(v & 0xff) };
+        if ((!!p ^ !!(v & 0x100)) || ((np != 1) && (np != 2)))
         {
             // Parity check failed
             return -1;
@@ -226,10 +238,10 @@ static int check_vanc_parity_checksum(uint16_t *buf, int len, uint16_t checksum)
 }
 
 /* The 10-bit VANC data is packed in V210, we only need the luma component. */
-static void extract_luma_from_v210(uint16_t *dst, const uint8_t *src, int width)
+static void extract_luma_from_v210(std::uint16_t *dst, const std::uint8_t *src, int width)
 {
     int i;
-    for (i = 0; i < width / 3; i++)
+    for (i = 0; i < width / 3; ++i)
     {
         *dst++ = (src[1] >> 2) + ((src[2] & 15) << 6);
         *dst++ = src[4] + ((src[5] & 3) << 8);
@@ -238,10 +250,10 @@ static void extract_luma_from_v210(uint16_t *dst, const uint8_t *src, int width)
     }
 }
 
-static void unpack_v210(uint16_t *dst, const uint8_t *src, int width)
+static void unpack_v210(std::uint16_t *dst, const std::uint8_t *src, int width)
 {
     int i;
-    for (i = 0; i < width * 2 / 3; i++)
+    for (i = 0; i < width * 2 / 3; ++i)
     {
         *dst++ = src[0] + ((src[1] & 3) << 8);
         *dst++ = (src[1] >> 2) + ((src[2] & 15) << 6);
@@ -250,17 +262,21 @@ static void unpack_v210(uint16_t *dst, const uint8_t *src, int width)
     }
 }
 
-static uint8_t calc_parity_and_line_offset(int line)
+static std::uint8_t calc_parity_and_line_offset(int line)
 {
-    uint8_t ret = (line < 313) << 5;
-    if (line >= 7 && line <= 22)
+    std::uint8_t ret{ (line < 313) << 5 };
+    if ((line >= 7) && (line <= 22))
+    {
         ret += line;
-    if (line >= 320 && line <= 335)
+    }
+    if ((line >= 320) && (line <= 335))
+    {
         ret += (line - 313);
+    }
     return ret;
 }
 
-static void fill_data_unit_head(int line, uint8_t *tgt)
+static void fill_data_unit_head(int line, std::uint8_t *tgt)
 {
     tgt[0] = 0x02;                              // data_unit_id
     tgt[1] = 0x2c;                              // data_unit_length
@@ -269,7 +285,7 @@ static void fill_data_unit_head(int line, uint8_t *tgt)
 }
 
 #if CONFIG_LIBZVBI
-static uint8_t *teletext_data_unit_from_vbi_data(int line, uint8_t *src, uint8_t *tgt, vbi_pixfmt fmt)
+static std::uint8_t *teletext_data_unit_from_vbi_data(int line, std::uint8_t *src, std::uint8_t *tgt, vbi_pixfmt fmt)
 {
     vbi_bit_slicer slicer;
 
@@ -277,18 +293,20 @@ static uint8_t *teletext_data_unit_from_vbi_data(int line, uint8_t *src, uint8_t
                         VBI_MODULATION_NRZ_MSB, fmt);
 
     if (vbi_bit_slice(&slicer, src, tgt + 4) == FALSE)
+    {
         return tgt;
+    }
 
     fill_data_unit_head(line, tgt);
 
     return tgt + 46;
 }
 
-static uint8_t *teletext_data_unit_from_vbi_data_10bit(int line, uint8_t *src, uint8_t *tgt)
+static std::uint8_t *teletext_data_unit_from_vbi_data_10bit(int line, std::uint8_t *src, std::uint8_t *tgt)
 {
-    uint8_t y[720];
-    uint8_t *py = y;
-    uint8_t *pend = y + 720;
+    std::array<std::uint8_t, 720U> y{};
+    std::uint8_t *py{ y.data() };
+    std::uint8_t *pend{ y.data() + y.size() };
     /* The 10-bit VBI data is packed in V210, but libzvbi only supports 8-bit,
      * so we extract the 8 MSBs of the luma component, that is enough for
      * teletext bit slicing. */
@@ -303,67 +321,77 @@ static uint8_t *teletext_data_unit_from_vbi_data_10bit(int line, uint8_t *src, u
 }
 #endif
 
-static uint8_t *teletext_data_unit_from_op47_vbi_packet(int line, uint16_t *py, uint8_t *tgt)
+static std::uint8_t *teletext_data_unit_from_op47_vbi_packet(int line, std::uint16_t *py, std::uint8_t *tgt)
 {
     int i;
 
-    if (py[0] != 0x255 || py[1] != 0x255 || py[2] != 0x227)
+    if ((py[0] != 0x255) || (py[1] != 0x255) || (py[2] != 0x227))
+    {
         return tgt;
+    }
 
     fill_data_unit_head(line, tgt);
 
     py += 3;
     tgt += 4;
 
-    for (i = 0; i < 42; i++)
+    for (i = 0; i < 42; ++i)
+    {
         *tgt++ = ff_reverse[py[i] & 255];
+    }
 
     return tgt;
 }
 
-static int linemask_matches(int line, int64_t mask)
+static int linemask_matches(int line, std::int64_t mask)
 {
-    int shift = -1;
-    if (line >= 6 && line <= 22)
+    int shift{ -1 };
+    if ((line >= 6) && (line <= 22))
+    {
         shift = line - 6;
-    if (line >= 318 && line <= 335)
+    }
+    if ((line >= 318) && (line <= 335))
+    {
         shift = line - 318 + 17;
-    return shift >= 0 && ((1ULL << shift) & mask);
+    }
+    return (shift >= 0) && ((1ULL << shift) & mask);
 }
 
-static uint8_t *teletext_data_unit_from_op47_data(uint16_t *py, uint16_t *pend, uint8_t *tgt, int64_t wanted_lines)
+static std::uint8_t *teletext_data_unit_from_op47_data(std::uint16_t *py, std::uint16_t *pend, std::uint8_t *tgt, std::int64_t wanted_lines)
 {
     if (py < pend - 9)
     {
-        if (py[0] == 0x151 && py[1] == 0x115 && py[3] == 0x102)
+        if ((py[0] == 0x151) && (py[1] == 0x115) && (py[3] == 0x102))
         { // identifier, identifier, format code for WST teletext
-            uint16_t *descriptors = py + 4;
+            std::uint16_t *descriptors{ py + 4 };
             int i;
             py += 9;
-            for (i = 0; i < 5 && py < pend - 45; i++, py += 45)
+            for (i = 0; (i < 5) && (py < pend - 45); ++i, py += 45)
             {
-                int line = (descriptors[i] & 31) + (!(descriptors[i] & 128)) * 313;
+                int line{ (descriptors[i] & 31) + (!(descriptors[i] & 128)) * 313 };
                 if (line && linemask_matches(line, wanted_lines))
+                {
                     tgt = teletext_data_unit_from_op47_vbi_packet(line, py, tgt);
+                }
             }
         }
     }
     return tgt;
 }
 
-static uint8_t *teletext_data_unit_from_ancillary_packet(uint16_t *py, uint16_t *pend, uint8_t *tgt,
-                                                         int64_t wanted_lines, int allow_multipacket)
+static std::uint8_t *teletext_data_unit_from_ancillary_packet(std::uint16_t *py, std::uint16_t *pend, std::uint8_t *tgt,
+                                                         std::int64_t wanted_lines, int allow_multipacket)
 {
-    uint16_t did = py[0];      // data id
-    uint16_t sdid = py[1];     // secondary data id
-    uint16_t dc = py[2] & 255; // data count
+    std::uint16_t did{ py[0] };      // data id
+    std::uint16_t sdid{ py[1] };     // secondary data id
+    std::uint16_t dc{ py[2] & 255 }; // data count
     py += 3;
     pend = FFMIN(pend, py + dc);
-    if (did == 0x143 && sdid == 0x102)
+    if ((did == 0x143) && (sdid == 0x102))
     { // subtitle distribution packet
         tgt = teletext_data_unit_from_op47_data(py, pend, tgt, wanted_lines);
     }
-    else if (allow_multipacket && did == 0x143 && sdid == 0x203)
+    else if (allow_multipacket && (did == 0x143) && (sdid == 0x203))
     {            // VANC multipacket
         py += 2; // priority, line/field
         while (py < pend - 3)
@@ -375,17 +403,18 @@ static uint8_t *teletext_data_unit_from_ancillary_packet(uint16_t *py, uint16_t 
     return tgt;
 }
 
-static uint8_t *vanc_to_cc(AVFormatContext *avctx, uint16_t *buf, size_t words, unsigned &cc_count)
+static std::uint8_t *vanc_to_cc(AVFormatContext *avctx, std::uint16_t *buf, [[maybe_unused]] std::size_t words,
+                               unsigned &cc_count)
 {
-    size_t i, len = (buf[5] & 0xff) + 6 + 1;
-    uint8_t cdp_sum, rate;
-    uint16_t hdr, ftr;
-    uint8_t *cc;
-    uint16_t *cdp = &buf[6]; // CDP follows
-    if (cdp[0] != 0x96 || cdp[1] != 0x69)
+    std::size_t i, len{ (buf[5] & 0xff) + 6 + 1 };
+    std::uint8_t cdp_sum, rate;
+    std::uint16_t hdr, ftr;
+    std::uint8_t *cc;
+    std::uint16_t *cdp{ &buf[6] }; // CDP follows
+    if ((cdp[0] != 0x96) || (cdp[1] != 0x69))
     {
         av_log(avctx, AV_LOG_WARNING, "Invalid CDP header 0x%.2x 0x%.2x\n", cdp[0], cdp[1]);
-        return NULL;
+        return nullptr;
     }
 
     len -= 7; // remove VANC header and checksum
@@ -393,80 +422,82 @@ static uint8_t *vanc_to_cc(AVFormatContext *avctx, uint16_t *buf, size_t words, 
     if (cdp[2] != len)
     {
         av_log(avctx, AV_LOG_WARNING, "CDP len %d != %zu\n", cdp[2], len);
-        return NULL;
+        return nullptr;
     }
 
     cdp_sum = 0;
-    for (i = 0; i < len - 1; i++)
+    for (i = 0; i < len - 1; ++i)
+    {
         cdp_sum += cdp[i];
+    }
     cdp_sum = cdp_sum ? 256 - cdp_sum : 0;
     if (cdp[len - 1] != cdp_sum)
     {
         av_log(avctx, AV_LOG_WARNING, "CDP checksum invalid 0x%.4x != 0x%.4x\n", cdp_sum, cdp[len - 1]);
-        return NULL;
+        return nullptr;
     }
 
     rate = cdp[3];
     if (!(rate & 0x0f))
     {
         av_log(avctx, AV_LOG_WARNING, "CDP frame rate invalid (0x%.2x)\n", rate);
-        return NULL;
+        return nullptr;
     }
     rate >>= 4;
     if (rate > 8)
     {
         av_log(avctx, AV_LOG_WARNING, "CDP frame rate invalid (0x%.2x)\n", rate);
-        return NULL;
+        return nullptr;
     }
 
     if (!(cdp[4] & 0x43)) /* ccdata_present | caption_service_active | reserved */
     {
         av_log(avctx, AV_LOG_WARNING, "CDP flags invalid (0x%.2x)\n", cdp[4]);
-        return NULL;
+        return nullptr;
     }
 
     hdr = (cdp[5] << 8) | cdp[6];
     if (cdp[7] != 0x72) /* ccdata_id */
     {
         av_log(avctx, AV_LOG_WARNING, "Invalid ccdata_id 0x%.2x\n", cdp[7]);
-        return NULL;
+        return nullptr;
     }
 
     cc_count = cdp[8];
     if (!(cc_count & 0xe0))
     {
         av_log(avctx, AV_LOG_WARNING, "Invalid cc_count 0x%.2x\n", cc_count);
-        return NULL;
+        return nullptr;
     }
 
     cc_count &= 0x1f;
     if ((len - 13) < cc_count * 3)
     {
         av_log(avctx, AV_LOG_WARNING, "Invalid cc_count %d (> %zu)\n", cc_count * 3, len - 13);
-        return NULL;
+        return nullptr;
     }
 
     if (cdp[len - 4] != 0x74) /* footer id */
     {
         av_log(avctx, AV_LOG_WARNING, "Invalid footer id 0x%.2x\n", cdp[len - 4]);
-        return NULL;
+        return nullptr;
     }
 
     ftr = (cdp[len - 3] << 8) | cdp[len - 2];
     if (ftr != hdr)
     {
         av_log(avctx, AV_LOG_WARNING, "Header 0x%.4x != Footer 0x%.4x\n", hdr, ftr);
-        return NULL;
+        return nullptr;
     }
 
-    cc = (uint8_t *)av_malloc(cc_count * 3);
-    if (cc == NULL)
+    cc = static_cast<std::uint8_t *>(av_malloc(cc_count * 3));
+    if (cc == nullptr)
     {
         av_log(avctx, AV_LOG_WARNING, "CC - av_malloc failed for cc_count = %d\n", cc_count);
-        return NULL;
+        return nullptr;
     }
 
-    for (size_t i = 0; i < cc_count; i++)
+    for (std::size_t i{ 0U }; i < cc_count; ++i)
     {
         cc[3 * i + 0] = cdp[9 + 3 * i + 0] /* & 3 */;
         cc[3 * i + 1] = cdp[9 + 3 * i + 1];
@@ -477,19 +508,19 @@ static uint8_t *vanc_to_cc(AVFormatContext *avctx, uint16_t *buf, size_t words, 
     return cc;
 }
 
-static uint8_t *get_metadata(AVFormatContext *avctx, uint16_t *buf, size_t width, uint8_t *tgt, size_t tgt_size,
+static std::uint8_t *get_metadata(AVFormatContext *avctx, std::uint16_t *buf, std::size_t width, std::uint8_t *tgt, std::size_t tgt_size,
                              AVPacket *pkt)
 {
-    decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    uint16_t *max_buf = buf + width;
+    decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    std::uint16_t *max_buf{ buf + width };
 
     while (buf < max_buf - 6)
     {
         int len;
-        uint16_t did = buf[3] & 0xFF;  // data id
-        uint16_t sdid = buf[4] & 0xFF; // secondary data id
+        std::uint16_t did{ buf[3] & 0xFF };  // data id
+        std::uint16_t sdid{ buf[4] & 0xFF }; // secondary data id
         /* Check for VANC header */
-        if (buf[0] != 0 || buf[1] != 0x3ff || buf[2] != 0x3ff)
+        if ((buf[0] != 0) || (buf[1] != 0x3ff) || (buf[2] != 0x3ff))
         {
             return tgt;
         }
@@ -501,7 +532,7 @@ static uint8_t *get_metadata(AVFormatContext *avctx, uint16_t *buf, size_t width
             return tgt;
         }
 
-        if (did == 0x43 && (sdid == 0x02 || sdid == 0x03) && cctx->teletext_lines && width == 1920 && tgt_size >= 1920)
+        if ((did == 0x43) && ((sdid == 0x02) || (sdid == 0x03)) && cctx->teletext_lines && (width == 1920) && (tgt_size >= 1920))
         {
             if (check_vanc_parity_checksum(buf, len, buf[len - 1]) < 0)
             {
@@ -510,10 +541,10 @@ static uint8_t *get_metadata(AVFormatContext *avctx, uint16_t *buf, size_t width
             }
             tgt = teletext_data_unit_from_ancillary_packet(buf + 3, buf + len, tgt, cctx->teletext_lines, 1);
         }
-        else if (did == 0x61 && sdid == 0x01)
+        else if ((did == 0x61) && (sdid == 0x01))
         {
             unsigned int data_len;
-            uint8_t *data;
+            std::uint8_t *data;
             if (check_vanc_parity_checksum(buf, len, buf[len - 1]) < 0)
             {
                 av_log(avctx, AV_LOG_WARNING, "VANC parity or checksum incorrect\n");
@@ -524,7 +555,9 @@ static uint8_t *get_metadata(AVFormatContext *avctx, uint16_t *buf, size_t width
             if (data)
             {
                 if (av_packet_add_side_data(pkt, AV_PKT_DATA_A53_CC, data, data_len) < 0)
+                {
                     av_free(data);
+                }
             }
         }
         else
@@ -539,62 +572,64 @@ static uint8_t *get_metadata(AVFormatContext *avctx, uint16_t *buf, size_t width
 }
 
 static void handle_klv(AVFormatContext *avctx, decklink_ctx *ctx, IDeckLinkVideoInputFrame_v14_2_1 *videoFrame,
-                       int64_t pts)
+                       std::int64_t pts)
 {
-    const uint8_t KLV_DID = 0x44;
-    const uint8_t KLV_IN_VANC_SDID = 0x04;
+    const std::uint8_t KLV_DID{ 0x44 };
+    const std::uint8_t KLV_IN_VANC_SDID{ 0x04 };
 
     struct KLVPacket
     {
-        uint16_t sequence_counter;
-        std::vector<uint8_t> data;
+        std::uint16_t sequence_counter;
+        std::vector<std::uint8_t> data;
     };
 
-    size_t total_size = 0;
+    std::size_t total_size{ 0U };
     std::vector<std::vector<KLVPacket>> klv_packets(256);
 
-    IDeckLinkVideoFrameAncillaryPackets *packets = nullptr;
-    if (videoFrame->QueryInterface(IID_IDeckLinkVideoFrameAncillaryPackets, (void **)&packets) != S_OK)
+    IDeckLinkVideoFrameAncillaryPackets *packets{ nullptr };
+    if (videoFrame->QueryInterface(IID_IDeckLinkVideoFrameAncillaryPackets, reinterpret_cast<void **>(&packets)) != S_OK)
+    {
         return;
+    }
 
-    IDeckLinkAncillaryPacketIterator *it = nullptr;
+    IDeckLinkAncillaryPacketIterator *it{ nullptr };
     if (packets->GetPacketIterator(&it) != S_OK)
     {
         packets->Release();
         return;
     }
 
-    IDeckLinkAncillaryPacket *packet = nullptr;
+    IDeckLinkAncillaryPacket *packet{ nullptr };
     while (it->Next(&packet) == S_OK)
     {
-        uint8_t *data = nullptr;
-        uint32_t size = 0;
+        std::uint8_t *data{ nullptr };
+        std::uint32_t size{ 0U };
 
-        if (packet->GetDID() == KLV_DID && packet->GetSDID() == KLV_IN_VANC_SDID)
+        if ((packet->GetDID() == KLV_DID) && (packet->GetSDID() == KLV_IN_VANC_SDID))
         {
             av_log(avctx, AV_LOG_DEBUG, "Found KLV VANC packet on line: %d\n", packet->GetLineNumber());
 
-            if (packet->GetBytes(bmdAncillaryPacketFormatUInt8, (const void **)&data, &size) == S_OK)
+            if (packet->GetBytes(bmdAncillaryPacketFormatUInt8, reinterpret_cast<const void **>(&data), &size) == S_OK)
             {
                 // MID and PSC
                 if (size > 3)
                 {
-                    uint8_t mid = data[0];
-                    uint16_t psc = data[1] << 8 | data[2];
+                    std::uint8_t mid{ data[0] };
+                    std::uint16_t psc{ data[1] << 8 | data[2] };
 
                     av_log(avctx, AV_LOG_DEBUG, "KLV with MID: %d and PSC: %d\n", mid, psc);
 
                     auto &list = klv_packets[mid];
-                    uint16_t expected_psc = list.size() + 1;
+                    std::uint16_t expected_psc{ list.size() + 1 };
 
                     if (psc == expected_psc)
                     {
-                        uint32_t data_len = size - 3;
+                        std::uint32_t data_len{ size - 3 };
                         total_size += data_len;
 
-                        KLVPacket packet{psc};
+                        KLVPacket packet{ psc };
                         packet.data.resize(data_len);
-                        memcpy(packet.data.data(), data + 3, data_len);
+                        std::memcpy(packet.data.data(), data + 3, data_len);
 
                         list.push_back(std::move(packet));
                     }
@@ -605,7 +640,9 @@ static void handle_klv(AVFormatContext *avctx, decklink_ctx *ctx, IDeckLinkVideo
                         if (!list.empty())
                         {
                             for (auto &klv : list)
+                            {
                                 total_size -= klv.data.size();
+                            }
 
                             list.clear();
                         }
@@ -622,23 +659,27 @@ static void handle_klv(AVFormatContext *avctx, decklink_ctx *ctx, IDeckLinkVideo
 
     if (total_size > 0)
     {
-        std::vector<uint8_t> klv;
+        std::vector<std::uint8_t> klv;
         klv.reserve(total_size);
 
-        for (size_t i = 0; i < klv_packets.size(); ++i)
+        for (std::size_t i{ 0U }; i < klv_packets.size(); ++i)
         {
             auto &list = klv_packets[i];
 
             if (list.empty())
+            {
                 continue;
+            }
 
-            av_log(avctx, AV_LOG_DEBUG, "Joining MID: %d\n", (int)i);
+            av_log(avctx, AV_LOG_DEBUG, "Joining MID: %d\n", static_cast<int>(i));
 
             for (auto &packet : list)
+            {
                 klv.insert(klv.end(), packet.data.begin(), packet.data.end());
+            }
         }
 
-        AVPacket klv_packet = {0};
+        AVPacket klv_packet{};
         klv_packet.pts = pts;
         klv_packet.dts = pts;
         klv_packet.flags |= AV_PKT_FLAG_KEY;
@@ -671,7 +712,7 @@ class decklink_input_callback : public IDeckLinkInputCallback_v14_2_1
         }
         else
         {
-            *ppv = NULL;
+            *ppv = nullptr;
             return E_NOINTERFACE;
         }
 
@@ -690,8 +731,8 @@ class decklink_input_callback : public IDeckLinkInputCallback_v14_2_1
     AVFormatContext *avctx;
     decklink_ctx *ctx;
     int no_video;
-    int64_t initial_video_pts;
-    int64_t initial_audio_pts;
+    std::int64_t initial_video_pts;
+    std::int64_t initial_audio_pts;
     IDeckLinkVideoInputFrame_v14_2_1 *last_video_frame;
 };
 
@@ -699,8 +740,8 @@ decklink_input_callback::decklink_input_callback(AVFormatContext *_avctx)
     : _refs(1)
 {
     avctx = _avctx;
-    decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-    ctx = (struct decklink_ctx *)cctx->ctx;
+    decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+    ctx = static_cast<decklink_ctx *>(cctx->ctx);
     no_video = 0;
     initial_audio_pts = initial_video_pts = AV_NOPTS_VALUE;
     last_video_frame = nullptr;
@@ -709,7 +750,9 @@ decklink_input_callback::decklink_input_callback(AVFormatContext *_avctx)
 decklink_input_callback::~decklink_input_callback()
 {
     if (last_video_frame)
+    {
         last_video_frame->Release();
+    }
 }
 
 ULONG decklink_input_callback::AddRef(void)
@@ -719,33 +762,41 @@ ULONG decklink_input_callback::AddRef(void)
 
 ULONG decklink_input_callback::Release(void)
 {
-    int ret = --_refs;
+    int ret{ --_refs };
     if (!ret)
+    {
         delete this;
+    }
     return ret;
 }
 
-static int64_t get_pkt_pts(IDeckLinkVideoInputFrame_v14_2_1 *videoFrame, IDeckLinkAudioInputPacket *audioFrame,
-                           int64_t wallclock, int64_t abs_wallclock, DecklinkPtsSource pts_src, AVRational time_base,
-                           int64_t *initial_pts, int copyts)
+static std::int64_t get_pkt_pts(IDeckLinkVideoInputFrame_v14_2_1 *videoFrame, IDeckLinkAudioInputPacket *audioFrame,
+                           std::int64_t wallclock, std::int64_t abs_wallclock, DecklinkPtsSource pts_src, AVRational time_base,
+                           std::int64_t *initial_pts, int copyts)
 {
-    int64_t pts = AV_NOPTS_VALUE;
+    std::int64_t pts{ AV_NOPTS_VALUE };
     BMDTimeValue bmd_pts;
     BMDTimeValue bmd_duration;
-    HRESULT res = E_INVALIDARG;
+    HRESULT res{ E_INVALIDARG };
     switch (pts_src)
     {
     case PTS_SRC_AUDIO:
         if (audioFrame)
+        {
             res = audioFrame->GetPacketTime(&bmd_pts, time_base.den);
+        }
         break;
     case PTS_SRC_VIDEO:
         if (videoFrame)
+        {
             res = videoFrame->GetStreamTime(&bmd_pts, &bmd_duration, time_base.den);
+        }
         break;
     case PTS_SRC_REFERENCE:
         if (videoFrame)
+        {
             res = videoFrame->GetHardwareReferenceTimestamp(time_base.den, &bmd_pts, &bmd_duration);
+        }
         break;
     case PTS_SRC_WALLCLOCK:
         /* fall through */
@@ -756,21 +807,31 @@ static int64_t get_pkt_pts(IDeckLinkVideoInputFrame_v14_2_1 *videoFrame, IDeckLi
         timebase.num = 1;
         timebase.den = AV_TIME_BASE;
         if (pts_src == PTS_SRC_WALLCLOCK)
+        {
             pts = av_rescale_q(wallclock, timebase, time_base);
+        }
         else
+        {
             pts = av_rescale_q(abs_wallclock, timebase, time_base);
+        }
         break;
     }
     }
     if (res == S_OK)
+    {
         pts = bmd_pts / time_base.num;
+    }
 
     if (!copyts)
     {
-        if (pts != AV_NOPTS_VALUE && *initial_pts == AV_NOPTS_VALUE)
+        if ((pts != AV_NOPTS_VALUE) && (*initial_pts == AV_NOPTS_VALUE))
+        {
             *initial_pts = pts;
+        }
         if (*initial_pts != AV_NOPTS_VALUE)
+        {
             pts -= *initial_pts;
+        }
     }
 
     return pts;
@@ -780,20 +841,22 @@ static int get_bmd_timecode(AVFormatContext *avctx, AVTimecode *tc, AVRational f
                             IDeckLinkVideoInputFrame_v14_2_1 *videoFrame)
 {
     IDeckLinkTimecode *timecode;
-    int ret = AVERROR(ENOENT);
+    int ret{ AVERROR(ENOENT) };
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
-    int hfr = (tc_format == bmdTimecodeRP188HighFrameRate);
+    int hfr{ (tc_format == bmdTimecodeRP188HighFrameRate) };
 #else
-    int hfr = 0;
+    int hfr{ 0 };
 #endif
     if (videoFrame->GetTimecode(tc_format, &timecode) == S_OK)
     {
-        uint8_t hh, mm, ss, ff;
+        std::uint8_t hh, mm, ss, ff;
         if (timecode->GetComponents(&hh, &mm, &ss, &ff) == S_OK)
         {
-            int flags = (timecode->GetFlags() & bmdTimecodeIsDropFrame) ? AV_TIMECODE_FLAG_DROPFRAME : 0;
-            if (!hfr && av_cmp_q(frame_rate, av_make_q(30, 1)) == 1)
+            int flags{ (timecode->GetFlags() & bmdTimecodeIsDropFrame) ? AV_TIMECODE_FLAG_DROPFRAME : 0 };
+            if (!hfr && (av_cmp_q(frame_rate, av_make_q(30, 1)) == 1))
+            {
                 ff = ff << 1 | !!(timecode->GetFlags() & bmdTimecodeFieldMark);
+            }
             ret = av_timecode_init_from_components(tc, frame_rate, flags, hh, mm, ss, ff, avctx);
         }
         timecode->Release();
@@ -804,23 +867,31 @@ static int get_bmd_timecode(AVFormatContext *avctx, AVTimecode *tc, AVRational f
 static int get_frame_timecode(AVFormatContext *avctx, decklink_ctx *ctx, AVTimecode *tc,
                               IDeckLinkVideoInputFrame_v14_2_1 *videoFrame)
 {
-    AVRational frame_rate = ctx->video_st->r_frame_rate;
+    AVRational frame_rate{ ctx->video_st->r_frame_rate };
     int ret;
     /* 50/60 fps content has alternating VITC1 and VITC2 timecode (see SMPTE ST
      * 12-2, section 7), so the native ordering of RP188Any (HFR, VITC1, LTC,
      * VITC2) would not work because LTC might not contain the field flag.
      * Therefore we query the types manually. */
-    if (ctx->tc_format == bmdTimecodeRP188Any && av_cmp_q(frame_rate, av_make_q(30, 1)) == 1)
+    if ((ctx->tc_format == bmdTimecodeRP188Any) && (av_cmp_q(frame_rate, av_make_q(30, 1)) == 1))
     {
 #if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
         ret = get_bmd_timecode(avctx, tc, frame_rate, bmdTimecodeRP188HighFrameRate, videoFrame);
         if (ret == AVERROR(ENOENT))
+        {
 #endif
             ret = get_bmd_timecode(avctx, tc, frame_rate, bmdTimecodeRP188VITC1, videoFrame);
+#if BLACKMAGIC_DECKLINK_API_VERSION >= 0x0b000000
+        }
+#endif
         if (ret == AVERROR(ENOENT))
+        {
             ret = get_bmd_timecode(avctx, tc, frame_rate, bmdTimecodeRP188VITC2, videoFrame);
+        }
         if (ret == AVERROR(ENOENT))
+        {
             ret = get_bmd_timecode(avctx, tc, frame_rate, bmdTimecodeRP188LTC, videoFrame);
+        }
     }
     else
     {
@@ -836,13 +907,15 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
     void *audioFrameBytes;
     BMDTimeValue frameTime;
     BMDTimeValue frameDuration;
-    int64_t wallclock = 0, abs_wallclock = 0;
-    int64_t video_pkt_pts, audio_pkt_pts;
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
+    std::int64_t wallclock{ 0 };
+    std::int64_t abs_wallclock{ 0 };
+    std::int64_t video_pkt_pts;
+    std::int64_t audio_pkt_pts;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
 
     if (ctx->autodetect)
     {
-        if (videoFrame && !(videoFrame->GetFlags() & bmdFrameHasNoInputSource) && ctx->bmd_mode == bmdModeUnknown)
+        if (videoFrame && !(videoFrame->GetFlags() & bmdFrameHasNoInputSource) && (ctx->bmd_mode == bmdModeUnknown))
         {
             ctx->bmd_mode = AUTODETECT_DEFAULT_MODE;
         }
@@ -850,10 +923,10 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
     }
 
     // Drop the frames till system's timestamp aligns with the configured value.
-    if (0 == ctx->frameCount && cctx->timestamp_align)
+    if ((0 == ctx->frameCount) && cctx->timestamp_align)
     {
-        AVRational remainder = av_make_q(av_gettime() % cctx->timestamp_align, 1000000);
-        AVRational frame_duration = av_inv_q(ctx->video_st->r_frame_rate);
+        AVRational remainder{ av_make_q(av_gettime() % cctx->timestamp_align, 1000000) };
+        AVRational frame_duration{ av_inv_q(ctx->video_st->r_frame_rate) };
         if (av_cmp_q(remainder, frame_duration) > 0)
         {
             ++ctx->dropped;
@@ -861,11 +934,15 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
         }
     }
 
-    ctx->frameCount++;
-    if (ctx->audio_pts_source == PTS_SRC_WALLCLOCK || ctx->video_pts_source == PTS_SRC_WALLCLOCK)
+    ++ctx->frameCount;
+    if ((ctx->audio_pts_source == PTS_SRC_WALLCLOCK) || (ctx->video_pts_source == PTS_SRC_WALLCLOCK))
+    {
         wallclock = av_gettime_relative();
-    if (ctx->audio_pts_source == PTS_SRC_ABS_WALLCLOCK || ctx->video_pts_source == PTS_SRC_ABS_WALLCLOCK)
+    }
+    if ((ctx->audio_pts_source == PTS_SRC_ABS_WALLCLOCK) || (ctx->video_pts_source == PTS_SRC_ABS_WALLCLOCK))
+    {
         abs_wallclock = av_gettime();
+    }
     video_pkt_pts = get_pkt_pts(videoFrame, audioFrame, wallclock, abs_wallclock, ctx->video_pts_source,
                                 ctx->video_st->time_base, &initial_video_pts, cctx->copyts);
     audio_pkt_pts = get_pkt_pts(videoFrame, audioFrame, wallclock, abs_wallclock, ctx->audio_pts_source,
@@ -874,12 +951,12 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
     // Handle Video Frame
     if (videoFrame)
     {
-        AVPacket pkt = {0};
+        AVPacket pkt{};
         if (ctx->frameCount % 25 == 0)
         {
             unsigned long long qsize = ff_decklink_packet_queue_size(&ctx->queue);
             av_log(avctx, AV_LOG_DEBUG, "Frame received (#%lu) - Valid (%liB) - QSize %fMB\n", ctx->frameCount,
-                   videoFrame->GetRowBytes() * videoFrame->GetHeight(), (double)qsize / 1024 / 1024);
+                   videoFrame->GetRowBytes() * videoFrame->GetHeight(), static_cast<double>(qsize) / 1024 / 1024);
         }
 
         videoFrame->GetBytes(&frameBytes);
@@ -887,21 +964,23 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
 
         if (videoFrame->GetFlags() & bmdFrameHasNoInputSource)
         {
-            if (ctx->signal_loss_action == SIGNAL_LOSS_BARS && videoFrame->GetPixelFormat() == bmdFormat8BitYUV)
+            if ((ctx->signal_loss_action == SIGNAL_LOSS_BARS) && (videoFrame->GetPixelFormat() == bmdFormat8BitYUV))
             {
-                unsigned bars[8] = {0xEA80EA80, 0xD292D210, 0xA910A9A5, 0x90229035,
-                                    0x6ADD6ACA, 0x51EF515A, 0x286D28EF, 0x10801080};
-                int width = videoFrame->GetWidth();
-                int height = videoFrame->GetHeight();
-                unsigned *p = (unsigned *)frameBytes;
+                const std::array<unsigned, 8U> bars{ 0xEA80EA80U, 0xD292D210U, 0xA910A9A5U, 0x90229035U,
+                                                     0x6ADD6ACAU, 0x51EF515AU, 0x286D28EFU, 0x10801080U };
+                int width{ videoFrame->GetWidth() };
+                int height{ videoFrame->GetHeight() };
+                unsigned *p{ static_cast<unsigned *>(frameBytes) };
 
-                for (int y = 0; y < height; y++)
+                for (int y{ 0 }; y < height; ++y)
                 {
-                    for (int x = 0; x < width; x += 2)
+                    for (int x{ 0 }; x < width; x += 2)
+                    {
                         *p++ = bars[(x * 8) / width];
+                    }
                 }
             }
-            else if (ctx->signal_loss_action == SIGNAL_LOSS_REPEAT && last_video_frame)
+            else if ((ctx->signal_loss_action == SIGNAL_LOSS_REPEAT) && last_video_frame)
             {
                 videoFrame = last_video_frame;
                 videoFrame->GetBytes(&frameBytes);
@@ -921,7 +1000,9 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
             if (ctx->signal_loss_action == SIGNAL_LOSS_REPEAT)
             {
                 if (last_video_frame)
+                {
                     last_video_frame->Release();
+                }
                 last_video_frame = videoFrame;
                 last_video_frame->AddRef();
             }
@@ -940,18 +1021,18 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
                 AVTimecode tcr;
                 if (get_frame_timecode(avctx, ctx, &tcr, videoFrame) >= 0)
                 {
-                    char tcstr[AV_TIMECODE_STR_SIZE];
-                    const char *tc = av_timecode_make_string(&tcr, tcstr, 0);
+                    std::array<char, AV_TIMECODE_STR_SIZE> tcstr{};
+                    const char *tc{ av_timecode_make_string(&tcr, tcstr.data(), 0) };
                     if (tc)
                     {
-                        AVDictionary *metadata_dict = NULL;
-                        uint8_t *packed_metadata;
+                        AVDictionary *metadata_dict{ nullptr };
+                        std::uint8_t *packed_metadata;
 
                         if (av_cmp_q(ctx->video_st->r_frame_rate, av_make_q(60, 1)) < 1)
                         {
-                            uint32_t tc_data = av_timecode_get_smpte_from_framenum(&tcr, 0);
-                            int size = sizeof(uint32_t) * 4;
-                            uint32_t *sd = (uint32_t *)av_packet_new_side_data(&pkt, AV_PKT_DATA_S12M_TIMECODE, size);
+                            std::uint32_t tc_data{ av_timecode_get_smpte_from_framenum(&tcr, 0) };
+                            int size{ sizeof(std::uint32_t) * 4 };
+                            std::uint32_t *sd{ static_cast<std::uint32_t *>(av_packet_new_side_data(&pkt, AV_PKT_DATA_S12M_TIMECODE, size)) };
 
                             if (sd)
                             {
@@ -962,16 +1043,20 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
 
                         if (av_dict_set(&metadata_dict, "timecode", tc, 0) >= 0)
                         {
-                            size_t metadata_len;
+                            std::size_t metadata_len;
                             packed_metadata = av_packet_pack_dictionary(metadata_dict, &metadata_len);
                             av_dict_free(&metadata_dict);
                             if (packed_metadata)
                             {
                                 if (av_packet_add_side_data(&pkt, AV_PKT_DATA_STRINGS_METADATA, packed_metadata,
                                                             metadata_len) < 0)
+                                {
                                     av_freep(&packed_metadata);
+                                }
                                 else if (!ctx->tc_seen)
+                                {
                                     ctx->tc_seen = ctx->frameCount;
+                                }
                             }
                         }
                     }
@@ -1001,17 +1086,17 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
         // To be made sure it still applies
         pkt.flags |= AV_PKT_FLAG_KEY;
         pkt.stream_index = ctx->video_st->index;
-        pkt.data = (uint8_t *)frameBytes;
+        pkt.data = static_cast<std::uint8_t *>(frameBytes);
         pkt.size = videoFrame->GetRowBytes() * videoFrame->GetHeight();
         // fprintf(stderr,"Video Frame size %d ts %d\n", pkt.size, pkt.pts);
 
         if (!no_video)
         {
             IDeckLinkVideoFrameAncillary *vanc;
-            AVPacket txt_pkt = {0};
-            uint8_t txt_buf0[3531]; // 35 * 46 bytes decoded teletext lines + 1 byte data_identifier + 1920 bytes OP47
-                                    // decode buffer
-            uint8_t *txt_buf = txt_buf0;
+            AVPacket txt_pkt{};
+            std::array<std::uint8_t, 3531U> txt_buf0{}; // 35 * 46 bytes decoded teletext lines + 1 byte data_identifier + 1920 bytes OP47
+                                                   // decode buffer
+            std::uint8_t *txt_buf{ txt_buf0.data() };
 
             if (ctx->enable_klv)
             {
@@ -1021,72 +1106,80 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
             if (videoFrame->GetAncillaryData(&vanc) == S_OK)
             {
                 int i;
-                BMDPixelFormat vanc_format = vanc->GetPixelFormat();
+                BMDPixelFormat vanc_format{ vanc->GetPixelFormat() };
                 txt_buf[0] = 0x10; // data_identifier - EBU_data
-                txt_buf++;
+                ++txt_buf;
 #if CONFIG_LIBZVBI
-                if (ctx->bmd_mode == bmdModePAL && ctx->teletext_lines &&
-                    (vanc_format == bmdFormat8BitYUV || vanc_format == bmdFormat10BitYUV))
+                if ((ctx->bmd_mode == bmdModePAL) && ctx->teletext_lines &&
+                    ((vanc_format == bmdFormat8BitYUV) || (vanc_format == bmdFormat10BitYUV)))
                 {
-                    int64_t line_mask = 1;
+                    std::int64_t line_mask{ 1 };
                     av_assert0(videoFrame->GetWidth() == 720);
-                    for (i = 6; i < 336; i++, line_mask <<= 1)
+                    for (i = 6; i < 336; ++i, line_mask <<= 1)
                     {
-                        uint8_t *buf;
+                        std::uint8_t *buf;
                         if ((ctx->teletext_lines & line_mask) &&
-                            vanc->GetBufferForVerticalBlankingLine(i, (void **)&buf) == S_OK)
+                            (vanc->GetBufferForVerticalBlankingLine(i, reinterpret_cast<void **>(&buf)) == S_OK))
                         {
                             if (vanc_format == bmdFormat8BitYUV)
+                            {
                                 txt_buf = teletext_data_unit_from_vbi_data(i, buf, txt_buf, VBI_PIXFMT_UYVY);
+                            }
                             else
+                            {
                                 txt_buf = teletext_data_unit_from_vbi_data_10bit(i, buf, txt_buf);
+                            }
                         }
                         if (i == 22)
+                        {
                             i = 317;
+                        }
                     }
                 }
 #endif
-                if (vanc_format == bmdFormat10BitYUV && videoFrame->GetWidth() <= MAX_WIDTH_VANC)
+                if ((vanc_format == bmdFormat10BitYUV) && (videoFrame->GetWidth() <= MAX_WIDTH_VANC))
                 {
-                    int idx = get_vanc_line_idx(ctx->bmd_mode);
-                    for (i = vanc_line_numbers[idx].vanc_start; i <= vanc_line_numbers[idx].vanc_end; i++)
+                    int idx{ get_vanc_line_idx(ctx->bmd_mode) };
+                    for (i = vanc_line_numbers[idx].vanc_start; i <= vanc_line_numbers[idx].vanc_end; ++i)
                     {
-                        uint8_t *buf;
-                        if (vanc->GetBufferForVerticalBlankingLine(i, (void **)&buf) == S_OK)
+                        std::uint8_t *buf;
+                        if (vanc->GetBufferForVerticalBlankingLine(i, reinterpret_cast<void **>(&buf)) == S_OK)
                         {
-                            uint16_t vanc[MAX_WIDTH_VANC];
-                            size_t vanc_size = videoFrame->GetWidth();
-                            if (ctx->bmd_mode == bmdModeNTSC && videoFrame->GetWidth() * 2 <= MAX_WIDTH_VANC)
+                            std::array<std::uint16_t, MAX_WIDTH_VANC> vanc{};
+                            std::size_t vanc_size{ videoFrame->GetWidth() };
+                            if ((ctx->bmd_mode == bmdModeNTSC) && (videoFrame->GetWidth() * 2 <= MAX_WIDTH_VANC))
                             {
                                 vanc_size = vanc_size * 2;
-                                unpack_v210(vanc, buf, videoFrame->GetWidth());
+                                unpack_v210(vanc.data(), buf, videoFrame->GetWidth());
                             }
                             else
                             {
-                                extract_luma_from_v210(vanc, buf, videoFrame->GetWidth());
+                                extract_luma_from_v210(vanc.data(), buf, videoFrame->GetWidth());
                             }
-                            txt_buf = get_metadata(avctx, vanc, vanc_size, txt_buf,
-                                                   sizeof(txt_buf0) - (txt_buf - txt_buf0), &pkt);
+                            txt_buf = get_metadata(avctx, vanc.data(), vanc_size, txt_buf,
+                                                   txt_buf0.size() - static_cast<std::size_t>(txt_buf - txt_buf0.data()), &pkt);
                         }
                         if (i == vanc_line_numbers[idx].field0_vanc_end)
+                        {
                             i = vanc_line_numbers[idx].field1_vanc_start - 1;
+                        }
                     }
                 }
                 vanc->Release();
-                if (txt_buf - txt_buf0 > 1)
+                if (txt_buf - txt_buf0.data() > 1)
                 {
-                    int stuffing_units = (4 - ((45 + txt_buf - txt_buf0) / 46) % 4) % 4;
+                    int stuffing_units{ (4 - ((45 + txt_buf - txt_buf0.data()) / 46) % 4) % 4 };
                     while (stuffing_units--)
                     {
-                        memset(txt_buf, 0xff, 46);
+                        std::memset(txt_buf, 0xff, 46);
                         txt_buf[1] = 0x2c; // data_unit_length
                         txt_buf += 46;
                     }
                     txt_pkt.pts = pkt.pts;
                     txt_pkt.dts = pkt.dts;
                     txt_pkt.stream_index = ctx->teletext_st->index;
-                    txt_pkt.data = txt_buf0;
-                    txt_pkt.size = txt_buf - txt_buf0;
+                    txt_pkt.data = txt_buf0.data();
+                    txt_pkt.size = txt_buf - txt_buf0.data();
                     if (ff_decklink_packet_queue_put(&ctx->queue, &txt_pkt) < 0)
                     {
                         ++ctx->dropped;
@@ -1097,7 +1190,9 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
 
         pkt.buf = av_buffer_create(pkt.data, pkt.size, decklink_object_free, videoFrame, 0);
         if (pkt.buf)
+        {
             videoFrame->AddRef();
+        }
 
         if (ff_decklink_packet_queue_put(&ctx->queue, &pkt) < 0)
         {
@@ -1108,7 +1203,7 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
     // Handle Audio Frame
     if (audioFrame)
     {
-        AVPacket pkt = {0};
+        AVPacket pkt{};
         BMDTimeValue audio_pts;
 
         // hack among hacks
@@ -1122,7 +1217,7 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
         // fprintf(stderr,"Audio Frame size %d ts %d\n", pkt.size, pkt.pts);
         pkt.flags |= AV_PKT_FLAG_KEY;
         pkt.stream_index = ctx->audio_st->index;
-        pkt.data = (uint8_t *)audioFrameBytes;
+        pkt.data = static_cast<std::uint8_t *>(audioFrameBytes);
 
         if (ff_decklink_packet_queue_put(&ctx->queue, &pkt) < 0)
         {
@@ -1133,29 +1228,35 @@ HRESULT decklink_input_callback::VideoInputFrameArrived(IDeckLinkVideoInputFrame
     return S_OK;
 }
 
-HRESULT decklink_input_callback::VideoInputFormatChanged(BMDVideoInputFormatChangedEvents events,
+HRESULT decklink_input_callback::VideoInputFormatChanged([[maybe_unused]] BMDVideoInputFormatChangedEvents events,
                                                          IDeckLinkDisplayMode *mode,
                                                          BMDDetectedVideoInputFormatFlags formatFlags)
 {
-    struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
+    struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
     ctx->bmd_mode = mode->GetDisplayMode();
     // check the C context member to make sure we set both raw_format and bmd_mode with data from the same format change
     // callback
     if (!cctx->raw_format)
+    {
         ctx->raw_format = (formatFlags & bmdDetectedVideoInputRGB444) ? bmdFormat8BitARGB : bmdFormat8BitYUV;
+    }
     return S_OK;
 }
 
 static int decklink_autodetect(struct decklink_cctx *cctx)
 {
-    struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
-    DECKLINK_BOOL autodetect_supported = false;
+    struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
+    DECKLINK_BOOL autodetect_supported{ false };
     int i;
 
     if (ctx->attr->GetFlag(BMDDeckLinkSupportsInputFormatDetection, &autodetect_supported) != S_OK)
+    {
         return -1;
+    }
     if (autodetect_supported == false)
+    {
         return -1;
+    }
 
     ctx->autodetect = 1;
     ctx->bmd_mode = bmdModeUnknown;
@@ -1171,14 +1272,16 @@ static int decklink_autodetect(struct decklink_cctx *cctx)
     }
 
     // 3 second timeout
-    for (i = 0; i < 30; i++)
+    for (i = 0; i < 30; ++i)
     {
         av_usleep(100000);
         /* Sometimes VideoInputFrameArrived is called without the
          * bmdFrameHasNoInputSource flag before VideoInputFormatChanged.
          * So don't break for bmd_mode == AUTODETECT_DEFAULT_MODE. */
-        if (ctx->bmd_mode != bmdModeUnknown && ctx->bmd_mode != AUTODETECT_DEFAULT_MODE)
+        if ((ctx->bmd_mode != bmdModeUnknown) && (ctx->bmd_mode != AUTODETECT_DEFAULT_MODE))
+        {
             break;
+        }
     }
 
     ctx->dli->PauseStreams();
@@ -1186,9 +1289,11 @@ static int decklink_autodetect(struct decklink_cctx *cctx)
     ctx->autodetect = 0;
     if (ctx->bmd_mode != bmdModeUnknown)
     {
-        cctx->format_code = (char *)av_mallocz(5);
+        cctx->format_code = static_cast<char *>(av_mallocz(5));
         if (!cctx->format_code)
+        {
             return -1;
+        }
         AV_WB32(cctx->format_code, ctx->bmd_mode);
         return 0;
     }
@@ -1203,8 +1308,8 @@ extern "C"
 
     av_cold int ff_decklink_read_close(AVFormatContext *avctx)
     {
-        struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-        struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+        struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+        struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
 
         if (ctx->dli)
         {
@@ -1224,7 +1329,7 @@ extern "C"
 
     av_cold int ff_decklink_read_header(AVFormatContext *avctx)
     {
-        struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
+        struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
         struct decklink_ctx *ctx;
         class decklink_allocator *allocator;
         class decklink_input_callback *input_callback;
@@ -1232,39 +1337,49 @@ extern "C"
         HRESULT result;
         int ret;
 
-        ctx = (struct decklink_ctx *)av_mallocz(sizeof(struct decklink_ctx));
+        ctx = static_cast<decklink_ctx *>(av_mallocz(sizeof(struct decklink_ctx)));
         if (!ctx)
+        {
             return AVERROR(ENOMEM);
+        }
         ctx->list_devices = cctx->list_devices;
         ctx->list_formats = cctx->list_formats;
         ctx->enable_klv = cctx->enable_klv;
         ctx->teletext_lines = cctx->teletext_lines;
         ctx->preroll = cctx->preroll;
         ctx->duplex_mode = cctx->duplex_mode;
-        if (cctx->tc_format > 0 && (unsigned int)cctx->tc_format < FF_ARRAY_ELEMS(decklink_timecode_format_map))
+        if ((cctx->tc_format > 0) && (static_cast<std::size_t>(cctx->tc_format) < decklink_timecode_format_map.size()))
+        {
             ctx->tc_format = decklink_timecode_format_map[cctx->tc_format];
-        if (cctx->video_input > 0 && (unsigned int)cctx->video_input < FF_ARRAY_ELEMS(decklink_video_connection_map))
+        }
+        if ((cctx->video_input > 0) && (static_cast<std::size_t>(cctx->video_input) < decklink_video_connection_map.size()))
+        {
             ctx->video_input = decklink_video_connection_map[cctx->video_input];
-        if (cctx->audio_input > 0 && (unsigned int)cctx->audio_input < FF_ARRAY_ELEMS(decklink_audio_connection_map))
+        }
+        if ((cctx->audio_input > 0) && (static_cast<std::size_t>(cctx->audio_input) < decklink_audio_connection_map.size()))
+        {
             ctx->audio_input = decklink_audio_connection_map[cctx->audio_input];
+        }
         ctx->audio_pts_source = cctx->audio_pts_source;
         ctx->video_pts_source = cctx->video_pts_source;
         ctx->draw_bars = cctx->draw_bars;
         ctx->signal_loss_action = cctx->signal_loss_action;
-        if (!ctx->draw_bars && ctx->signal_loss_action == SIGNAL_LOSS_BARS)
+        if (!ctx->draw_bars && (ctx->signal_loss_action == SIGNAL_LOSS_BARS))
         {
             ctx->signal_loss_action = SIGNAL_LOSS_NONE;
             av_log(avctx, AV_LOG_WARNING, "Setting signal_loss_action to none because draw_bars is false\n");
         }
-        if (!ctx->draw_bars && ctx->signal_loss_action != SIGNAL_LOSS_NONE)
+        if (!ctx->draw_bars && (ctx->signal_loss_action != SIGNAL_LOSS_NONE))
         {
             av_log(avctx, AV_LOG_ERROR, "options draw_bars and signal_loss_action are mutually exclusive\n");
             av_freep(&ctx);
             return AVERROR(EINVAL);
         }
         ctx->audio_depth = cctx->audio_depth;
-        if (cctx->raw_format > 0 && (unsigned int)cctx->raw_format < FF_ARRAY_ELEMS(decklink_raw_format_map))
+        if ((cctx->raw_format > 0) && (static_cast<std::size_t>(cctx->raw_format) < decklink_raw_format_map.size()))
+        {
             ctx->raw_format = decklink_raw_format_map[cctx->raw_format];
+        }
         cctx->ctx = ctx;
 
         /* Check audio channel option for valid values: 2, 8 or 16 */
@@ -1300,10 +1415,12 @@ extern "C"
 
         ret = ff_decklink_init_device(avctx, avctx->url);
         if (ret < 0)
+        {
             goto error;
+        }
 
         /* Get input device. */
-        if (ctx->dl->QueryInterface(IID_IDeckLinkInput_v14_2_1, (void **)&ctx->dli) != S_OK)
+        if (ctx->dl->QueryInterface(IID_IDeckLinkInput_v14_2_1, reinterpret_cast<void **>(&ctx->dli)) != S_OK)
         {
             av_log(avctx, AV_LOG_ERROR, "Could not open input device from '%s'\n", avctx->url);
             ret = AVERROR(EIO);
@@ -1353,8 +1470,10 @@ extern "C"
             }
             av_log(avctx, AV_LOG_INFO, "Autodetected the input mode\n");
         }
-        if (ctx->raw_format == (BMDPixelFormat)0)
+        if (ctx->raw_format == static_cast<BMDPixelFormat>(0))
+        {
             ctx->raw_format = bmdFormat8BitYUV;
+        }
         if (ff_decklink_set_format(avctx, DIRECTION_IN) < 0)
         {
             av_log(avctx, AV_LOG_ERROR, "Could not set format code %s for %s\n",
@@ -1364,7 +1483,7 @@ extern "C"
         }
 
 #if !CONFIG_LIBZVBI
-        if (ctx->teletext_lines && ctx->bmd_mode == bmdModePAL)
+        if (ctx->teletext_lines && (ctx->bmd_mode == bmdModePAL))
         {
             av_log(avctx, AV_LOG_ERROR,
                    "Libzvbi support is needed for capturing SD PAL teletext, please recompile FFmpeg.\n");
@@ -1374,7 +1493,7 @@ extern "C"
 #endif
 
         /* Setup streams. */
-        st = avformat_new_stream(avctx, NULL);
+        st = avformat_new_stream(avctx, nullptr);
         if (!st)
         {
             av_log(avctx, AV_LOG_ERROR, "Cannot add stream\n");
@@ -1388,7 +1507,7 @@ extern "C"
         avpriv_set_pts_info(st, 64, 1, 1000000); /* 64 bits pts in us */
         ctx->audio_st = st;
 
-        st = avformat_new_stream(avctx, NULL);
+        st = avformat_new_stream(avctx, nullptr);
         if (!st)
         {
             av_log(avctx, AV_LOG_ERROR, "Cannot add stream\n");
@@ -1434,9 +1553,9 @@ extern "C"
                 av_rescale(ctx->bmd_width * ctx->bmd_height * 30, st->time_base.den, st->time_base.num);
             break;
         default:
-            char fourcc_str[AV_FOURCC_MAX_STRING_SIZE] = {0};
-            av_fourcc_make_string(fourcc_str, ctx->raw_format);
-            av_log(avctx, AV_LOG_ERROR, "Raw Format %s not supported\n", fourcc_str);
+            std::array<char, AV_FOURCC_MAX_STRING_SIZE> fourcc_str{};
+            av_fourcc_make_string(fourcc_str.data(), ctx->raw_format);
+            av_log(avctx, AV_LOG_ERROR, "Raw Format %s not supported\n", fourcc_str.data());
             ret = AVERROR(EINVAL);
             goto error;
         }
@@ -1455,7 +1574,7 @@ extern "C"
 
         if (ctx->enable_klv)
         {
-            st = avformat_new_stream(avctx, NULL);
+            st = avformat_new_stream(avctx, nullptr);
             if (!st)
             {
                 ret = AVERROR(ENOMEM);
@@ -1471,7 +1590,7 @@ extern "C"
 
         if (ctx->teletext_lines)
         {
-            st = avformat_new_stream(avctx, NULL);
+            st = avformat_new_stream(avctx, nullptr);
             if (!st)
             {
                 av_log(avctx, AV_LOG_ERROR, "Cannot add stream\n");
@@ -1528,19 +1647,21 @@ extern "C"
 
     int ff_decklink_read_packet(AVFormatContext *avctx, AVPacket *pkt)
     {
-        struct decklink_cctx *cctx = (struct decklink_cctx *)avctx->priv_data;
-        struct decklink_ctx *ctx = (struct decklink_ctx *)cctx->ctx;
+        struct decklink_cctx *cctx{ static_cast<decklink_cctx *>(avctx->priv_data) };
+        struct decklink_ctx *ctx{ static_cast<decklink_ctx *>(cctx->ctx) };
 
         ff_decklink_packet_queue_get(&ctx->queue, pkt, 1);
 
-        if (ctx->tc_format && !(av_dict_get(ctx->video_st->metadata, "timecode", NULL, 0)))
+        if (ctx->tc_format && !(av_dict_get(ctx->video_st->metadata, "timecode", nullptr, 0)))
         {
-            size_t size;
-            const uint8_t *side_metadata = av_packet_get_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA, &size);
+            std::size_t size;
+            const std::uint8_t *side_metadata{ av_packet_get_side_data(pkt, AV_PKT_DATA_STRINGS_METADATA, &size) };
             if (side_metadata)
             {
                 if (av_packet_unpack_dictionary(side_metadata, size, &ctx->video_st->metadata) < 0)
+                {
                     av_log(avctx, AV_LOG_ERROR, "Unable to set timecode\n");
+                }
             }
         }
 
