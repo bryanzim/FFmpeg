@@ -459,7 +459,7 @@ static int init_legacy_subpass(SwsGraph *graph, SwsContext *sws,
     const int dst_w = sws->dst_w, dst_h = sws->dst_h;
     int align = c->dst_slice_align;
     SwsPass *pass = NULL;
-    int ret;
+    int ret = 0;
 
     if (c->cascaded_context[0]) {
         const int num_cascaded = c->cascaded_context[2] ? 3 : 2;

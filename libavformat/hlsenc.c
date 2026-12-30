@@ -2796,7 +2796,7 @@ static int hls_write_packet(AVFormatContext *s, AVPacket *pkt)
     AVStream *st = s->streams[pkt->stream_index];
     int64_t end_pts = 0;
     int is_ref_pkt = 1;
-    int ret = 0, can_split = 1, i, j;
+    int ret = 0, can_split = 1, i, j = 0;
     int stream_index = 0;
     int range_length = 0;
     const char *proto = NULL;

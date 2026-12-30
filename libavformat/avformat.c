@@ -752,7 +752,7 @@ static int match_stream_specifier(const AVFormatContext *s, const AVStream *st,
             return match && (stream_id == st->id);
         } else if (*spec == 'm' && *(spec + 1) == ':') {
             const AVDictionaryEntry *tag;
-            int ret;
+            int ret = 0;
 
             if (match) {
                 spec += 2;

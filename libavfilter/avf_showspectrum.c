@@ -1419,7 +1419,7 @@ static int plot_spectrum_column(AVFilterLink *inlink, AVFrame *insamples)
     AVFilterLink *outlink = ctx->outputs[0];
     ShowSpectrumContext *s = ctx->priv;
     AVFrame *outpicref = s->outpicref;
-    int ret, plane, x, y, z = s->orientation == VERTICAL ? s->h : s->w;
+    int ret, plane, x = 0, y, z = s->orientation == VERTICAL ? s->h : s->w;
     const int alpha = outpicref->data[3] != NULL;
 
     /* fill a new spectrum column */
