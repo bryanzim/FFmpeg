@@ -144,7 +144,7 @@ fail:                                                                        \
 }
 
 #define SETVTBL(vtbl, prefix, fn) \
-    do { (vtbl)->fn = (void *) ff_dshow_##prefix##_##fn; } while(0)
+    do { (vtbl)->fn = (__typeof__((vtbl)->fn)) ff_dshow_##prefix##_##fn; } while(0)
 
 /*****************************************************************************
  * Forward Declarations
@@ -247,6 +247,9 @@ DShowEnumMediaTypes *ff_dshow_enummediatypes_Create(const AM_MEDIA_TYPE *type);
 /*****************************************************************************
  * DShowFilter
  ****************************************************************************/
+typedef void DShowCaptureCallback(void *priv_data, int index, uint8_t *buf, int buf_size,
+                                  int64_t time, enum dshowDeviceType type);
+
 struct DShowFilter {
     IBaseFilterVtbl *vtbl;
     long ref;
@@ -259,7 +262,7 @@ struct DShowFilter {
     void *priv_data;
     int stream_index;
     int64_t start_time;
-    void (*callback)(void *priv_data, int index, uint8_t *buf, int buf_size, int64_t time, enum dshowDeviceType type);
+    DShowCaptureCallback *callback;
 };
 
 long          WINAPI ff_dshow_filter_QueryInterface (DShowFilter *, const GUID *, void **);
@@ -279,7 +282,7 @@ long          WINAPI ff_dshow_filter_JoinFilterGraph(DShowFilter *, IFilterGraph
 long          WINAPI ff_dshow_filter_QueryVendorInfo(DShowFilter *, wchar_t **);
 
 void                 ff_dshow_filter_Destroy(DShowFilter *);
-DShowFilter         *ff_dshow_filter_Create (void *, void *, enum dshowDeviceType);
+DShowFilter         *ff_dshow_filter_Create (void *, DShowCaptureCallback *, enum dshowDeviceType);
 
 /*****************************************************************************
  * dshow_ctx

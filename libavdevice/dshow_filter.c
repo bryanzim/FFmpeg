@@ -149,7 +149,7 @@ long WINAPI ff_dshow_filter_QueryVendorInfo(DShowFilter *this, wchar_t **info)
 }
 
 static int
-ff_dshow_filter_Setup(DShowFilter *this, void *priv_data, void *callback,
+ff_dshow_filter_Setup(DShowFilter *this, void *priv_data, DShowCaptureCallback *callback,
                   enum dshowDeviceType type)
 {
     IBaseFilterVtbl *vtbl = this->vtbl;
@@ -183,5 +183,5 @@ static int ff_dshow_filter_Cleanup(DShowFilter *this)
     return 1;
 }
 DECLARE_CREATE(filter, DShowFilter, ff_dshow_filter_Setup(this, priv_data, callback, type),
-               void *priv_data, void *callback, enum dshowDeviceType type)
+               void *priv_data, DShowCaptureCallback *callback, enum dshowDeviceType type)
 DECLARE_DESTROY(filter, DShowFilter, ff_dshow_filter_Cleanup)
