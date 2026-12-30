@@ -383,7 +383,7 @@ static int write_adaptation_set(AVFormatContext *s, int as_index)
     }
 
     for (i = 0; i < as->nb_streams; i++) {
-        char buf[25], *representation_id = buf, *underscore_pos, *period_pos;
+        char buf[25], *representation_id = buf, *underscore_pos, *period_pos = NULL;
         AVStream *representation = s->streams[as->streams[i]];
         int ret;
         if (w->is_live) {

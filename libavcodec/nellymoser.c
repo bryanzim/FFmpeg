@@ -119,9 +119,9 @@ void ff_nelly_get_sample_bits(const float *buf, int *bits)
 {
     int i, j;
     short sbuf[128];
-    int bitsum = 0, last_bitsum, small_bitsum, big_bitsum;
+    int bitsum = 0, last_bitsum = 0, small_bitsum, big_bitsum;
     short shift, shift_saved;
-    int max, sum, last_off, tmp;
+    int max, sum, last_off = 0, tmp;
     int big_off, small_off;
     int off;
 

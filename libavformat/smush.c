@@ -51,7 +51,7 @@ static int smush_read_header(AVFormatContext *ctx)
     AVStream *vst, *ast;
     uint32_t magic, nframes, size, subversion, i;
     uint32_t width = 0, height = 0, got_audio = 0, read = 0;
-    uint32_t sample_rate, channels, palette[256], frame_rate = 15;
+    uint32_t sample_rate = 0, channels = 0, palette[256], frame_rate = 15;
     int ret;
 
     magic = avio_rb32(pb);

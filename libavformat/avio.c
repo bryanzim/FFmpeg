@@ -169,7 +169,7 @@ static int url_alloc_for_protocol(URLContext **puc, const URLProtocol *up,
                 int ret= 0;
                 char *p= start;
                 char sep= *++p;
-                char *key, *val;
+                char *key = NULL, *val;
                 p++;
 
                 if (strcmp(up->name, "subfile"))

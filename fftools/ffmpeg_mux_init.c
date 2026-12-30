@@ -1934,7 +1934,7 @@ static int map_manual(Muxer *mux, const OptionsContext *o, const StreamMap *map)
         return 0;
 
     if (map->linklabel) {
-        FilterGraph *fg;
+        FilterGraph *fg = NULL;
         OutputFilter *ofilter = NULL;
         int j, k;
 
@@ -2018,7 +2018,7 @@ static int of_add_attachments(Muxer *mux, const OptionsContext *o)
 
     for (int i = 0; i < o->nb_attachments; i++) {
         AVIOContext *pb;
-        uint8_t *attachment;
+        uint8_t *attachment = NULL;
         char *attachment_filename;
         const char *p;
         int64_t len;
@@ -3066,7 +3066,7 @@ static int copy_metadata(Muxer *mux, AVFormatContext *ic,
     AVDictionary **meta_in = NULL;
     AVDictionary **meta_out = NULL;
     int i, ret = 0;
-    char type_in, type_out;
+    char type_in = 0, type_out = 0;
     const char *istream_spec = NULL, *ostream_spec = NULL;
     int idx_in = 0, idx_out = 0;
 

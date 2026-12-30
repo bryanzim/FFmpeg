@@ -693,11 +693,11 @@ struct dshow_format_info {
 static struct dshow_format_info *dshow_get_format_info(AM_MEDIA_TYPE *type)
 {
     struct dshow_format_info *fmt_info = NULL;
-    BITMAPINFOHEADER *bih;
+    BITMAPINFOHEADER *bih = NULL;
     DXVA2_ExtendedFormat *extended_format_info = NULL;
-    WAVEFORMATEX *fx;
+    WAVEFORMATEX *fx = NULL;
     enum dshowDeviceType devtype;
-    int64_t framerate;
+    int64_t framerate = 0;
 
     if (!type)
         return NULL;
@@ -1559,7 +1559,7 @@ dshow_add_device(AVFormatContext *avctx,
     par = st->codecpar;
     if (devtype == VideoDevice) {
         BITMAPINFOHEADER *bih = NULL;
-        AVRational time_base;
+        AVRational time_base = { 0 };
 
         if (IsEqualGUID(&type.formattype, &FORMAT_VideoInfo)) {
             VIDEOINFOHEADER *v = (void *) type.pbFormat;

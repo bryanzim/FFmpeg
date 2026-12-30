@@ -305,7 +305,7 @@ static int mv_read_header(AVFormatContext *avctx)
     if (version == 2) {
         uint64_t timestamp;
         int v;
-        uint32_t bytes_per_sample;
+        uint32_t bytes_per_sample = 0;
         AVRational fps;
 
         avio_skip(pb, 10);

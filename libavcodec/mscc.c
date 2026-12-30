@@ -49,7 +49,7 @@ static int rle_uncompress(AVCodecContext *avctx, GetByteContext *gb, PutByteCont
     unsigned x = 0, y = 0;
 
     while (bytestream2_get_bytes_left(gb) > 0) {
-        uint32_t fill;
+        uint32_t fill = 0;
         int j;
         unsigned run = bytestream2_get_byte(gb);
 

@@ -1098,7 +1098,7 @@ yuv2ya16_2_c_template(SwsInternal *c, const int32_t *buf[2],
 
     for (i = 0; i < dstW; i++) {
         int Y = (int)(buf0[i] * yalpha1 + buf1[i] * yalpha) >> 15;
-        int A;
+        int A = 0;
 
         Y = av_clip_uint16(Y);
 
@@ -1123,7 +1123,7 @@ yuv2ya16_1_c_template(SwsInternal *c, const int32_t *buf0,
 
     for (i = 0; i < dstW; i++) {
         int Y = buf0[i] >> 3;/* 19 - 16 */
-        int A;
+        int A = 0;
 
         Y = av_clip_uint16(Y);
 
@@ -1874,7 +1874,7 @@ yuv2rgb_X_c_loop(SwsInternal *c, const int16_t *lumFilter,
     int i;
 
     for (i = 0; i < ((dstW + 1) >> 1); i++) {
-        int j, A1, A2;
+        int j, A1 = 0, A2 = 0;
         int Y1 = 1 << 18;
         int Y2 = 1 << 18;
         int U  = 1 << 18;
@@ -1965,7 +1965,7 @@ yuv2rgb_2_c_loop(SwsInternal *c, const int16_t *buf[2],
         int Y2 = (buf0[i * 2 + 1] * yalpha1  + buf1[i * 2 + 1] * yalpha)  >> 19;
         int U  = (ubuf0[i]        * uvalpha1 + ubuf1[i]        * uvalpha) >> 19;
         int V  = (vbuf0[i]        * uvalpha1 + vbuf1[i]        * uvalpha) >> 19;
-        int A1, A2;
+        int A1 = 0, A2 = 0;
         const void *r =  c->table_rV[V + YUVRGB_TABLE_HEADROOM],
                    *g = (c->table_gU[U + YUVRGB_TABLE_HEADROOM] + c->table_gV[V + YUVRGB_TABLE_HEADROOM]),
                    *b =  c->table_bU[U + YUVRGB_TABLE_HEADROOM];
@@ -2013,7 +2013,7 @@ yuv2rgb_1_c_loop(SwsInternal *c, const int16_t *buf0,
             int Y2 = (buf0[i * 2 + 1] + 64) >> 7;
             int U  = (ubuf0[i]        + 64) >> 7;
             int V  = (vbuf0[i]        + 64) >> 7;
-            int A1, A2;
+            int A1 = 0, A2 = 0;
             const void *r =  c->table_rV[V + YUVRGB_TABLE_HEADROOM],
                        *g = (c->table_gU[U + YUVRGB_TABLE_HEADROOM] + c->table_gV[V + YUVRGB_TABLE_HEADROOM]),
                        *b =  c->table_bU[U + YUVRGB_TABLE_HEADROOM];
@@ -2038,7 +2038,7 @@ yuv2rgb_1_c_loop(SwsInternal *c, const int16_t *buf0,
             int Y2 = (buf0[i * 2 + 1]     +  64) >> 7;
             int U  = (ubuf0[i] * uvalpha1 + ubuf1[i] * uvalpha + (128 << 11)) >> 19;
             int V  = (vbuf0[i] * uvalpha1 + vbuf1[i] * uvalpha + (128 << 11)) >> 19;
-            int A1, A2;
+            int A1 = 0, A2 = 0;
             const void *r =  c->table_rV[V + YUVRGB_TABLE_HEADROOM],
                        *g = (c->table_gU[U + YUVRGB_TABLE_HEADROOM] + c->table_gV[V + YUVRGB_TABLE_HEADROOM]),
                        *b =  c->table_bU[U + YUVRGB_TABLE_HEADROOM];
@@ -2616,7 +2616,7 @@ yuv2gbrp16_full_X_c(SwsInternal *c, const int16_t *lumFilter,
         int Y = -0x40000000;
         int U = -(128 << 23);
         int V = -(128 << 23);
-        int R, G, B, A;
+        int R, G, B, A = 0;
 
         for (j = 0; j < lumFilterSize; j++)
             Y += lumSrc[j][i] * (unsigned)lumFilter[j];
@@ -2689,7 +2689,7 @@ yuv2gbrpf32_full_X_c(SwsInternal *c, const int16_t *lumFilter,
         int Y = -0x40000000;
         int U = -(128 << 23);
         int V = -(128 << 23);
-        int R, G, B, A;
+        int R, G, B, A = 0;
 
         for (j = 0; j < lumFilterSize; j++)
             Y += lumSrc[j][i] * (unsigned)lumFilter[j];
@@ -2753,7 +2753,7 @@ yuv2ya8_1_c(SwsInternal *c, const int16_t *buf0,
 
     for (i = 0; i < dstW; i++) {
         int Y = (buf0[i] + 64) >> 7;
-        int A;
+        int A = 0;
 
         Y = av_clip_uint8(Y);
 
@@ -2785,7 +2785,7 @@ yuv2ya8_2_c(SwsInternal *c, const int16_t *buf[2],
 
     for (i = 0; i < dstW; i++) {
         int Y = (buf0[i] * yalpha1 + buf1[i] * yalpha) >> 19;
-        int A;
+        int A = 0;
 
         Y = av_clip_uint8(Y);
 

@@ -2175,7 +2175,7 @@ static void deblock(const RV60Context * s, AVFrame * frame, int xpos, int ypos, 
 
 static void deblock_cu_r(RV60Context * s, AVFrame * frame, ThreadContext * thread, int xpos, int ypos, int log_size, int qp)
 {
-    int pu_pos, tsize, ntiles;
+    int pu_pos, tsize = 3, ntiles;
     enum CUType cu_type;
 
     if (xpos >= s->awidth || ypos >= s->aheight)

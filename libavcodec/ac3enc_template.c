@@ -282,7 +282,7 @@ static void apply_channel_coupling(AC3EncodeContext *s)
     for (bnd = 0; bnd < s->num_cpl_bands; bnd++) {
         blk = 0;
         while (blk < s->num_blocks) {
-            int av_uninit(blk1);
+            int blk1 = blk + 1;
             AC3Block *block  = &s->blocks[blk];
 
             if (!block->cpl_in_use) {

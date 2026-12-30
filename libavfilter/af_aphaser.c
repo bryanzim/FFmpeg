@@ -91,7 +91,7 @@ static void phaser_## name ##p(AudioPhaserContext *s,                  \
                                uint8_t * const *ssrc, uint8_t **ddst,  \
                                int nb_samples, int channels)           \
 {                                                                      \
-    int i, c, delay_pos, modulation_pos;                               \
+    int i, c, delay_pos = s->delay_pos, modulation_pos = s->modulation_pos; \
                                                                        \
     av_assert0(channels > 0);                                          \
     for (c = 0; c < channels; c++) {                                   \
@@ -127,7 +127,7 @@ static void phaser_## name (AudioPhaserContext *s,                      \
                             uint8_t * const *ssrc, uint8_t **ddst,      \
                             int nb_samples, int channels)               \
 {                                                                       \
-    int i, c, delay_pos, modulation_pos;                                \
+    int i, c, delay_pos = s->delay_pos, modulation_pos = s->modulation_pos; \
     type *src = (type *)ssrc[0];                                        \
     type *dst = (type *)ddst[0];                                        \
     double *buffer = s->delay_buffer;                                   \

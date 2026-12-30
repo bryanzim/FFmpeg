@@ -308,7 +308,7 @@ static void import_block(FFTdnoizContext *s,
     const int hoff = -hoverlap;
     const int rh = FFMIN(block, height - y * size + hoverlap);
     const int rw = FFMIN(block, width  - x * size + hoverlap);
-    AVComplexFloat *ssrc, *ddst, *dst = hdata, *dst_out = hdata_out;
+    AVComplexFloat *ssrc, *ddst = NULL, *dst = hdata, *dst_out = hdata_out;
     float *bdst = buffer;
 
     buffer_linesize /= sizeof(float);
@@ -432,7 +432,7 @@ static void filter_block3d2(FFTdnoizContext *s, int plane, float *pbuffer, float
                 const float re = outbuffer[z].re;
                 const float im = outbuffer[z].im;
                 const float power = re * re + im * im;
-                float factor;
+                float factor = 0.f;
 
                 switch (method) {
                 case 0:
@@ -490,7 +490,7 @@ static void filter_block3d1(FFTdnoizContext *s, int plane, float *pbuffer,
                 const float re = outbuffer[z].re;
                 const float im = outbuffer[z].im;
                 const float power = re * re + im * im;
-                float factor;
+                float factor = 0.f;
 
                 switch (method) {
                 case 0:
@@ -530,7 +530,7 @@ static void filter_block2d(FFTdnoizContext *s, int plane,
 
     for (int i = 0; i < block; i++) {
         for (int j = 0; j < block; j++) {
-            float factor, power, re, im;
+            float factor = 0.f, power, re, im;
 
             re = buff[j * 2    ];
             im = buff[j * 2 + 1];

@@ -126,16 +126,16 @@ static int16_t long_term_filter(AudioDSPContext *adsp, int pitch_delay_int,
     int ener;
     int16_t sh_ener;
 
-    int16_t gain_num,gain_den; //selected signal's gain numerator and denominator
-    int16_t sh_gain_num, sh_gain_den;
+    int16_t gain_num,gain_den = 0; //selected signal's gain numerator and denominator
+    int16_t sh_gain_num = 0, sh_gain_den = 0;
     int gain_num_square;
 
     int16_t gain_long_num,gain_long_den; //filtered through long interpolation filter signal's gain numerator and denominator
     int16_t sh_gain_long_num, sh_gain_long_den;
 
-    int16_t best_delay_int, best_delay_frac;
+    int16_t best_delay_int = 0, best_delay_frac = 0;
 
-    int16_t delayed_signal_offset;
+    int16_t delayed_signal_offset = 0;
     int lt_filt_factor_a, lt_filt_factor_b;
 
     int16_t * selected_signal;

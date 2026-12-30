@@ -303,7 +303,7 @@ static float remap_log(ShowCWTContext *s, float value, int iscale, float log_fac
 {
     const float max = s->maximum_intensity;
     const float min = s->minimum_intensity;
-    float ret;
+    float ret = 0.f;
 
     value += min;
 
@@ -454,7 +454,7 @@ static int draw(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
     const int ihop_size = s->ihop_size;
     const float rotation = s->rotation;
     const int direction = s->direction;
-    uint8_t *dstY, *dstU, *dstV, *dstA;
+    uint8_t *dstY = NULL, *dstU = NULL, *dstV = NULL, *dstA = NULL;
     const int sono_size = s->sono_size;
     const int bar_size = s->bar_size;
     const int mode = s->mode;

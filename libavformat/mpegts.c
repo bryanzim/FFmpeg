@@ -2536,7 +2536,7 @@ int ff_parse_mpeg2_descriptor(AVFormatContext *fc, AVStream *st, int stream_type
             if (dovi->dv_profile == 7 && dovi->el_present_flag &&
                 !dovi->bl_present_flag && dependency_pid >= 0) {
                 struct Program *p = get_program(ts, prg_id);
-                struct StreamGroup *stg;
+                struct StreamGroup *stg = NULL;
                 int gi;
 
                 if (!p)

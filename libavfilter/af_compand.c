@@ -195,7 +195,7 @@ static int compand_delay(AVFilterContext *ctx, AVFrame *frame)
     AVFilterLink *inlink = ctx->inputs[0];
     const int channels = inlink->ch_layout.nb_channels;
     const int nb_samples = frame->nb_samples;
-    int chan, i, av_uninit(dindex), oindex, av_uninit(count);
+    int chan, i, dindex = s->delay_index, oindex, count = s->delay_count;
     AVFrame *out_frame   = NULL;
     int err;
 
@@ -267,7 +267,7 @@ static int compand_drain(AVFilterLink *outlink)
     CompandContext *s    = ctx->priv;
     const int channels   = outlink->ch_layout.nb_channels;
     AVFrame *frame       = NULL;
-    int chan, i, dindex;
+    int chan, i, dindex = s->delay_index;
 
     /* 2048 is to limit output frame size during drain */
     frame = ff_get_audio_buffer(outlink, FFMIN(2048, s->delay_count));

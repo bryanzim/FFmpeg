@@ -298,7 +298,7 @@ int ff_vvc_output_frame(VVCContext *s, VVCFrameContext *fc, AVFrame *out, const 
     do {
         int nb_output = 0;
         int min_poc   = INT_MAX;
-        int min_idx, ret;
+        int min_idx = 0, ret;
 
         if (no_output_of_prior_pics_flag) {
             for (int i = 0; i < FF_ARRAY_ELEMS(fc->DPB); i++) {

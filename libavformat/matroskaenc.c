@@ -1961,7 +1961,7 @@ static int mkv_write_track(AVFormatContext *s, MatroskaMuxContext *mkv,
         put_ebml_uint(pb, MATROSKA_ID_TRACKFLAGFORCED, 1);
 
     if (IS_WEBM(mkv)) {
-        const char *codec_id;
+        const char *codec_id = NULL;
         if (par->codec_id != AV_CODEC_ID_WEBVTT) {
             for (j = 0; ff_webm_codec_tags[j].id != AV_CODEC_ID_NONE; j++) {
                 if (ff_webm_codec_tags[j].id == par->codec_id) {
@@ -3337,7 +3337,7 @@ static int mkv_write_trailer(AVFormatContext *s)
 
     if (mkv->cues.num_entries && mkv->reserve_cues_space >= 0) {
         AVIOContext *cues = NULL;
-        uint64_t size, offset = 0;
+        uint64_t size = 0, offset = 0;
         int length_size = 0;
 
 redo_cues:

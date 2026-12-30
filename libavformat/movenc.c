@@ -6530,8 +6530,8 @@ static int mov_write_sidx_tag(MOVMuxContext *ctx, AVIOContext *pb,
                               MOVTrack *track, int ref_size, int total_sidx_size)
 {
     int64_t pos = avio_tell(pb), offset_pos, end_pos;
-    int64_t presentation_time, duration, offset;
-    unsigned starts_with_SAP;
+    int64_t presentation_time, duration = 0, offset;
+    unsigned starts_with_SAP = 0;
     int i, entries;
 
     if (track->entry) {
@@ -6902,7 +6902,7 @@ static int mov_write_ftyp_tag(AVIOContext *pb, AVFormatContext *s)
         const MOVTrack *trk = &mov->tracks[0];
         const AVPixFmtDescriptor *pix_fmt_desc =
             av_pix_fmt_desc_get(s->streams[0]->codecpar->format);
-        int depth = 0, log2_chroma_w, log2_chroma_h;
+        int depth = 0, log2_chroma_w = 0, log2_chroma_h = 0;
 
         if (pix_fmt_desc->nb_components > 0) {
             depth = pix_fmt_desc->comp[0].depth;

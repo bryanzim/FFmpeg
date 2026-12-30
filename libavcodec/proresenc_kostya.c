@@ -563,12 +563,12 @@ static int find_slice_quant(AVCodecContext *avctx,
 {
     ProresContext *ctx = avctx->priv_data;
     int i, q, pq, xp, yp;
-    const uint16_t *src;
+    const uint16_t *src = NULL;
     int num_cblocks[MAX_PLANES], pwidth;
     int is_chroma[MAX_PLANES];
     const int min_quant = ctx->profile_info->min_quant;
     const int max_quant = ctx->profile_info->max_quant;
-    int error, bits, bits_limit;
+    int error = 0, bits = 0, bits_limit;
     int mbs, prev, cur, new_score;
     int slice_bits[TRELLIS_WIDTH], slice_score[TRELLIS_WIDTH];
     int overquant;

@@ -96,7 +96,7 @@ static av_cold void rv34_gen_vlc_ext(const uint8_t *bits, int size, VLC *vlc,
                                      const uint8_t *syms, int mod_three_bits_offset, int *offset)
 {
     int counts[17] = {0}, codes[17];
-    int maxbits;
+    int maxbits = 0;
 
     av_assert1(size > 0);
 

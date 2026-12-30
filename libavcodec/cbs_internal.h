@@ -287,7 +287,7 @@ int CBS_FUNC(write_signed)(CodedBitstreamContext *ctx, PutBitContext *pbc,
 
 // Start of a syntax element during write tracing.
 #define CBS_TRACE_WRITE_START() \
-    int start_position; \
+    int start_position = 0; \
     do { \
         if (ctx->trace_enable) \
             start_position = put_bits_count(pbc);; \

@@ -109,7 +109,7 @@ static int xcorrelate_slow_##suffix(AVFilterContext *ctx, \
 {                                                         \
     AudioXCorrelateContext *s = ctx->priv;                \
     const int size = s->size;                             \
-    int used;                                             \
+    int used = s->used;                                   \
                                                           \
     for (int ch = 0; ch < out->ch_layout.nb_channels; ch++) {         \
         const type *x = (const type *)s->cache[0]->extended_data[ch]; \
@@ -154,7 +154,7 @@ static int xcorrelate_fast_##suffix(AVFilterContext *ctx, AVFrame *out,        \
 {                                                                              \
     AudioXCorrelateContext *s = ctx->priv;                                     \
     const int size = s->size;                                                  \
-    int used;                                                                  \
+    int used = s->used;                                                        \
                                                                                \
     for (int ch = 0; ch < out->ch_layout.nb_channels; ch++) {                  \
         const type *x = (const type *)s->cache[0]->extended_data[ch];          \
@@ -204,7 +204,7 @@ static int xcorrelate_best_##suffix(AVFilterContext *ctx, AVFrame *out,        \
 {                                                                              \
     AudioXCorrelateContext *s = ctx->priv;                                     \
     const int size = s->size;                                                  \
-    int used;                                                                  \
+    int used = s->used;                                                        \
                                                                                \
     for (int ch = 0; ch < out->ch_layout.nb_channels; ch++) {                  \
         const type *x = (const type *)s->cache[0]->extended_data[ch];          \

@@ -967,7 +967,7 @@ static int config_output(AVFilterLink *outlink)
     BM3DContext *s = ctx->priv;
     AVFilterLink *src = ctx->inputs[0];
     FilterLink  *srcl = ff_filter_link(src);
-    AVFilterLink *ref;
+    AVFilterLink *ref = NULL;
     FFFrameSyncIn *in;
     int ret;
 

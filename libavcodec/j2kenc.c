@@ -1210,7 +1210,7 @@ static void makelayers(Jpeg2000EncoderContext *s, Jpeg2000Tile *tile)
     int i;
     double min = DBL_MAX;
     double max = 0;
-    double thresh;
+    double thresh = 0.0;
 
     Jpeg2000CodingStyle *codsty = &s->codsty;
 
@@ -1472,7 +1472,7 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
 {
     int tileno, ret;
     Jpeg2000EncoderContext *s = avctx->priv_data;
-    uint8_t *chunkstart, *jp2cstart, *jp2hstart;
+    uint8_t *chunkstart, *jp2cstart = NULL, *jp2hstart;
     const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(avctx->pix_fmt);
 
     if ((ret = ff_alloc_packet(avctx, pkt, avctx->width*avctx->height*9 + FF_INPUT_BUFFER_MIN_SIZE)) < 0)

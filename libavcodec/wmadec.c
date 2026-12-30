@@ -1054,7 +1054,7 @@ static int wma_decode_superframe(AVCodecContext *avctx, AVFrame *out,
     uint8_t *skip = NULL;
     GetBitContext packet;
     uint8_t *q;
-    float **samples;
+    float **samples = NULL;
     int samples_offset, priming, split, held_skip;
 
     ff_tlog(avctx, "***decode_superframe:\n");

@@ -259,7 +259,7 @@ static void delete_regions(DVBSubContext *ctx)
 
 static av_cold void init_default_clut(void)
 {
-    int i, r, g, b, a = 0;
+    int i, r = 0, g = 0, b = 0, a = 0;
 
     default_clut.id = -1;
     default_clut.next = NULL;

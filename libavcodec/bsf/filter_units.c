@@ -56,7 +56,7 @@ static int filter_units_make_type_list(const char *list_string,
                                        int *nb_types)
 {
     CodedBitstreamUnitType *list = NULL;
-    int pass, count;
+    int pass, count = 0;
 
     for (pass = 1; pass <= 2; pass++) {
         long value, range_start, range_end;

@@ -327,7 +327,7 @@ static void asf_write_markers(AVFormatContext *s, AVIOContext *dyn_buf)
         uint64_t offset;
         int32_t send_time = get_send_time(asf, pres_time, &offset);
         int len = 0;
-        uint8_t *buf;
+        uint8_t *buf = NULL;
         if (t) {
             avio_put_str16le(dyn_buf, t->value);
             len = avio_get_dyn_buf(dyn_buf, &buf);

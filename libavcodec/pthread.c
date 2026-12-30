@@ -106,7 +106,7 @@ av_cold int ff_pthread_init(void *obj, const unsigned offsets[])
 {
     const unsigned *cur_offset = offsets;
     unsigned cnt = 0;
-    int err;
+    int err = 0;
 
 #define PTHREAD_INIT_LOOP(type)                                               \
     for (; *(++cur_offset) != THREAD_SENTINEL; cnt++) {                       \

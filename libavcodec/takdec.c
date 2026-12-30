@@ -390,7 +390,7 @@ static int decode_subframe(TAKDecContext *s, int32_t *decoded,
                            int subframe_size, int prev_subframe_size)
 {
     GetBitContext *gb = &s->gb;
-    int x, y, i, j, ret = 0;
+    int x = 0, y, i, j, ret = 0;
     int dshift, size, filter_quant, filter_order;
     int tfilter[MAX_PREDICTORS];
 
@@ -594,7 +594,7 @@ static int decorrelate(TAKDecContext *s, int c1, int c2, int length)
         av_fallthrough;
     case 7: {
         int length2, order_half, filter_order, dval1, dval2;
-        int tmp, x, code_size;
+        int tmp, x, code_size = 0;
 
         if (length < 256)
             return AVERROR_INVALIDDATA;

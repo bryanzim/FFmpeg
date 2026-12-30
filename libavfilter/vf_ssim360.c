@@ -1382,7 +1382,7 @@ static int config_input_main(AVFilterLink *inlink)
 static int generate_density_map(SSIM360Context *s, int w, int h)
 {
     double d, r_square, cos_square;
-    int ow, oh, ret;
+    int ow = 0, oh = 0, ret;
 
     ret = map_init(&s->density, w, h);
     if (ret < 0)

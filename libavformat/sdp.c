@@ -190,7 +190,7 @@ static int extradata2psets(AVFormatContext *s, const AVCodecParameters *par,
     uint8_t *extradata = par->extradata;
     int extradata_size = par->extradata_size;
     uint8_t *tmpbuf = NULL;
-    const uint8_t *sps = NULL, *sps_end;
+    const uint8_t *sps = NULL, *sps_end = NULL;
 
     *out = NULL;
 

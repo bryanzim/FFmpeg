@@ -72,7 +72,7 @@ static void x8_setup_spatial_compensation(const uint8_t *restrict src,
     int sum;
     int i;
     int min_pix, max_pix;
-    uint8_t c;
+    uint8_t c = 0;
 
     if ((edges & 3) == 3) {
         *psum  = 0x80 * (8 + 1 + 8 + 2);

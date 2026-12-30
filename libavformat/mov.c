@@ -2053,7 +2053,7 @@ static int search_frag_timestamp(AVFormatContext *s, MOVFragmentIndex *frag_inde
                                  AVStream *st, int64_t timestamp)
 {
     int a, b, m, m0;
-    int64_t frag_time;
+    int64_t frag_time = AV_NOPTS_VALUE;
 
     a = -1;
     b = frag_index->nb_items;
@@ -8787,7 +8787,7 @@ static int mov_read_frma(MOVContext *c, AVIOContext *pb, MOVAtom atom)
 static int get_current_encryption_info(MOVContext *c, MOVEncryptionIndex **encryption_index, MOVStreamContext **sc)
 {
     MOVFragmentStreamInfo *frag_stream_info;
-    AVStream *st;
+    AVStream *st = NULL;
     int i;
 
     frag_stream_info = get_current_frag_stream_info(&c->frag_index);
@@ -8949,7 +8949,7 @@ static int mov_parse_auxiliary_info(MOVContext *c, MOVStreamContext *sc, AVIOCon
 {
     AVEncryptionInfo **sample, **encrypted_samples;
     int64_t prev_pos;
-    size_t sample_count, sample_info_size, i;
+    size_t sample_count, sample_info_size, i = 0;
     int ret = 0;
     unsigned int alloc_size = 0;
 

@@ -98,7 +98,7 @@ static inline uint16_t dv_audio_12to16(uint16_t sample)
 
 static const uint8_t *dv_extract_pack(const uint8_t *frame, enum DVPackType t)
 {
-    int offs;
+    int offs = 0;
     int c;
 
     for (c = 0; c < 10; c++) {
@@ -565,7 +565,7 @@ int avpriv_dv_get_packet(DVDemuxContext *c, AVPacket *pkt)
 int avpriv_dv_produce_packet(DVDemuxContext *c, AVPacket *pkt,
                              uint8_t *buf, int buf_size, int64_t pos)
 {
-    int64_t pts, duration;
+    int64_t pts = 0, duration = 0;
     const AVRational audio_tb = { 1, DV_TIMESCALE_AUDIO };
     unsigned valid_channels = 0;
     int size = 0, i, quant, first, is_720p, audio_mask;

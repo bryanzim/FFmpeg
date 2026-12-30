@@ -434,7 +434,7 @@ static int rm_read_index(AVFormatContext *s)
     AVIOContext *pb = s->pb;
     unsigned int size, ver, n_pkts, str_id, next_off, n, pts;
     uint64_t pos;
-    AVStream *st;
+    AVStream *st = NULL;
 
     do {
         if (avio_rl32(pb) != MKTAG('I','N','D','X'))
@@ -719,7 +719,7 @@ static int rm_sync(AVFormatContext *s, int64_t *timestamp, int *flags, int *stre
             if(state == MKBETAG('I', 'N', 'D', 'X')){
                 int ver;
                 int n_pkts;
-                int64_t expected_len;
+                int64_t expected_len = 0;
                 len = avio_rb32(pb);
                 ver = avio_rb16(pb);
                 if (ver != 0 && ver != 2)

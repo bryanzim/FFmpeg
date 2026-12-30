@@ -1419,8 +1419,8 @@ static int flv_read_packet(AVFormatContext *s, AVPacket *pkt)
     int stream_type = -1;
     int64_t next, pos, meta_pos;
     int64_t dts, pts = AV_NOPTS_VALUE;
-    int av_uninit(channels);
-    int av_uninit(sample_rate);
+    int channels = 0;
+    int sample_rate = 0;
     AVStream *st = NULL;
     int last = -1;
     int orig_size;

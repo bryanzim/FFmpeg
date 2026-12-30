@@ -1257,7 +1257,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     const int width  = avctx->width;
     const int height = avctx->height;
     int slice, table_size = 0, ret, nb_slices;
-    unsigned slices_info_offset;
+    unsigned slices_info_offset = 0;
     int slice_height;
 
     if (buf_size < (width * height + 7)/8)

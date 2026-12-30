@@ -1225,7 +1225,7 @@ static av_cold void init_uni_mpeg4_rl_tab(RLTable *rl, uint32_t *bits_tab,
 
 #define VLC_NUM_CODES 102 // excluding the escape
     av_assert2(rl->n == VLC_NUM_CODES);
-    for (int i = VLC_NUM_CODES - 1, max_level, cur_run = 0; i >= 0; --i) {
+    for (int i = VLC_NUM_CODES - 1, max_level = 0, cur_run = 0; i >= 0; --i) {
         int run = rl->table_run[i], level = rl->table_level[i];
         int last = i >= rl->last;
         unsigned code = rl->table_vlc[i][0] << 1;

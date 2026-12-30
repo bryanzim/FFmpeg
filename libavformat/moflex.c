@@ -171,7 +171,7 @@ static int moflex_read_sync(AVFormatContext *s)
 
     while (!avio_feof(pb)) {
         unsigned type, ssize, codec_id = 0;
-        unsigned codec_type, width = 0, height = 0, sample_rate = 0, channels = 0;
+        unsigned codec_type = 0, width = 0, height = 0, sample_rate = 0, channels = 0;
         int stream_index = -1;
         AVRational tb = av_make_q(0, 1);
 

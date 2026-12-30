@@ -952,7 +952,7 @@ static int process_block(AVCodecContext *avctx, AVFrame *frame,
 {
     MobiClipContext *s = avctx->priv_data;
     GetBitContext *gb = &s->gb;
-    int tmp, ret;
+    int tmp, ret = 0;
 
     if (!has_coeffs) {
         if (pmode < 0)

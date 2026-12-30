@@ -93,7 +93,7 @@ static int bfi_decode_frame(AVCodecContext *avctx, AVFrame *frame,
 
     while (dst != frame_end) {
         static const uint8_t lentab[4] = { 0, 2, 0, 1 };
-        unsigned int byte   = bytestream2_get_byte(&g), av_uninit(offset);
+        unsigned int byte   = bytestream2_get_byte(&g), offset = 0;
         unsigned int code   = byte >> 6;
         unsigned int length = byte & ~0xC0;
 

@@ -318,7 +318,7 @@ int ff_h264_build_ref_list(H264Context *h, H264SliceContext *sl)
         for (int index = 0; index < sl->nb_ref_modifications[list]; index++) {
             unsigned int modification_of_pic_nums_idc = sl->ref_modifications[list][index].op;
             unsigned int                          val = sl->ref_modifications[list][index].val;
-            unsigned int pic_id;
+            unsigned int pic_id = 0;
             int i, pic_structure;
             H264Picture *ref = NULL;
 

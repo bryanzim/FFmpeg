@@ -628,7 +628,7 @@ static int gen_alias_map(JXLEntropyDecoder *dec, JXLSymbolDistribution *dist, in
 
 static int read_simple_vlc_prefix(GetBitContext *gb, JXLEntropyDecoder *dec, JXLSymbolDistribution *dist)
 {
-    int nsym, tree_select, bits;
+    int nsym, tree_select = 0, bits;
 
     int8_t lens[4];
     int16_t symbols[4];

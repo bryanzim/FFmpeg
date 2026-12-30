@@ -1133,7 +1133,7 @@ static av_cold int svq3_decode_extradata(AVCodecContext *avctx, SVQ3Context *s,
 
     /* 'frame size code' and optional 'width, height' */
     int frame_size_code = get_bits(&gb, 3);
-    int w, h;
+    int w = 0, h = 0;
     switch (frame_size_code) {
     case 0:
         w = 160;

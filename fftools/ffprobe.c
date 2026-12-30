@@ -3349,7 +3349,7 @@ end:
 
 static int parse_read_intervals(const char *intervals_spec)
 {
-    int ret, n, i;
+    int ret = 0, n, i;
     char *p, *spec = av_strdup(intervals_spec);
     if (!spec)
         return AVERROR(ENOMEM);

@@ -41,7 +41,7 @@ static int ape_tag_read_field(AVFormatContext *s)
     AVIOContext *pb = s->pb;
     uint8_t key[1024], *value;
     int64_t size, flags;
-    int i, c;
+    int i, c = 0;
 
     size = avio_rl32(pb);  /* field size */
     flags = avio_rl32(pb); /* field flags */

@@ -103,7 +103,7 @@ static av_always_inline unsigned int read32(AVFormatContext *s)
 static int read_header(AVFormatContext *s)
 {
     BRSTMDemuxContext *b = s->priv_data;
-    int bom, major, minor, codec, chunk;
+    int bom, major = 0, minor = 0, codec, chunk;
     int64_t h1offset, pos, toffset;
     uint32_t size, asize, start = 0;
     AVStream *st;

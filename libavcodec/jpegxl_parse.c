@@ -268,7 +268,7 @@ int ff_jpegxl_parse_codestream_header(const uint8_t *buf, int buflen, FFJXLMetad
     FFJXLWhitePoint white_point = JPEGXL_WP_D65;
     FFJXLColorSpace color_space = JPEGXL_CS_RGB;
 
-    AVRational tb;
+    AVRational tb = { 0 };
     uint32_t num_extra_channels = 0;
     int ret;
 

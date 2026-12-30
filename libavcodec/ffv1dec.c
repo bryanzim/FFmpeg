@@ -108,7 +108,7 @@ static int decode_plane(FFV1Context *f, FFV1SliceContext *sc,
     int16_t *sample[2];
     int bits;
     int out_w = w, out_h = h;
-    unsigned mask;
+    unsigned mask = 0;
 
     if (sc->remap) {
         bits = av_ceil_log2(sc->remap_count[remap_index]);

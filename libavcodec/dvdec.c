@@ -411,7 +411,7 @@ static int dv_decode_video_segment(AVCodecContext *avctx, void *arg)
     int vs_bit_buffer_damaged = 0;
     int mb_bit_buffer_damaged[5] = {0};
     int retried = 0;
-    int sta;
+    int sta = 0;
 
     av_assert1((((uintptr_t) mb_bit_buffer) & 7) == 0);
     av_assert1((((uintptr_t) vs_bit_buffer) & 7) == 0);

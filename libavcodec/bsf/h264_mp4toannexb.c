@@ -288,7 +288,7 @@ static int h264_mp4toannexb_filter(AVBSFContext *ctx, AVPacket *opkt)
 {
     H264BSFContext *s = ctx->priv_data;
     AVPacket *in;
-    uint8_t unit_type, new_idr, sps_seen, pps_seen;
+    uint8_t unit_type, new_idr = 0, sps_seen = 0, pps_seen = 0;
     const uint8_t *buf;
     const uint8_t *buf_end;
     uint8_t *out;

@@ -495,8 +495,8 @@ int ff_aac_usac_reset_state(AACDecContext *ac, OutputConfiguration *oc)
     int elem_id[3 /* SCE, CPE, LFE */] = { 0, 0, 0 };
 
     ChannelElement *che;
-    enum RawDataBlockType type;
-    int id, ch;
+    enum RawDataBlockType type = TYPE_SCE;
+    int id = 0, ch = 0;
 
     /* Initialize state */
     for (int i = 0; i < usac->nb_elems; i++) {
@@ -2123,10 +2123,10 @@ int ff_aac_usac_decode_frame(AVCodecContext *avctx, AACDecContext *ac,
     indep_flag = get_bits1(gb);
 
     for (int i = 0; i < ac->oc[1].usac.nb_elems; i++) {
-        int layout_id;
-        int layout_type;
+        int layout_id = 0;
+        int layout_type = 0;
         AACUsacElemConfig *e = &ac->oc[1].usac.elems[i];
-        ChannelElement *che;
+        ChannelElement *che = NULL;
 
         if (e->type == ID_USAC_SCE) {
             layout_id = elem_id[0]++;

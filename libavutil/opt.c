@@ -371,7 +371,7 @@ static int hexchar2int(char c) {
 
 static int set_string_binary(void *obj, const AVOption *o, const char *val, uint8_t **dst)
 {
-    int *lendst;
+    int *lendst = NULL;
     uint8_t *bin, *ptr;
     int len;
 
@@ -552,7 +552,7 @@ static int set_string_number(void *obj, void *target_obj, const AVOption *o, con
             }
         }
         if (type == AV_OPT_TYPE_FLAGS && dst) {
-            unsigned int operand;
+            unsigned int operand = 0;
             /* Validate the operand of a '+' or '-' update and let
              * write_number() convert it: casting a double outside the
              * int64_t range (or inf/nan) to int64_t is undefined behaviour,

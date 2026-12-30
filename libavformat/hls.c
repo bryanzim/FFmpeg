@@ -3425,7 +3425,7 @@ static int hls_read_seek(AVFormatContext *s, int stream_index,
     HLSContext *c = s->priv_data;
     struct playlist *seek_pls = NULL;
     int i, j;
-    int stream_subdemuxer_index;
+    int stream_subdemuxer_index = 0;
     int64_t first_timestamp, seek_timestamp, duration;
     int64_t seq_no, seg_start_ts;
     int snapped_to_segment = 0;

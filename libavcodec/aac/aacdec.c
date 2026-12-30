@@ -2672,7 +2672,7 @@ static int aac_decode_er_frame(AVCodecContext *avctx,
 static int decode_frame_ga(AVCodecContext *avctx, AACDecContext *ac,
                            GetBitContext *gb, int *got_frame_ptr, int core_changed)
 {
-    int err;
+    int err = 0;
     int elem_id;
     enum RawDataBlockType elem_type, che_prev_type = TYPE_END;
     uint8_t che_presence[4][MAX_ELEM_ID] = {{0}};

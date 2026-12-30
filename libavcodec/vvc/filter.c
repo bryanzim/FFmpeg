@@ -1315,7 +1315,7 @@ void ff_vvc_alf_filter(VVCLocalContext *lc, const int x0, const int y0)
             const int height     = (sb->b - sb->t) >> vs;
             const int src_stride = fc->frame->linesize[c_idx];
             uint8_t *src         = POS(c_idx, sb->l, sb->t);
-            uint8_t *padded;
+            uint8_t *padded = NULL;
 
             if (alf->ctb_flag[c_idx] || (!c_idx && has_chroma && (alf->ctb_cc_idc[0] || alf->ctb_cc_idc[1]))) {
                 padded = (c_idx ? lc->alf.buffer_chroma : lc->alf.buffer_luma) + padded_offset;

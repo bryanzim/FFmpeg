@@ -237,7 +237,7 @@ static int enc_reopen(void *opaque, const AVFrame *frame,
     Decoder            *dec = NULL;
     const AVCodec      *enc = enc_ctx->codec;
     AVDictionary       *encoder_opts = NULL;
-    FrameData *fd;
+    FrameData *fd = NULL;
     int threads_manual;
     int ret;
 

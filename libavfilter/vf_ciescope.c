@@ -1095,8 +1095,8 @@ tongue_outline(uint16_t* const pixels,
 {
     const uint16_t rgbcolor[4] = { maxval, maxval, maxval, maxval };
     int wavelength;
-    int lx, ly;
-    int fx, fy;
+    int lx = 0, ly = 0;
+    int fx = 0, fy = 0;
 
     for (wavelength = 360; wavelength <= 830; wavelength++) {
         int icx, icy;

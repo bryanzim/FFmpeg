@@ -186,7 +186,7 @@ static void huff_data_2d(GetBitContext *gb, int16_t *part0_data[2], int16_t (*da
     uint8_t lav = ff_aac_lav_tab_XXX[data_type][-(lav_idx + 1)];
 
     const int16_t (*hcod1D)[2];
-    const int16_t (*hcod2D)[2];
+    const int16_t (*hcod2D)[2] = NULL;
     switch (data_type) {
     case MPS_CLD:
         hcod1D = ff_aac_hcod_firstband_CLD;
@@ -447,7 +447,7 @@ static int ec_pair_dec(GetBitContext *gb,
             nb_pcm_vals = nb_bands;
         }
 
-        int nb_quant_steps;
+        int nb_quant_steps = 0;
         switch (data_type) {
         case MPS_CLD: nb_quant_steps = coarse ? 15 : 31; break;
         case MPS_ICC: nb_quant_steps = coarse ?  4 :  8; break;

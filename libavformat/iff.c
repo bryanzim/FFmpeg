@@ -970,7 +970,7 @@ static int iff_read_packet(AVFormatContext *s,
         }
         pkt->stream_index = iff->audio_stream_index;
     } else if (iff->form_tag == ID_ANIM) {
-        uint64_t data_size, orig_pos;
+        uint64_t data_size = 0, orig_pos = 0;
         uint32_t chunk_id, chunk_id2;
 
         while (!avio_feof(pb)) {

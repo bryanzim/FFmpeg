@@ -478,7 +478,7 @@ static int mov_cenc_write_units(MOVMuxCencContext* ctx, AVIOContext *pb,
     int ret = 0;
     const uint8_t* cur_pos = avpkt->data;
     int initial_header_size = 0;
-    int slice_header_size;
+    int slice_header_size = 0;
     int unit_size;
     int offset = 0;
     int is_vcl = 1;

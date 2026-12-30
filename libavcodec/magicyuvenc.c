@@ -315,7 +315,7 @@ static void magy_huffman_compute_bits(PTable *prob_table, HuffEntry *distincts,
                                       int size, int max_length)
 {
     PackageMergerList list_a, list_b, *to = &list_a, *from = &list_b, *temp;
-    int times, i, j, k;
+    int times, i = size, j, k;
     int nbits[257] = {0};
     int min;
 

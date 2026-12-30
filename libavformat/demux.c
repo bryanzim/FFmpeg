@@ -1329,7 +1329,7 @@ static int parse_packet(AVFormatContext *s, AVPacket *pkt,
     const int flush = mode != PARSE_PACKET_INPUT;
     int ret = 0, got_output = flush, pkt_side_data_consumed = 0;
     const uint8_t *trim = NULL;
-    int64_t first, end, samples, pos = 0;
+    int64_t first = 0, end = 0, samples = 0, pos = 0;
     int split = 0;
 
     if (!size && !flush && sti->parser->flags & PARSER_FLAG_COMPLETE_FRAMES) {
@@ -1592,7 +1592,7 @@ static int read_frame_internal(AVFormatContext *s, AVPacket *pkt)
 {
     FormatContextInternal *const fci = ff_fc_internal(s);
     FFFormatContext *const si = &fci->fc;
-    int ret, got_packet = 0;
+    int ret = 0, got_packet = 0;
     AVDictionary *metadata = NULL;
 
     while (!got_packet && !fci->parse_queue.head) {
@@ -2447,7 +2447,7 @@ static int try_decode_frame(AVFormatContext *s, AVStream *st,
     AVFrame *frame = av_frame_alloc();
     AVSubtitle subtitle;
     int do_skip_frame = 0;
-    enum AVDiscard skip_frame;
+    enum AVDiscard skip_frame = AVDISCARD_DEFAULT;
     int pkt_to_send = pkt->size > 0;
 
     if (!frame)

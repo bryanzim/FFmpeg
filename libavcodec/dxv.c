@@ -93,7 +93,7 @@ static int dxv_decompress_dxt1(AVCodecContext *avctx)
 {
     DXVContext *ctx = avctx->priv_data;
     GetByteContext *gbc = &ctx->gbc;
-    uint32_t value, prev, op;
+    uint32_t value = 0, prev, op;
     int idx = 0, state = 0;
     int pos = 2;
 
@@ -673,8 +673,8 @@ static int dxv_decompress_dxt5(AVCodecContext *avctx)
 {
     DXVContext *ctx = avctx->priv_data;
     GetByteContext *gbc = &ctx->gbc;
-    uint32_t value, op, prev;
-    int idx, state = 0;
+    uint32_t value = 0, op, prev;
+    int idx = 0, state = 0;
     int pos = 4;
     int run = 0;
     int probe, check;
@@ -858,7 +858,7 @@ static int dxv_decode(AVCodecContext *avctx, AVFrame *frame,
     int (*decompress_tex)(AVCodecContext *avctx);
     const char *msgcomp, *msgtext;
     uint32_t tag;
-    int version_major, version_minor = 0;
+    int version_major = 0, version_minor = 0;
     int size = 0, old_type = 0;
     int ret;
 

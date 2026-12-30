@@ -202,7 +202,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *insamples)
     AVFilterContext *ctx = inlink->dst;
     AVFilterLink *outlink = ctx->outputs[0];
     AudioBitScopeContext *s = ctx->priv;
-    AVFrame *outpicref;
+    AVFrame *outpicref = NULL;
     int ret;
 
     if (s->mode == 0 || !s->outpicref) {

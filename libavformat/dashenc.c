@@ -788,7 +788,7 @@ static int parse_adaptation_sets(AVFormatContext *s)
     DASHContext *c = s->priv_data;
     const char *p = c->adaptation_sets;
     enum { new_set, parse_default, parsing_streams, parse_seg_duration, parse_frag_duration } state;
-    AdaptationSet *as;
+    AdaptationSet *as = NULL;
     int i, n, ret;
 
     // default: one AdaptationSet for each stream
@@ -881,7 +881,7 @@ static int parse_adaptation_sets(AVFormatContext *s)
                 as->frag_type = FRAG_TYPE_NONE;
             else {
                 av_log(s, AV_LOG_ERROR, "Unable to parse option value \"%s\" as fragment type\n", type_str);
-                return ret;
+                return AVERROR(EINVAL);
             }
             state = parse_default;
         } else if (state != new_set && av_strstart(p, "descriptor=", &p)) {

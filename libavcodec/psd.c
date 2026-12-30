@@ -168,7 +168,7 @@ static int decode_header(PSDContext * s)
         return AVERROR_INVALIDDATA;
     }
     if (len_section) {
-        int i,j;
+        int i = 0, j;
         memset(s->palette, 0xff, AVPALETTE_SIZE);
         for (j = HAVE_BIGENDIAN; j < 3 + HAVE_BIGENDIAN; j++)
             for (i = 0; i < FFMIN(256, len_section / 3); i++)

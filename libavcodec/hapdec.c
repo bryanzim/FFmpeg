@@ -134,7 +134,7 @@ static int hap_parse_frame_header(AVCodecContext *avctx)
     GetByteContext *gbc = &ctx->gbc;
     int section_size;
     enum HapSectionType section_type;
-    const char *compressorstr;
+    const char *compressorstr = NULL;
     int i, ret;
 
     ret = ff_hap_parse_section_header(gbc, &ctx->texture_section_size, &section_type);

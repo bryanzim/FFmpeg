@@ -361,7 +361,7 @@ static const AVMetadataConv wav_metadata_conv[] = {
 /* wav input */
 static int wav_read_header(AVFormatContext *s)
 {
-    int64_t size, av_uninit(data_size);
+    int64_t size, data_size = 0;
     int64_t sample_count = 0;
     int rf64 = 0, bw64 = 0;
     uint32_t tag;
@@ -733,8 +733,9 @@ static int wav_read_packet(AVFormatContext *s, AVPacket *pkt)
 
     if (wav->smv_data_ofs > 0) {
         int64_t audio_dts, video_dts;
-        AVStream *vst = wav->vst;
+        AVStream *vst;
 smv_retry:
+        vst = wav->vst;
         audio_dts = (int32_t)ffstream( st)->cur_dts;
         video_dts = (int32_t)ffstream(vst)->cur_dts;
 

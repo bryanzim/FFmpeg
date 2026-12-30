@@ -480,8 +480,8 @@ do {                                  \
     const int ref_line = ref_idx == 3 ? -4 : (-1 - ref_idx);
     int left_size, top_size, unfilter_left_size, unfilter_top_size;
     int left_available, top_available;
-    int refw, refh;
-    int intra_pred_angle, inv_angle;
+    int refw = 0, refh = 0;
+    int intra_pred_angle = 0, inv_angle = 0;
     int i;
 
     if (is_intra_mip || mode == INTRA_PLANAR) {
@@ -925,7 +925,7 @@ static void FUNC(pred_angular_v)(uint8_t *_src, const uint8_t *_top, const uint8
     int pos = (1 + ref_idx) * intra_pred_angle;
     const int dp = intra_pred_angle;
     const int is_luma = !c_idx;
-    int nscale, inv_angle;
+    int nscale = 0, inv_angle = 0;
 
     if (need_pdpc) {
         inv_angle = ff_vvc_intra_inv_angle_derive(intra_pred_angle);
@@ -980,7 +980,7 @@ static void FUNC(pred_angular_h)(uint8_t *_src, const uint8_t *_top, const uint8
     const int is_luma = !c_idx;
     const int intra_pred_angle = ff_vvc_intra_pred_angle_derive(mode);
     const int dp = intra_pred_angle;
-    int nscale = 0, inv_angle, inv_angle_sum;
+    int nscale = 0, inv_angle = 0, inv_angle_sum = 0;
 
     if (need_pdpc) {
         inv_angle = ff_vvc_intra_inv_angle_derive(intra_pred_angle);
@@ -990,7 +990,7 @@ static void FUNC(pred_angular_h)(uint8_t *_src, const uint8_t *_top, const uint8
 
     for (int y = 0; y < h; y++) {
         int pos = (1 + ref_idx) * intra_pred_angle;
-        int wt;
+        int wt = 0;
         if (need_pdpc)
             wt = (32 >> FFMIN(31, (y * 2) >> nscale));
 

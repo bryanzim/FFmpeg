@@ -401,7 +401,7 @@ static int encode_codebook(CinepakEncContext *s, int *codebook, int size,
     // (of course, the code will be not useful as-is)
     if (incremental_codebook_replacement_mode) {
         int flags = 0;
-        int flagsind;
+        int flagsind = 0;
         for (x = 0; x < size; x++) {
             if (flags == 0) {
                 flagsind = ret;
@@ -1007,11 +1007,11 @@ static int write_cvid_header(CinepakEncContext *s, unsigned char *buf,
 static int rd_frame(CinepakEncContext *s, const AVFrame *frame,
                     int isakeyframe, unsigned char *buf, int buf_size, int *got_keyframe)
 {
-    int num_strips, strip, i, y, nexty, size, temp_size, best_size;
+    int num_strips, strip, i, y, nexty, size, temp_size, best_size = 0;
     uint8_t *last_data    [4], *data    [4], *scratch_data    [4];
     int      last_linesize[4],  linesize[4],  scratch_linesize[4];
     int64_t best_score = 0, score, score_temp;
-    int best_nstrips, best_strip_offsets[MAX_STRIPS];
+    int best_nstrips = 0, best_strip_offsets[MAX_STRIPS];
 
     if (s->pix_fmt == AV_PIX_FMT_RGB24) {
         int x;

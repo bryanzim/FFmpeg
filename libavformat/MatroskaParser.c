@@ -428,7 +428,7 @@ static void   myvsnprintf_int(char **pdest,char *de,int width,int zero,
 static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) {
   // s,d,x,u,ll
   char            *de = dest + dsize - 1;
-  int            state = 0, width, zero, neg, ll;
+  int            state = 0, width = 0, zero = 0, neg = 0, ll = 0;
 
   if (dsize <= 1) {
     if (dsize > 0)
@@ -1609,7 +1609,7 @@ static void parseTrackEntry(MatroskaFile *mf,ulonglong toplen) {
   ulonglong            v;
   char                    *cp = NULL, *cs = NULL;
   size_t            cplen = 0, cslen = 0, cpadd = 0;
-  unsigned            CompScope, num_comp = 0;
+  unsigned            CompScope = 0, num_comp = 0;
 
   if (mf->nTracks >= MAX_TRACKS) {
     //errorjmp(mf,"Too many tracks.");
@@ -2520,7 +2520,7 @@ static void parseSegment(MatroskaFile *mf,ulonglong toplen) {
 }
 
 static void parseBlockAdditions(MatroskaFile *mf, ulonglong toplen, struct QueueEntry *qe) {
-  ulonglong        add_id = 1, add_len;
+  ulonglong        add_id = 1, add_len = 0;
   unsigned char        have_add;
   void *add_data;
 

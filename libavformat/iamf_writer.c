@@ -966,7 +966,7 @@ static int iamf_write_mixing_presentation(const IAMFContext *iamf,
         ffio_write_leb(dyn_bc, sub_mix->nb_layouts); // nb_layouts
         for (int layout_idx = 0; layout_idx < sub_mix->nb_layouts; layout_idx++) {
             const AVIAMFSubmixLayout *submix_layout = sub_mix->layouts[layout_idx];
-            int layout, info_type;
+            int layout = 0, info_type;
             int dialogue = submix_layout->dialogue_anchored_loudness.num &&
                            submix_layout->dialogue_anchored_loudness.den;
             int album = submix_layout->album_anchored_loudness.num &&

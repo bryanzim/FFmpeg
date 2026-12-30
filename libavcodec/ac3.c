@@ -212,7 +212,7 @@ int ff_ac3_bit_alloc_calc_mask(AC3BitAllocParameters *s, int16_t *band_psd,
     int16_t excite[AC3_CRITICAL_BANDS]; /* excitation */
     int band;
     int band_start, band_end, begin, end1;
-    int lowcomp, fastleak, slowleak;
+    int lowcomp, fastleak = 0, slowleak = 0;
 
     if (end <= 0)
         return AVERROR_INVALIDDATA;

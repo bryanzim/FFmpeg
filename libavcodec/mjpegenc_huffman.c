@@ -84,7 +84,7 @@ static void mjpegenc_huffman_compute_bits(PTable *prob_table,
 {
     PackageMergerList list_a, list_b, *to = &list_a, *from = &list_b, *temp;
 
-    int times, i, j, k;
+    int times, i = size, j, k;
 
     int nbits[257] = {0};
 

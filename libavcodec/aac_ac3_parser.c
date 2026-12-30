@@ -77,7 +77,7 @@ int ff_aac_ac3_parse(AVCodecParserContext *s1,
     AACAC3ParseContext *s = s1->priv_data;
     ParseContext *pc = &s->pc;
     int len, i;
-    int new_frame_start;
+    int new_frame_start = 0;
     int got_frame = 0;
 
     s1->key_frame = -1;

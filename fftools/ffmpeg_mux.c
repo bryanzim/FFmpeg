@@ -294,8 +294,10 @@ static int mux_packet_filter(Muxer *mux, MuxThreadContext *mt,
             av_packet_unref(pkt);
             pkt = NULL;
             *stream_eof = 1;
-        } else if (ret < 0)
+        } else if (ret < 0) {
+            err_msg = "copying a packet";
             goto fail;
+        }
     }
 
     // emit heartbeat for -fix_sub_duration;
@@ -307,8 +309,10 @@ static int mux_packet_filter(Muxer *mux, MuxThreadContext *mt,
 
         ret = sch_mux_sub_heartbeat(mux->sch, mux->sch_idx, ms->sch_idx,
                                     mt->fix_sub_duration_pkt);
-        if (ret < 0)
+        if (ret < 0) {
+            err_msg = "sending a heartbeat packet";
             goto fail;
+        }
     }
 
     if (ms->bsf_ctx) {

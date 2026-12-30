@@ -200,7 +200,7 @@ static int decode_speedhq_border(const SHQContext *s, GetBitContext *gb, AVFrame
     int linesize_y  = frame->linesize[0] * line_stride;
     int linesize_cb = frame->linesize[1] * line_stride;
     int linesize_cr = frame->linesize[2] * line_stride;
-    int linesize_a;
+    int linesize_a = 0;
     int ret;
 
     if (s->alpha_type != SHQ_NO_ALPHA)
@@ -208,7 +208,7 @@ static int decode_speedhq_border(const SHQContext *s, GetBitContext *gb, AVFrame
 
     for (int y = 0; y < frame->height; y += 16 * line_stride) {
         int last_dc[4] = { 1024, 1024, 1024, 1024 };
-        uint8_t *dest_y, *dest_cb, *dest_cr, *dest_a;
+        uint8_t *dest_y, *dest_cb, *dest_cr, *dest_a = NULL;
         uint8_t last_alpha[16];
         int x = frame->width - 8;
 
@@ -275,7 +275,7 @@ static int decode_speedhq_field(const SHQContext *s, const uint8_t *buf, int buf
     int linesize_y  = frame->linesize[0] * line_stride;
     int linesize_cb = frame->linesize[1] * line_stride;
     int linesize_cr = frame->linesize[2] * line_stride;
-    int linesize_a;
+    int linesize_a = 0;
     GetBitContext gb;
 
     if (s->alpha_type != SHQ_NO_ALPHA)
@@ -304,7 +304,7 @@ static int decode_speedhq_field(const SHQContext *s, const uint8_t *buf, int buf
         return ret;
 
     for (y = slice_number * 16 * line_stride; y < frame->height; y += line_stride * 64) {
-        uint8_t *dest_y, *dest_cb, *dest_cr, *dest_a;
+        uint8_t *dest_y, *dest_cb, *dest_cr, *dest_a = NULL;
         int last_dc[4] = { 1024, 1024, 1024, 1024 };
         uint8_t last_alpha[16];
 

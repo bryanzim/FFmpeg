@@ -123,7 +123,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     int idlen, pal, compr, y, w, h, bpp, flags, ret;
     int first_clr, colors, csize;
     int interleave;
-    size_t img_size;
+    size_t img_size = 0;
 
     bytestream2_init(&s->gb, avpkt->data, avpkt->size);
 

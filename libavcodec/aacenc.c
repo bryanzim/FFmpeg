@@ -1006,7 +1006,7 @@ static void nmr_decide_stereo(AACEncContext *s, ChannelElement *cpe)
                             ((es_d < eqgate * em_d ||
                               es_tot < NMR_MS_MASK  * thr_g) && bal_ok));
             int ms_ok = ms_would && !decoupled;
-            float scale, sr_, imgratio; int p;
+            float scale = 0.0f, sr_ = 0.0f, imgratio = 0.0f; int p = 0;
             /* I/S competes with M/S above the frequency limit (candidacy must
              * not be gated on !ms_ok - that leaves only unrenderable bands) */
             int is_cand = start * freq_mult > NMR_IS_LOW_LIMIT &&

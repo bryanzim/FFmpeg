@@ -1449,7 +1449,7 @@ static int get_nb_samples(AVCodecContext *avctx, GetByteContext *gb,
     case AV_CODEC_ID_ADPCM_SBPRO_3:
     case AV_CODEC_ID_ADPCM_SBPRO_4:
     {
-        int samples_per_byte;
+        int samples_per_byte = 0;
         switch (avctx->codec->id) {
         case AV_CODEC_ID_ADPCM_SBPRO_2: samples_per_byte = 4; break;
         case AV_CODEC_ID_ADPCM_SBPRO_3: samples_per_byte = 3; break;
@@ -2192,7 +2192,7 @@ static int adpcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         int current_left_sample, current_right_sample;
         int next_left_sample, next_right_sample;
         int coeff1l, coeff2l, coeff1r, coeff2r;
-        int shift_left, shift_right;
+        int shift_left, shift_right = 0;
 
         /* Each EA ADPCM frame has a 12-byte header followed by 30-byte (stereo) or 15-byte (mono) pieces,
            each coding 28 stereo/mono samples. */
@@ -2837,7 +2837,7 @@ static int adpcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
 
                 /* Read in every sample for this channel.  */
                 for (int i = 0; i < nb_samples_per_block / 28; i++) {
-                    int filter, shift, flag, byte;
+                    int filter, shift, flag, byte = 0;
 
                     filter = bytestream2_get_byteu(&gb);
                     shift  = filter & 0xf;
@@ -2904,7 +2904,7 @@ static int adpcm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         }
         ) /* End of CASE */
     CASE(ADPCM_SANYO,
-        int (*expand)(ADPCMChannelStatus *c, int bits);
+        int (*expand)(ADPCMChannelStatus *c, int bits) = NULL;
         GetBitContext g;
 
         switch(avctx->bits_per_coded_sample) {

@@ -312,7 +312,7 @@ static int64_t crypto_seek(URLContext *h, int64_t pos, int whence)
     if (pos - c->position) {
         uint8_t buff[BLOCKSIZE*2]; // maximum size of pos-c->position
         int len = pos - c->position;
-        int res;
+        int res = 0;
 
         while (len > 0) {
             // note: this may not return all the bytes first time

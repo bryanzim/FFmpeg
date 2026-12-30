@@ -41,7 +41,7 @@ int ff_vvc_get_mip_size_id(const int w, const int h)
 
 int ff_vvc_nscale_derive(const int w, const int h, const int mode)
 {
-    int side_size, nscale;
+    int side_size = 0, nscale;
     av_assert0(mode < INTRA_LT_CCLM && !(mode > INTRA_HORZ && mode < INTRA_VERT));
     if (mode == INTRA_PLANAR || mode == INTRA_DC ||
         mode == INTRA_HORZ || mode == INTRA_VERT) {

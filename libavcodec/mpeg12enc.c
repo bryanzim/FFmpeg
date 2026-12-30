@@ -155,7 +155,7 @@ static void mpeg1_encode_sequence_header(MPEG12EncContext *mpeg12)
     uint64_t time_code;
     int64_t best_aspect_error = INT64_MAX;
     AVRational aspect_ratio = s->c.avctx->sample_aspect_ratio;
-    int aspect_ratio_info;
+    int aspect_ratio_info = 1;
 
     put_bits_assume_flushed(&s->pb);
 

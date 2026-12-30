@@ -825,7 +825,7 @@ static void lsp_interpolate(const float *old_lsp, const float *new_lsp,
 static void lsp_to_lpc(const float *freq, float *ak, int lpcrdr)
 {
     float xout1, xout2, xin1, xin2;
-    float *pw, *n0;
+    float *pw, *n0 = NULL;
     float Wp[4 * NB_ORDER + 2] = { 0 };
     float x_freq[NB_ORDER];
     const int m = lpcrdr >> 1;
@@ -1226,7 +1226,7 @@ static int sb_decode(AVCodecContext *avctx, void *ptr_st,
     float low_exc_rms[NB_NB_SUBFRAMES];
     float interp_qlsp[NB_ORDER];
     int ret, wideband;
-    float *low_innov_alias;
+    float *low_innov_alias = NULL;
     float qlsp[NB_ORDER];
     float ak[NB_ORDER];
     const SpeexMode *mode;

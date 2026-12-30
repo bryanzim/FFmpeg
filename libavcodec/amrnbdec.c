@@ -1903,7 +1903,7 @@ static int amrnb_decode_frame(AVCodecContext *avctx, AVFrame *frame,
 
     for (int ch = 0; ch < avctx->ch_layout.nb_channels; ch++) {
         AMRContext *p = &s->ch[ch];
-        float fixed_gain_factor;
+        float fixed_gain_factor = 0.0f;
         AMRFixed fixed_sparse = {0};             // fixed vector up to anti-sparseness processing
         float spare_vector[AMR_SUBFRAME_SIZE];   // extra stack space to hold result from anti-sparseness processing
         float synth_fixed_gain;                  // the fixed gain that synthesis should use

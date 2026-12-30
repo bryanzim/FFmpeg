@@ -1384,8 +1384,8 @@ static inline int mpeg4_decode_block(Mpeg4DecContext *ctx, int16_t *block,
                                      int use_intra_dc_vlc, int rvlc)
 {
     H263DecContext *const h = &ctx->h;
-    int level, i, last, run, qmul, qadd, pred;
-    int av_uninit(dc_pred_dir);
+    int level, i, last, run, qmul, qadd, pred = 0;
+    int dc_pred_dir = 0;
     const RLTable *rl;
     const RL_VLC_ELEM *rl_vlc;
     const uint8_t *scan_table;
@@ -2158,7 +2158,7 @@ static int mpeg4_decode_studio_block(Mpeg4DecContext *const ctx, int32_t block[6
 {
     H263DecContext *const h = &ctx->h;
 
-    int cc, dct_dc_size, dct_diff, code, j, idx = 1, group = 0, run = 0,
+    int cc, dct_dc_size, dct_diff, code, j = 0, idx = 1, group = 0, run = 0,
         additional_code_len, sign, mismatch;
     const VLCElem *cur_vlc = studio_intra_tab[0];
     const uint8_t *const scantable = h->c.intra_scantable.permutated;
@@ -2212,7 +2212,7 @@ static int mpeg4_decode_studio_block(Mpeg4DecContext *const ctx, int32_t block[6
     while (1) {
         group = get_vlc2(&h->gb, cur_vlc, STUDIO_INTRA_BITS, 2);
 
-        if (group < 0) {
+        if (group < 0 || group > 21) {
             av_log(h->c.avctx, AV_LOG_ERROR, "illegal ac coefficient group vlc\n");
             return AVERROR_INVALIDDATA;
         }

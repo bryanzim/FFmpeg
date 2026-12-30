@@ -297,7 +297,7 @@ void ff_vp9_fill_mv(VP9TileData *td, VP9mv *mv, int mode, int sb)
         AV_ZERO32(&mv[0]);
         AV_ZERO32(&mv[1]);
     } else {
-        int hp;
+        int hp = 0;
 
         // FIXME cache this value and reuse for other subblocks
         find_ref_mvs(td, &mv[0], b->ref[0], 0, mode == NEARMV,

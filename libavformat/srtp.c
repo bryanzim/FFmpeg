@@ -128,9 +128,9 @@ int ff_srtp_decrypt(struct SRTPContext *s, uint8_t *buf, int *lenptr)
 {
     uint8_t iv[16] = { 0 }, hmac[20];
     int len = *lenptr;
-    int av_uninit(seq_largest);
-    uint32_t ssrc, av_uninit(roc);
-    uint64_t index;
+    int seq_largest = 0;
+    uint32_t ssrc, roc = 0;
+    uint64_t index = 0;
     int rtcp, hmac_size;
 
     // TODO: Missing replay protection

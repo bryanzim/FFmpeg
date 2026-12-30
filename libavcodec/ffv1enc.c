@@ -1408,7 +1408,7 @@ static void load_rgb_float32_frame(FFV1Context *f, FFV1SliceContext *sc,
 
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
-            int b, g, r, av_uninit(a);
+            int b, g, r, a = 0;
 
             g = *((const uint32_t *)(src[0] + x*4 + stride[0]*y));
             b = *((const uint32_t *)(src[1] + x*4 + stride[1]*y));
@@ -1464,9 +1464,9 @@ static int encode_float32_remap_segment(FFV1SliceContext *sc,
     int i = 0;
     int current_mul_index = -1;
     int run1final = 0;
-    int run1start_i;
-    int run1start_last_val;
-    int run1start_mul_index;
+    int run1start_i = 0;
+    int run1start_last_val = 0;
+    int run1start_mul_index = 0;
 
     memcpy(mul, mul_tab, sizeof(*mul_tab)*(mul_count+1));
     memset(state, 128, sizeof(state));
@@ -1693,7 +1693,7 @@ static int encode_float32_rgb_frame(FFV1Context *f, FFV1SliceContext *sc,
                 sample[p][i]= RENAME(sc->sample_buffer) + p*ring_size*(w+6) + ((h+i-y)%ring_size)*(w+6) + 3;
 
         for (x = 0; x < w; x++) {
-            int b, g, r, av_uninit(a);
+            int b, g, r, a = 0;
             g = sc->bitmap[0][x + w*y];
             b = sc->bitmap[1][x + w*y];
             r = sc->bitmap[2][x + w*y];

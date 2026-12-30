@@ -311,7 +311,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     for (c = 0; c < s->dchannels; c++) {
         uint64_t *shistogram  = &s->shistogram[c * w];
         uint64_t *achistogram = &s->achistogram[c * w];
-        float yf, uf, vf;
+        float yf = 0, uf = 0, vf = 0;
 
         if (s->dmode == SEPARATE) {
             yf = 255.0f / s->dchannels;

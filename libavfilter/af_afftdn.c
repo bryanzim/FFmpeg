@@ -514,7 +514,7 @@ static int get_band_edge(AudioFFTDeNoiseContext *s, int band)
 static void set_band_parameters(AudioFFTDeNoiseContext *s,
                                 DeNoiseChannel *dnch)
 {
-    double band_noise, d2, d3, d4, d5;
+    double band_noise, d2 = 0.0, d3, d4, d5;
     int i = 0, j = 0, k = 0;
 
     d5 = 0.0;
@@ -634,10 +634,10 @@ static int config_input(AVFilterLink *inlink)
     AVFilterContext *ctx = inlink->dst;
     AudioFFTDeNoiseContext *s = ctx->priv;
     double wscale, sar, sum, sdiv;
-    int i, j, k, m, n, ret, tx_type;
+    int i, j, k, m, n, ret, tx_type = 0;
     double dscale = 1.;
     float fscale = 1.f;
-    void *scale;
+    void *scale = NULL;
 
     s->format = inlink->format;
 
@@ -912,7 +912,7 @@ static void sample_noise_block(AudioFFTDeNoiseContext *s,
 {
     double *src_dbl = (double *)in->extended_data[ch];
     float *src_flt = (float *)in->extended_data[ch];
-    double mag2, var = 0.0, avr = 0.0, avi = 0.0;
+    double mag2 = 0.0, var = 0.0, avr = 0.0, avi = 0.0;
     AVComplexDouble *fft_out_dbl = dnch->fft_out;
     AVComplexFloat *fft_out_flt = dnch->fft_out;
     double *fft_in_dbl = dnch->fft_in;

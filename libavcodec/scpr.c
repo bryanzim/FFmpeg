@@ -457,7 +457,7 @@ static int decompress_p(AVCodecContext *avctx,
                 }
             } else {
                 int run, bx = x * 16 + sx1, by = y * 16 + sy1;
-                uint32_t r, g, b, clr, ptype = 0;
+                uint32_t r, g, b, clr = 0, ptype = 0;
 
                 if (bx >= avctx->width)
                     return AVERROR_INVALIDDATA;

@@ -231,7 +231,7 @@ static int parse_sequence_header(AV1SequenceParameters *seq_params, const uint8_
         seq_params->tier = 0;
     } else {
         int initial_display_delay_present_flag, operating_points_cnt_minus_1;
-        int decoder_model_info_present_flag, buffer_delay_length_minus_1;
+        int decoder_model_info_present_flag, buffer_delay_length_minus_1 = 0;
 
         if (get_bits1(&gb)) { // timing_info_present_flag
             skip_bits_long(&gb, 32); // num_units_in_display_tick
@@ -403,8 +403,8 @@ int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
     AV1SequenceParameters seq_params;
     PutBitContext pbc;
     uint8_t header[4], *meta;
-    const uint8_t *seq;
-    int ret, nb_seq = 0, seq_size, meta_size;
+    const uint8_t *seq = NULL;
+    int ret, nb_seq = 0, seq_size = 0, meta_size;
 
     if (size <= 0)
         return AVERROR_INVALIDDATA;

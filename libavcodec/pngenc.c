@@ -777,8 +777,8 @@ static int apng_do_inverse_blend(AVFrame *output, const AVFrame *input,
             output_data += output_linesize;
         }
     } else { // APNG_BLEND_OP_OVER
-        size_t transparent_palette_index;
-        uint32_t *palette;
+        size_t transparent_palette_index = 0;
+        uint32_t *palette = NULL;
 
         switch (input->format) {
         case AV_PIX_FMT_RGBA64BE:
@@ -880,8 +880,8 @@ static int apng_encode_frame(AVCodecContext *avctx, const AVFrame *pict,
     uint8_t bpp = (s->bits_per_pixel + 7) >> 3;
     uint8_t *original_bytestream, *original_bytestream_end;
     uint8_t *temp_bytestream = 0, *temp_bytestream_end;
-    uint32_t best_sequence_number;
-    uint8_t *best_bytestream;
+    uint32_t best_sequence_number = 0;
+    uint8_t *best_bytestream = NULL;
     size_t best_bytestream_size = SIZE_MAX;
     APNGFctlChunk last_fctl_chunk = *best_last_fctl_chunk;
     APNGFctlChunk fctl_chunk = *best_fctl_chunk;

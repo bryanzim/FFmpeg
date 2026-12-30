@@ -197,7 +197,7 @@ int ff_make_absolute_url2(char *buf, int size, const char *base,
 {
     URLComponents ub, uc;
     char *out, *out_end, *path;
-    const char *keep, *base_path_end;
+    const char *keep, *base_path_end = NULL;
     int use_base_path, simplify_path = 0, ret;
     const char *base_separators = "/";
 

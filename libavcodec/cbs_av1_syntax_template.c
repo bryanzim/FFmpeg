@@ -1067,7 +1067,7 @@ static int FUNC(skip_mode_params)(CodedBitstreamContext *ctx, RWContext *rw,
         skip_mode_allowed = 0;
     } else {
         int forward_idx,  backward_idx;
-        int forward_hint, backward_hint;
+        int forward_hint = 0, backward_hint = 0;
         int ref_hint, dist, i;
 
         forward_idx  = -1;
@@ -1100,7 +1100,7 @@ static int FUNC(skip_mode_params)(CodedBitstreamContext *ctx, RWContext *rw,
             // Frames for skip mode are forward_idx and backward_idx.
         } else {
             int second_forward_idx;
-            int second_forward_hint;
+            int second_forward_hint = 0;
 
             second_forward_idx = -1;
             for (i = 0; i < AV1_REFS_PER_FRAME; i++) {

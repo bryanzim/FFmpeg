@@ -252,7 +252,7 @@ void ff_http_init_auth_state(URLContext *dest, const URLContext *src)
 
 static int http_open_cnx_internal(URLContext *h, AVDictionary **options)
 {
-    const char *path, *proxy_path, *lower_proto = "tcp", *local_path;
+    const char *path = NULL, *proxy_path, *lower_proto = "tcp", *local_path = NULL;
     char *env_http_proxy, *env_no_proxy;
     char *hashmark;
     char hostname[1024], hoststr[1024], proto[10], tmp_host[1024];

@@ -633,7 +633,7 @@ static void truemotion1_decode_16bit(TrueMotion1Context *s)
 
     /* these variables are for managing the stream of macroblock change bits */
     const unsigned char *mb_change_bits = s->mb_change_bits;
-    unsigned char mb_change_byte;
+    unsigned char mb_change_byte = 0;
     unsigned char mb_change_byte_mask;
     int mb_change_index;
 
@@ -760,7 +760,7 @@ static void truemotion1_decode_24bit(TrueMotion1Context *s)
 
     /* these variables are for managing the stream of macroblock change bits */
     const unsigned char *mb_change_bits = s->mb_change_bits;
-    unsigned char mb_change_byte;
+    unsigned char mb_change_byte = 0;
     unsigned char mb_change_byte_mask;
     int mb_change_index;
 

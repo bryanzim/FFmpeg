@@ -95,7 +95,7 @@ static av_always_inline int check_intra_mode(VP9TileData *td, int mode, uint8_t 
     av_assert2(mode >= 0 && mode < 10);
     mode = mode_conv[mode][have_left][have_top];
     if (edges[mode].needs_top) {
-        uint8_t *top, *topleft;
+        uint8_t *top = NULL, *topleft = NULL;
         int n_px_need = 4 << tx, n_px_have = (((s->cols - col) << !ss_h) - x) * 4;
         int n_px_need_tr = 0;
 

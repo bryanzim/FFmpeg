@@ -983,7 +983,7 @@ static int get_tlm(Jpeg2000DecoderContext *s, int n)
 static int get_plt(Jpeg2000DecoderContext *s, int n)
 {
     int i;
-    int v;
+    int v = 0;
 
     av_log(s->avctx, AV_LOG_DEBUG,
             "PLT marker at pos 0x%X\n", bytestream2_tell(&s->g) - 4);

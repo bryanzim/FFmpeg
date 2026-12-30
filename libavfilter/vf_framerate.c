@@ -300,7 +300,7 @@ static int activate(AVFilterContext *ctx)
     AVFilterLink *outlink = ctx->outputs[0];
     FrameRateContext *s = ctx->priv;
     AVFrame *inpicref;
-    int64_t pts;
+    int64_t pts = 0;
 
     FF_FILTER_FORWARD_STATUS_BACK(outlink, inlink);
 

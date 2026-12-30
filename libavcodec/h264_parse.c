@@ -33,7 +33,7 @@ int ff_h264_pred_weight_table(GetBitContext *gb, const SPS *sps,
                               int picture_structure, void *logctx)
 {
     int list, i, j;
-    int luma_def, chroma_def;
+    int luma_def, chroma_def = 0;
 
     pwt->use_weight             = 0;
     pwt->use_weight_chroma      = 0;

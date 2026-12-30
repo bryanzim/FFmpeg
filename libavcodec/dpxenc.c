@@ -182,7 +182,7 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                         const AVFrame *frame, int *got_packet)
 {
     DPXContext *s = avctx->priv_data;
-    int size, ret, need_align, len;
+    int size, ret, need_align = 0, len = 0;
     uint8_t *buf;
     int color_trc, color_spec;
 

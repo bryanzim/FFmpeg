@@ -189,13 +189,13 @@ static int decode_0cpy(AVCodecContext *avctx,
 static int decode_1dif(AVCodecContext *avctx,
                        WavArcContext *s, GetBitContext *gb)
 {
-    int ch, finished, fill, correlated;
+    int ch, finished, fill, correlated = 0;
 
     ch = 0;
     finished = 0;
     while (!finished) {
         int *samples = s->samples[ch];
-        int k, block_type;
+        int k = 0, block_type;
 
         if (get_bits_left(gb) <= 0)
             return AVERROR_INVALIDDATA;
@@ -285,13 +285,13 @@ static int decode_1dif(AVCodecContext *avctx,
 static int decode_2slp(AVCodecContext *avctx,
                        WavArcContext *s, GetBitContext *gb)
 {
-    int ch, finished, fill, correlated, order;
+    int ch, finished, fill, correlated = 0, order;
 
     ch = 0;
     finished = 0;
     while (!finished) {
         int *samples = s->samples[ch];
-        int k, block_type;
+        int k = 0, block_type;
 
         if (get_bits_left(gb) <= 0)
             return AVERROR_INVALIDDATA;
@@ -517,7 +517,7 @@ static int ac_read_model(AVCodecContext *avctx,
 static int decode_5elp(AVCodecContext *avctx,
                        WavArcContext *s, GetBitContext *gb)
 {
-    int ch, finished, fill, correlated, order = 0;
+    int ch, finished, fill, correlated = 0, order = 0;
 
     ch = 0;
     finished = 0;
@@ -525,7 +525,7 @@ static int decode_5elp(AVCodecContext *avctx,
         int *samples = s->samples[ch];
         int *ac_pred = s->ac_pred;
         int *ac_out = s->ac_out;
-        int k, block_type;
+        int k = 0, block_type;
 
         if (get_bits_left(gb) <= 0)
             return AVERROR_INVALIDDATA;

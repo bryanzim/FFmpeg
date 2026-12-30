@@ -447,7 +447,7 @@ static int ogg_read_page(AVFormatContext *s, int *sid, int probing)
 {
     AVIOContext *bc = s->pb;
     struct ogg *ogg = s->priv_data;
-    struct ogg_stream *os;
+    struct ogg_stream *os = NULL;
     struct ogg_page page;
     int ret, idx;
     int size;

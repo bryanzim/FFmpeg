@@ -1990,7 +1990,7 @@ static void set_best_codebook(MLPEncodeContext *ctx, MLPSubstream *s)
         const BestOffset *prev_bo = restart_best_offset;
         BestOffset *cur_bo;
         PathCounter path_counter[NUM_CODEBOOKS + 1];
-        unsigned int best_codebook;
+        unsigned int best_codebook = 0;
         char *best_path;
 
         clear_path_counter(path_counter);

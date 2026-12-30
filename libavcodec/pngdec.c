@@ -1463,7 +1463,7 @@ static int handle_p_frame_apng(AVCodecContext *avctx, PNGDecContext *s,
             const uint8_t *background = src + src_stride * y + bpp * s->x_offset;
             for (x = s->x_offset; x < s->x_offset + s->cur_w; ++x, foreground += bpp, background += bpp) {
                 size_t b;
-                uint8_t foreground_alpha, background_alpha, output_alpha;
+                uint8_t foreground_alpha = 0, background_alpha = 0, output_alpha;
                 uint8_t output[10];
 
                 // Since we might be blending alpha onto alpha, we use the following equations:

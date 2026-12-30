@@ -58,7 +58,7 @@ static int dtshd_read_header(AVFormatContext *s)
     DTSHDDemuxContext *dtshd = s->priv_data;
     AVIOContext *pb = s->pb;
     uint64_t chunk_type, chunk_size;
-    int64_t duration, orig_nb_samples, data_start;
+    int64_t duration, orig_nb_samples, data_start = 0;
     AVStream *st;
     FFStream *sti;
     int ret;

@@ -382,7 +382,7 @@ static int import_map(AVFilterLink *inlink, AVFrame *in)
     const int ph = s->h;
     const int ph2 = s->h / 2;
     int changed = 0;
-    int idx;
+    int idx = 0;
 
     for (int plane = 0; plane < 3; plane++) {
         const int c = plane == 0 ? 1 : plane == 1 ? 2 : 0;

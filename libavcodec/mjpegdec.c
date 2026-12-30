@@ -2438,7 +2438,7 @@ int ff_mjpeg_decode_frame_from_buf(AVCodecContext *avctx, AVFrame *frame,
     MJpegDecodeContext *s = avctx->priv_data;
     const uint8_t *buf_end, *buf_ptr;
     int hshift, vshift;
-    int start_code;
+    int start_code = 0;
     int index;
     int ret = 0;
     int is16bit;

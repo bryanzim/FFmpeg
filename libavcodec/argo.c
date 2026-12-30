@@ -358,7 +358,7 @@ static int decode_mad1_24(AVCodecContext *avctx, AVFrame *frame)
     const int l = frame->linesize[0] / 4;
 
     while (bytestream2_get_bytes_left(gb) > 0) {
-        int osize, type, pos, dy, di, bcode, value, v14;
+        int osize, type, pos, dy, di, bcode, value = 0, v14;
         const uint8_t *bits;
         uint32_t *dst;
 

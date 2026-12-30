@@ -920,7 +920,7 @@ static int parse_cinespace(AVFilterContext *ctx, FILE *f)
                 int npoints = strtol(line, NULL, 0);
 
                 if (npoints > 2) {
-                    float v,last;
+                    float v,last = 0;
 
                     if (npoints > PRELUT_SIZE) {
                         av_log(ctx, AV_LOG_ERROR, "Prelut size too large.\n");

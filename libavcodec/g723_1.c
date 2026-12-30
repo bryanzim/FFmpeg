@@ -1288,7 +1288,7 @@ void ff_g723_1_inverse_quant(int16_t *cur_lsp, int16_t *prev_lsp,
                              uint8_t *lsp_index, int bad_frame)
 {
     int min_dist, pred;
-    int i, j, temp, stable;
+    int i, j, temp, stable = 0;
 
     /* Check for frame erasure */
     if (!bad_frame) {

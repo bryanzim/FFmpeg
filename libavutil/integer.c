@@ -97,7 +97,7 @@ int av_cmp_i(AVInteger a, AVInteger b){
 }
 
 AVInteger av_shr_i(AVInteger a, int s){
-    AVInteger out;
+    AVInteger out = { { 0 } };
     int i;
 
     for(i=0; i<AV_INTEGER_SIZE; i++){
@@ -147,7 +147,7 @@ AVInteger av_div_i(AVInteger a, AVInteger b){
 }
 
 AVInteger av_int2i(int64_t a){
-    AVInteger out;
+    AVInteger out = { { 0 } };
     int i;
 
     for(i=0; i<AV_INTEGER_SIZE; i++){

@@ -425,7 +425,7 @@ static int ensure_bits(GetBitContext *s, int n)
 
 static int parse_scale_factors(DCALbrDecoder *s, uint8_t *scf)
 {
-    int i, sf, prev, next, dist;
+    int i, sf, prev, next = 0, dist;
 
     // Truncated scale factors remain zero
     if (ensure_bits(&s->gb, 20))

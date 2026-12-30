@@ -867,7 +867,7 @@ static int create_map(vorbis_context *vc, unsigned floor_number)
     vorbis_floor *floors = vc->floors;
     vorbis_floor0 *vf;
     int idx;
-    int blockflag, n;
+    int blockflag, n = 0;
     int32_t *map;
 
     for (blockflag = 0; blockflag < 2; ++blockflag) {

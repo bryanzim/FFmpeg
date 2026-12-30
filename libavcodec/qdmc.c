@@ -392,7 +392,7 @@ static void add_tone(QDMCContext *s, int group, int offset, int freq, int stereo
 static int read_wave_data(QDMCContext *s, GetBitContext *gb)
 {
     int amp, phase, stereo_mode = 0, i, group, freq, group_size, group_bits;
-    int amp2, phase2, pos2, off;
+    int amp2 = 0, phase2 = 0, pos2, off;
 
     for (group = 0; group < 5; group++) {
         group_size = 1 << (s->frame_bits - group - 1);

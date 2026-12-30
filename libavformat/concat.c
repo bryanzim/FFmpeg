@@ -142,7 +142,7 @@ static av_cold int concat_open(URLContext *h, const char *uri, int flags)
 
 static int concat_read(URLContext *h, unsigned char *buf, int size)
 {
-    int result, total = 0;
+    int result = 0, total = 0;
     struct concat_data  *data  = h->priv_data;
     struct concat_nodes *nodes = data->nodes;
     size_t i                   = data->current;
