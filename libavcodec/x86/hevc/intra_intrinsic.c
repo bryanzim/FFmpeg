@@ -458,7 +458,7 @@ PRED_PLANAR_3(10)
     }
 #define TRANSPOSE8x8_10(in, sstep_in, out, sstep_out)                          \
     {                                                                          \
-        __m128i tmp0, tmp1, tmp2, tmp3, src0, src1, src2, src3;                \
+        __m128i tmp0, tmp1, tmp2, tmp3, xp0, xp1, xp2, xp3;                     \
         __m128i m0  = _mm_loadu_si128((const __m128i *) &in[0*sstep_in]);            \
         __m128i m1  = _mm_loadu_si128((const __m128i *) &in[1*sstep_in]);            \
         __m128i m2  = _mm_loadu_si128((const __m128i *) &in[2*sstep_in]);            \
@@ -472,26 +472,26 @@ PRED_PLANAR_3(10)
         tmp1 = _mm_unpacklo_epi16(m2, m3);                                     \
         tmp2 = _mm_unpacklo_epi16(m4, m5);                                     \
         tmp3 = _mm_unpacklo_epi16(m6, m7);                                     \
-        src0 = _mm_unpacklo_epi32(tmp0, tmp1);                                 \
-        src1 = _mm_unpacklo_epi32(tmp2, tmp3);                                 \
-        src2 = _mm_unpackhi_epi32(tmp0, tmp1);                                 \
-        src3 = _mm_unpackhi_epi32(tmp2, tmp3);                                 \
+        xp0  = _mm_unpacklo_epi32(tmp0, tmp1);                                 \
+        xp1  = _mm_unpacklo_epi32(tmp2, tmp3);                                 \
+        xp2  = _mm_unpackhi_epi32(tmp0, tmp1);                                 \
+        xp3  = _mm_unpackhi_epi32(tmp2, tmp3);                                 \
         tmp0 = _mm_unpackhi_epi16(m0, m1);                                     \
         tmp1 = _mm_unpackhi_epi16(m2, m3);                                     \
         tmp2 = _mm_unpackhi_epi16(m4, m5);                                     \
         tmp3 = _mm_unpackhi_epi16(m6, m7);                                     \
-        m0   = _mm_unpacklo_epi64(src0 , src1);                                \
-        m1   = _mm_unpackhi_epi64(src0 , src1);                                \
-        m2   = _mm_unpacklo_epi64(src2 , src3);                                \
-        m3   = _mm_unpackhi_epi64(src2 , src3);                                \
-        src0 = _mm_unpacklo_epi32(tmp0, tmp1);                                 \
-        src1 = _mm_unpacklo_epi32(tmp2, tmp3);                                 \
-        src2 = _mm_unpackhi_epi32(tmp0, tmp1);                                 \
-        src3 = _mm_unpackhi_epi32(tmp2, tmp3);                                 \
-        m4   = _mm_unpacklo_epi64(src0 , src1);                                \
-        m5   = _mm_unpackhi_epi64(src0 , src1);                                \
-        m6   = _mm_unpacklo_epi64(src2 , src3);                                \
-        m7   = _mm_unpackhi_epi64(src2 , src3);                                \
+        m0   = _mm_unpacklo_epi64(xp0 , xp1);                                  \
+        m1   = _mm_unpackhi_epi64(xp0 , xp1);                                  \
+        m2   = _mm_unpacklo_epi64(xp2 , xp3);                                  \
+        m3   = _mm_unpackhi_epi64(xp2 , xp3);                                  \
+        xp0  = _mm_unpacklo_epi32(tmp0, tmp1);                                 \
+        xp1  = _mm_unpacklo_epi32(tmp2, tmp3);                                 \
+        xp2  = _mm_unpackhi_epi32(tmp0, tmp1);                                 \
+        xp3  = _mm_unpackhi_epi32(tmp2, tmp3);                                 \
+        m4   = _mm_unpacklo_epi64(xp0 , xp1);                                  \
+        m5   = _mm_unpackhi_epi64(xp0 , xp1);                                  \
+        m6   = _mm_unpacklo_epi64(xp2 , xp3);                                  \
+        m7   = _mm_unpackhi_epi64(xp2 , xp3);                                  \
         STORE16(out, sstep_out);                                               \
     }
 #define TRANSPOSE16x16_10(in, sstep_in, out, sstep_out)                        \

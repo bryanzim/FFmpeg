@@ -612,13 +612,13 @@ TRANSFORM_8x8(12)
 
 #define TR_16(dst, dst_stride, in, sstep, assign)                              \
     {                                                                          \
-        int i;                                                                 \
+        int tr16_i;                                                            \
         int o16[8*8];                                                          \
         LOAD16x16_O(e, in, sstep);                                             \
-        for (i = 0; i < 8; i++) {                                              \
-            TR_COMPUTE16x16_FIRST(i);                                          \
-            TR_COMPUTE16x16_NEXT(2, i);                                        \
-            SAVE_8x32(o16, 8, src0, src1, i);                                  \
+        for (tr16_i = 0; tr16_i < 8; tr16_i++) {                               \
+            TR_COMPUTE16x16_FIRST(tr16_i);                                     \
+            TR_COMPUTE16x16_NEXT(2, tr16_i);                                   \
+            SAVE_8x32(o16, 8, src0, src1, tr16_i);                             \
         }                                                                      \
         TR_8(dst, dst_stride, in, 2 * sstep, assign);                          \
     }
@@ -642,27 +642,27 @@ TRANSFORM_8x8(12)
 
 #define TR_32(dst, dst_stride, in, sstep)                                      \
     {                                                                          \
-        int i;                                                                 \
+        int tr32_i;                                                            \
         DECLARE_ALIGNED(16, int, e32[16*16]);                                  \
         DECLARE_ALIGNED(16, int, o32[16*16]);                                  \
         LOAD16x16_O(e, in, sstep);                                             \
-        for (i = 0; i < 16; i++) {                                             \
+        for (tr32_i = 0; tr32_i < 16; tr32_i++) {                              \
             src0 = _mm_setzero_si128();                                        \
             src1 = _mm_setzero_si128();                                        \
-            TR_COMPUTE32x32_FIRST(0, i);                                       \
-            TR_COMPUTE32x32_NEXT(2, i);                                        \
-            SAVE_8x32(o32, 16, src0, src1, i);                                 \
+            TR_COMPUTE32x32_FIRST(0, tr32_i);                                  \
+            TR_COMPUTE32x32_NEXT(2, tr32_i);                                   \
+            SAVE_8x32(o32, 16, src0, src1, tr32_i);                            \
         }                                                                      \
         LOAD16x16_O(e, (&in[16*sstep]), sstep);                                \
-        for (i = 0; i < 16; i++) {                                             \
-            LOAD_8x32(o32, 16, src0, src1, i);                                 \
-            TR_COMPUTE32x32_FIRST(4, i);                                       \
-            TR_COMPUTE32x32_NEXT(6, i);                                        \
-            SAVE_8x32(o32, 16, src0, src1, i);                                 \
+        for (tr32_i = 0; tr32_i < 16; tr32_i++) {                              \
+            LOAD_8x32(o32, 16, src0, src1, tr32_i);                            \
+            TR_COMPUTE32x32_FIRST(4, tr32_i);                                  \
+            TR_COMPUTE32x32_NEXT(6, tr32_i);                                   \
+            SAVE_8x32(o32, 16, src0, src1, tr32_i);                            \
         }                                                                      \
         TR_16_2(e32, 16, in, 2 * sstep);                                       \
-        for (i = 0; i < 16; i++) {                                             \
-            SCALE32x32_2x32(dst, dst_stride, i);                               \
+        for (tr32_i = 0; tr32_i < 16; tr32_i++) {                              \
+            SCALE32x32_2x32(dst, dst_stride, tr32_i);                          \
         }                                                                      \
     }
 
