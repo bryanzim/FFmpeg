@@ -30,7 +30,7 @@ long WINAPI ff_dshow_enumpins_Next(DShowEnumPins *this, unsigned long n, IPin **
                    unsigned long *fetched)
 {
     int count = 0;
-    dshowdebug("ff_dshow_enumpins_Next(%p)\n", this);
+    dshowdebug("ff_dshow_enumpins_Next(%p)\n", (void *) this);
     if (!pins)
         return E_POINTER;
     if (!this->pos && n == 1) {
@@ -47,21 +47,21 @@ long WINAPI ff_dshow_enumpins_Next(DShowEnumPins *this, unsigned long n, IPin **
 }
 long WINAPI ff_dshow_enumpins_Skip(DShowEnumPins *this, unsigned long n)
 {
-    dshowdebug("ff_dshow_enumpins_Skip(%p)\n", this);
+    dshowdebug("ff_dshow_enumpins_Skip(%p)\n", (void *) this);
     if (n) /* Any skip will always fall outside of the only valid pin. */
         return S_FALSE;
     return S_OK;
 }
 long WINAPI ff_dshow_enumpins_Reset(DShowEnumPins *this)
 {
-    dshowdebug("ff_dshow_enumpins_Reset(%p)\n", this);
+    dshowdebug("ff_dshow_enumpins_Reset(%p)\n", (void *) this);
     this->pos = 0;
     return S_OK;
 }
 long WINAPI ff_dshow_enumpins_Clone(DShowEnumPins *this, DShowEnumPins **pins)
 {
     DShowEnumPins *new;
-    dshowdebug("ff_dshow_enumpins_Clone(%p)\n", this);
+    dshowdebug("ff_dshow_enumpins_Clone(%p)\n", (void *) this);
     if (!pins)
         return E_POINTER;
     new = ff_dshow_enumpins_Create(this->pin, this->filter);

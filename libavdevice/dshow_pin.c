@@ -32,7 +32,7 @@ DECLARE_RELEASE(pin, DShowPin)
 
 long WINAPI ff_dshow_pin_Connect(DShowPin *this, IPin *pin, const AM_MEDIA_TYPE *type)
 {
-    dshowdebug("ff_dshow_pin_Connect(%p, %p, %p)\n", this, pin, type);
+    dshowdebug("ff_dshow_pin_Connect(%p, %p, %p)\n", (void *) this, (void *) pin, (void *) type);
     /* Input pins receive connections. */
     return S_FALSE;
 }
@@ -40,7 +40,7 @@ long WINAPI ff_dshow_pin_ReceiveConnection(DShowPin *this, IPin *pin,
                            const AM_MEDIA_TYPE *type)
 {
     enum dshowDeviceType devtype = this->filter->type;
-    dshowdebug("ff_dshow_pin_ReceiveConnection(%p)\n", this);
+    dshowdebug("ff_dshow_pin_ReceiveConnection(%p)\n", (void *) this);
 
     if (!pin)
         return E_POINTER;
@@ -65,7 +65,7 @@ long WINAPI ff_dshow_pin_ReceiveConnection(DShowPin *this, IPin *pin,
 }
 long WINAPI ff_dshow_pin_Disconnect(DShowPin *this)
 {
-    dshowdebug("ff_dshow_pin_Disconnect(%p)\n", this);
+    dshowdebug("ff_dshow_pin_Disconnect(%p)\n", (void *) this);
 
     if (this->filter->state != State_Stopped)
         return VFW_E_NOT_STOPPED;
@@ -78,7 +78,7 @@ long WINAPI ff_dshow_pin_Disconnect(DShowPin *this)
 }
 long WINAPI ff_dshow_pin_ConnectedTo(DShowPin *this, IPin **pin)
 {
-    dshowdebug("ff_dshow_pin_ConnectedTo(%p)\n", this);
+    dshowdebug("ff_dshow_pin_ConnectedTo(%p)\n", (void *) this);
 
     if (!pin)
         return E_POINTER;
@@ -91,7 +91,7 @@ long WINAPI ff_dshow_pin_ConnectedTo(DShowPin *this, IPin **pin)
 }
 long WINAPI ff_dshow_pin_ConnectionMediaType(DShowPin *this, AM_MEDIA_TYPE *type)
 {
-    dshowdebug("ff_dshow_pin_ConnectionMediaType(%p)\n", this);
+    dshowdebug("ff_dshow_pin_ConnectionMediaType(%p)\n", (void *) this);
 
     if (!type)
         return E_POINTER;
@@ -102,7 +102,7 @@ long WINAPI ff_dshow_pin_ConnectionMediaType(DShowPin *this, AM_MEDIA_TYPE *type
 }
 long WINAPI ff_dshow_pin_QueryPinInfo(DShowPin *this, PIN_INFO *info)
 {
-    dshowdebug("ff_dshow_pin_QueryPinInfo(%p)\n", this);
+    dshowdebug("ff_dshow_pin_QueryPinInfo(%p)\n", (void *) this);
 
     if (!info)
         return E_POINTER;
@@ -118,7 +118,7 @@ long WINAPI ff_dshow_pin_QueryPinInfo(DShowPin *this, PIN_INFO *info)
 }
 long WINAPI ff_dshow_pin_QueryDirection(DShowPin *this, PIN_DIRECTION *dir)
 {
-    dshowdebug("ff_dshow_pin_QueryDirection(%p)\n", this);
+    dshowdebug("ff_dshow_pin_QueryDirection(%p)\n", (void *) this);
     if (!dir)
         return E_POINTER;
     *dir = PINDIR_INPUT;
@@ -126,7 +126,7 @@ long WINAPI ff_dshow_pin_QueryDirection(DShowPin *this, PIN_DIRECTION *dir)
 }
 long WINAPI ff_dshow_pin_QueryId(DShowPin *this, wchar_t **id)
 {
-    dshowdebug("ff_dshow_pin_QueryId(%p)\n", this);
+    dshowdebug("ff_dshow_pin_QueryId(%p)\n", (void *) this);
 
     if (!id)
         return E_POINTER;
@@ -137,14 +137,14 @@ long WINAPI ff_dshow_pin_QueryId(DShowPin *this, wchar_t **id)
 }
 long WINAPI ff_dshow_pin_QueryAccept(DShowPin *this, const AM_MEDIA_TYPE *type)
 {
-    dshowdebug("ff_dshow_pin_QueryAccept(%p)\n", this);
+    dshowdebug("ff_dshow_pin_QueryAccept(%p)\n", (void *) this);
     return S_FALSE;
 }
 long WINAPI ff_dshow_pin_EnumMediaTypes(DShowPin *this, IEnumMediaTypes **enumtypes)
 {
     const AM_MEDIA_TYPE *type = NULL;
     DShowEnumMediaTypes *new;
-    dshowdebug("ff_dshow_pin_EnumMediaTypes(%p)\n", this);
+    dshowdebug("ff_dshow_pin_EnumMediaTypes(%p)\n", (void *) this);
 
     if (!enumtypes)
         return E_POINTER;
@@ -158,31 +158,31 @@ long WINAPI ff_dshow_pin_EnumMediaTypes(DShowPin *this, IEnumMediaTypes **enumty
 long WINAPI ff_dshow_pin_QueryInternalConnections(DShowPin *this, IPin **pin,
                                   unsigned long *npin)
 {
-    dshowdebug("ff_dshow_pin_QueryInternalConnections(%p)\n", this);
+    dshowdebug("ff_dshow_pin_QueryInternalConnections(%p)\n", (void *) this);
     return E_NOTIMPL;
 }
 long WINAPI ff_dshow_pin_EndOfStream(DShowPin *this)
 {
-    dshowdebug("ff_dshow_pin_EndOfStream(%p)\n", this);
+    dshowdebug("ff_dshow_pin_EndOfStream(%p)\n", (void *) this);
     /* I don't care. */
     return S_OK;
 }
 long WINAPI ff_dshow_pin_BeginFlush(DShowPin *this)
 {
-    dshowdebug("ff_dshow_pin_BeginFlush(%p)\n", this);
+    dshowdebug("ff_dshow_pin_BeginFlush(%p)\n", (void *) this);
     /* I don't care. */
     return S_OK;
 }
 long WINAPI ff_dshow_pin_EndFlush(DShowPin *this)
 {
-    dshowdebug("ff_dshow_pin_EndFlush(%p)\n", this);
+    dshowdebug("ff_dshow_pin_EndFlush(%p)\n", (void *) this);
     /* I don't care. */
     return S_OK;
 }
 long WINAPI ff_dshow_pin_NewSegment(DShowPin *this, REFERENCE_TIME start, REFERENCE_TIME stop,
                     double rate)
 {
-    dshowdebug("ff_dshow_pin_NewSegment(%p)\n", this);
+    dshowdebug("ff_dshow_pin_NewSegment(%p)\n", (void *) this);
     /* I don't care. */
     return S_OK;
 }
@@ -255,36 +255,36 @@ long WINAPI ff_dshow_meminputpin_QueryInterface(DShowMemInputPin *this, const GU
                                 void **ppvObject)
 {
     DShowPin *pin = (DShowPin *) ((uint8_t *) this - imemoffset);
-    dshowdebug("ff_dshow_meminputpin_QueryInterface(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_QueryInterface(%p)\n", (void *) this);
     return ff_dshow_pin_QueryInterface(pin, riid, ppvObject);
 }
 unsigned long WINAPI ff_dshow_meminputpin_AddRef(DShowMemInputPin *this)
 {
     DShowPin *pin = (DShowPin *) ((uint8_t *) this - imemoffset);
-    dshowdebug("ff_dshow_meminputpin_AddRef(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_AddRef(%p)\n", (void *) this);
     return ff_dshow_pin_AddRef(pin);
 }
 unsigned long WINAPI ff_dshow_meminputpin_Release(DShowMemInputPin *this)
 {
     DShowPin *pin = (DShowPin *) ((uint8_t *) this - imemoffset);
-    dshowdebug("ff_dshow_meminputpin_Release(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_Release(%p)\n", (void *) this);
     return ff_dshow_pin_Release(pin);
 }
 long WINAPI ff_dshow_meminputpin_GetAllocator(DShowMemInputPin *this, IMemAllocator **alloc)
 {
-    dshowdebug("ff_dshow_meminputpin_GetAllocator(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_GetAllocator(%p)\n", (void *) this);
     return VFW_E_NO_ALLOCATOR;
 }
 long WINAPI ff_dshow_meminputpin_NotifyAllocator(DShowMemInputPin *this, IMemAllocator *alloc,
                                  BOOL rdwr)
 {
-    dshowdebug("ff_dshow_meminputpin_NotifyAllocator(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_NotifyAllocator(%p)\n", (void *) this);
     return S_OK;
 }
 long WINAPI ff_dshow_meminputpin_GetAllocatorRequirements(DShowMemInputPin *this,
                                           ALLOCATOR_PROPERTIES *props)
 {
-    dshowdebug("ff_dshow_meminputpin_GetAllocatorRequirements(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_GetAllocatorRequirements(%p)\n", (void *) this);
     return E_NOTIMPL;
 }
 long WINAPI ff_dshow_meminputpin_Receive(DShowMemInputPin *this, IMediaSample *sample)
@@ -307,7 +307,7 @@ long WINAPI ff_dshow_meminputpin_Receive(DShowMemInputPin *this, IMediaSample *s
     HRESULT hr;
 
 
-    dshowdebug("ff_dshow_meminputpin_Receive(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_Receive(%p)\n", (void *) this);
 
     if (!sample)
         return E_POINTER;
@@ -359,7 +359,7 @@ long WINAPI ff_dshow_meminputpin_ReceiveMultiple(DShowMemInputPin *this,
                                  IMediaSample **samples, long n, long *nproc)
 {
     int i;
-    dshowdebug("ff_dshow_meminputpin_ReceiveMultiple(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_ReceiveMultiple(%p)\n", (void *) this);
 
     for (i = 0; i < n; i++)
         ff_dshow_meminputpin_Receive(this, samples[i]);
@@ -369,7 +369,7 @@ long WINAPI ff_dshow_meminputpin_ReceiveMultiple(DShowMemInputPin *this,
 }
 long WINAPI ff_dshow_meminputpin_ReceiveCanBlock(DShowMemInputPin *this)
 {
-    dshowdebug("ff_dshow_meminputpin_ReceiveCanBlock(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_ReceiveCanBlock(%p)\n", (void *) this);
     /* I swear I will not block. */
     return S_FALSE;
 }
@@ -377,6 +377,6 @@ long WINAPI ff_dshow_meminputpin_ReceiveCanBlock(DShowMemInputPin *this)
 void ff_dshow_meminputpin_Destroy(DShowMemInputPin *this)
 {
     DShowPin *pin = (DShowPin *) ((uint8_t *) this - imemoffset);
-    dshowdebug("ff_dshow_meminputpin_Destroy(%p)\n", this);
+    dshowdebug("ff_dshow_meminputpin_Destroy(%p)\n", (void *) this);
     ff_dshow_pin_Destroy(pin);
 }

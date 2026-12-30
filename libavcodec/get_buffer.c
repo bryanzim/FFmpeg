@@ -206,7 +206,7 @@ static int audio_get_buffer(AVCodecContext *avctx, AVFrame *frame)
     }
 
     if (avctx->debug & FF_DEBUG_BUFFERS)
-        av_log(avctx, AV_LOG_DEBUG, "default_get_buffer called on frame %p", frame);
+        av_log(avctx, AV_LOG_DEBUG, "default_get_buffer called on frame %p", (void *) frame);
 
     return 0;
 fail:
@@ -242,7 +242,7 @@ static int video_get_buffer(AVCodecContext *s, AVFrame *pic)
     }
 
     if (s->debug & FF_DEBUG_BUFFERS)
-        av_log(s, AV_LOG_DEBUG, "default_get_buffer called on pic %p\n", pic);
+        av_log(s, AV_LOG_DEBUG, "default_get_buffer called on pic %p\n", (void *) pic);
 
     return 0;
 fail:

@@ -1119,7 +1119,7 @@ static void compute_pkt_fields(AVFormatContext *s, AVStream *st,
         av_log(s, AV_LOG_DEBUG,
             "IN delayed:%d pts:%s, dts:%s cur_dts:%s st:%d pc:%p duration:%"PRId64" delay:%d onein_oneout:%d\n",
             presentation_delayed, av_ts2str(pkt->pts), av_ts2str(pkt->dts), av_ts2str(sti->cur_dts),
-            pkt->stream_index, pc, pkt->duration, delay, onein_oneout);
+            pkt->stream_index, (void *) pc, pkt->duration, delay, onein_oneout);
 
     /* Interpolate PTS and DTS if they are not present. We skip H264
      * currently because delay and has_b_frames are not reliably set. */

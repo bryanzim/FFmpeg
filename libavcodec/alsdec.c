@@ -1359,8 +1359,10 @@ static int revert_channel_correlation(ALSDecContext *ctx, ALSBlockData *bd,
                 FFMAX(end   + 1,   end + 1 + t) > ctx->raw_buffer + channels * channel_size - master) {
                 av_log(ctx->avctx, AV_LOG_ERROR,
                        "sample pointer range [%p, %p] not contained in raw_buffer [%p, %p].\n",
-                       master + FFMIN(begin - 1, begin - 1 + t), master + FFMAX(end + 1,   end + 1 + t),
-                       ctx->raw_buffer, ctx->raw_buffer + channels * channel_size);
+                       (void *) (master + FFMIN(begin - 1, begin - 1 + t)),
+                       (void *) (master + FFMAX(end + 1,   end + 1 + t)),
+                       (void *) ctx->raw_buffer,
+                       (void *) (ctx->raw_buffer + channels * channel_size));
                 return AVERROR_INVALIDDATA;
             }
 
@@ -1381,8 +1383,9 @@ static int revert_channel_correlation(ALSDecContext *ctx, ALSBlockData *bd,
                 end   + 1 > ctx->raw_buffer + channels * channel_size - master) {
                 av_log(ctx->avctx, AV_LOG_ERROR,
                        "sample pointer range [%p, %p] not contained in raw_buffer [%p, %p].\n",
-                       master + begin - 1, master + end + 1,
-                       ctx->raw_buffer, ctx->raw_buffer + channels * channel_size);
+                       (void *) (master + begin - 1), (void *) (master + end + 1),
+                       (void *) ctx->raw_buffer,
+                       (void *) (ctx->raw_buffer + channels * channel_size));
                 return AVERROR_INVALIDDATA;
             }
 

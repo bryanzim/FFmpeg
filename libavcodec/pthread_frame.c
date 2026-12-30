@@ -648,7 +648,7 @@ void ff_thread_report_progress(ThreadFrame *f, int n, int field)
 
     if (atomic_load_explicit(&p->debug_threads, memory_order_relaxed))
         av_log(f->owner[field], AV_LOG_DEBUG,
-               "%p finished %d field %d\n", progress, n, field);
+               "%p finished %d field %d\n", (void *) progress, n, field);
 
     pthread_mutex_lock(&p->progress_mutex);
 
@@ -671,7 +671,7 @@ void ff_thread_await_progress(const ThreadFrame *f, int n, int field)
 
     if (atomic_load_explicit(&p->debug_threads, memory_order_relaxed))
         av_log(f->owner[field], AV_LOG_DEBUG,
-               "thread awaiting %d field %d from %p\n", n, field, progress);
+               "thread awaiting %d field %d from %p\n", n, field, (void *) progress);
 
     pthread_mutex_lock(&p->progress_mutex);
     while (atomic_load_explicit(&progress[field], memory_order_relaxed) < n)

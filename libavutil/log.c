@@ -341,7 +341,7 @@ static void format_line(void *avcl, int level, const char *fmt, va_list vl,
                                    avc->parent_log_context_offset);
             if (parent && *parent) {
                 av_bprintf(part+0, "[%s @ %p] ",
-                           item_name(parent, *parent), parent);
+                           item_name(parent, *parent), (void *) parent);
                 if(type) type[0] = get_category(parent);
             }
         }

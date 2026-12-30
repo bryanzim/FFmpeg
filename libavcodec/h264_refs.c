@@ -522,7 +522,7 @@ static H264Picture *find_short(H264Context *h, int frame_num, int *idx)
     for (int i = 0; i < h->short_ref_count; i++) {
         H264Picture *pic = h->short_ref[i];
         if (h->avctx->debug & FF_DEBUG_MMCO)
-            av_log(h->avctx, AV_LOG_DEBUG, "%d %d %p\n", i, pic->frame_num, pic);
+            av_log(h->avctx, AV_LOG_DEBUG, "%d %d %p\n", i, pic->frame_num, (void *) pic);
         if (pic->frame_num == frame_num) {
             *idx = i;
             return pic;
