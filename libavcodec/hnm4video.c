@@ -431,9 +431,9 @@ static int hnm_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             decode_interframe_v4a(avctx, avpkt->data + 8, avpkt->size - 8);
             memcpy(hnm->processed, hnm->current, hnm->width * hnm->height);
         } else {
-            int ret = decode_interframe_v4(avctx, avpkt->data + 8, avpkt->size - 8);
-            if (ret < 0)
-                return ret;
+            int inter_ret = decode_interframe_v4(avctx, avpkt->data + 8, avpkt->size - 8);
+            if (inter_ret < 0)
+                return inter_ret;
             postprocess_current_frame(avctx);
         }
         copy_processed_frame(avctx, frame);

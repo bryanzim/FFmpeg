@@ -352,7 +352,7 @@ int ff_els_decode_bit(ElsDecCtx *ctx, uint8_t *rung)
 unsigned ff_els_decode_unsigned(ElsDecCtx *ctx, ElsUnsignedRung *ur)
 {
     int i, n, r, bit;
-    ElsRungNode *rung_node;
+    ElsRungNode *rung_node = NULL;
 
     if (ctx->err)
         return 0;

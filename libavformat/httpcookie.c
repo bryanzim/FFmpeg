@@ -69,7 +69,7 @@ static int parse_month(const char *str)
 int ff_http_parse_date(const char *date_str, struct tm *buf)
 {
     static const uint8_t month_days[12] = { 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    int found_time = 0, found_day = 0, found_month = 0, found_year = 0, month, year;
+    int found_time = 0, found_day = 0, found_month = 0, found_year = 0, month, year = 0;
     struct tm tm = { 0 };
 
     // cookie-date algorithm of RFC 6265 5.1.1, it accepts all HTTP-date formats too

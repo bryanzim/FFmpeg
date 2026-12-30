@@ -213,8 +213,8 @@ static float project(float origin_x, float origin_y,
     float op_y = point_y - origin_y;
     float od_x = dest_x - origin_x;
     float od_y = dest_y - origin_y;
-    float op_x_od;
-    float od_s_q;
+    float op_x_od = 0;
+    float od_s_q = 0;
 
     switch (type) {
     case 0:

@@ -334,9 +334,9 @@ static int vvcc_parse_sps(GetBitContext *gb,
                           VVCDecoderConfigurationRecord *vvcc)
 {
     unsigned int sps_max_sublayers_minus1, sps_log2_ctu_size_minus5;
-    unsigned int sps_subpic_same_size_flag, sps_pic_height_max_in_luma_samples,
+    unsigned int sps_subpic_same_size_flag = 0, sps_pic_height_max_in_luma_samples,
         sps_pic_width_max_in_luma_samples;
-    unsigned int sps_independent_subpics_flag;
+    unsigned int sps_independent_subpics_flag = 0;
 
     skip_bits(gb, 8);  // sps_seq_parameter_set_id && sps_video_parameter_set_id
     sps_max_sublayers_minus1 = get_bits(gb, 3);

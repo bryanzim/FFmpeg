@@ -317,7 +317,7 @@ static int try_push_frame(AVFilterContext *ctx)
     AVFilterLink *outlink = ctx->outputs[0];
     FilterLink       *l = ff_filter_link(outlink);
     AVStereo3D *stereo;
-    int ret, i;
+    int ret = 0, i;
 
     if (!(s->input_views[0] && s->input_views[1]))
         return 0;

@@ -36,15 +36,15 @@
 #define MERGE_REF(ret, a, fmts, type, fail_statement)                      \
 do {                                                                       \
     type ***tmp;                                                           \
-    int i;                                                                 \
+    int merge_ref_i;                                                       \
                                                                            \
     if (!(tmp = av_realloc_array(ret->refs, ret->refcount + a->refcount,   \
                                  sizeof(*tmp))))                           \
         { fail_statement }                                                 \
     ret->refs = tmp;                                                       \
                                                                            \
-    for (i = 0; i < a->refcount; i ++) {                                   \
-        ret->refs[ret->refcount] = a->refs[i];                             \
+    for (merge_ref_i = 0; merge_ref_i < a->refcount; merge_ref_i ++) {     \
+        ret->refs[ret->refcount] = a->refs[merge_ref_i];                   \
         *ret->refs[ret->refcount++] = ret;                                 \
     }                                                                      \
                                                                            \
@@ -62,7 +62,7 @@ do {                                                                       \
  */
 #define MERGE_FORMATS(a, b, fmts, nb, type, check, empty_allowed)          \
 do {                                                                       \
-    int i, j, k = 0, skip = 0;                                             \
+    int merge_i, merge_j, merge_k = 0, merge_skip = 0;                     \
                                                                            \
     if (empty_allowed) {                                                   \
         if (!a->nb || !b->nb) {                                            \
@@ -70,24 +70,24 @@ do {                                                                       \
                 return 1;                                                  \
             if (!a->nb)                                                    \
                 FFSWAP(type *, a, b);                                      \
-            skip = 1;                                                      \
+            merge_skip = 1;                                                \
         }                                                                  \
     }                                                                      \
-    if (!skip) {                                                           \
-        for (i = 0; i < a->nb; i++)                                        \
-            for (j = 0; j < b->nb; j++)                                    \
-                if (a->fmts[i] == b->fmts[j]) {                            \
+    if (!merge_skip) {                                                     \
+        for (merge_i = 0; merge_i < a->nb; merge_i++)                      \
+            for (merge_j = 0; merge_j < b->nb; merge_j++)                  \
+                if (a->fmts[merge_i] == b->fmts[merge_j]) {                \
                     if (check)                                             \
                         return 1;                                          \
-                    a->fmts[k++] = a->fmts[i];                             \
+                    a->fmts[merge_k++] = a->fmts[merge_i];                 \
                     break;                                                 \
                 }                                                          \
         /* Check that there was at least one common format.                \
          * Notice that both a and b are unchanged if not. */               \
-        if (!k)                                                            \
+        if (!merge_k)                                                      \
             return 0;                                                      \
         av_assert2(!check);                                                \
-        a->nb = k;                                                         \
+        a->nb = merge_k;                                                   \
     }                                                                      \
                                                                            \
     MERGE_REF(a, b, fmts, type, return AVERROR(ENOMEM););                  \
@@ -136,6 +136,44 @@ static int merge_formats_internal(AVFilterFormats *a, AVFilterFormats *b,
 }
 
 
+static int can_merge_formats_internal(const AVFilterFormats *a,
+                                      const AVFilterFormats *b,
+                                      enum AVMediaType type, int empty_allowed)
+{
+    int i, j;
+    int alpha1 = 0, alpha2 = 0;
+    int chroma1 = 0, chroma2 = 0;
+
+    if (a == b)
+        return 1;
+
+    if (type == AVMEDIA_TYPE_VIDEO)
+        for (i = 0; i < a->nb_formats; i++) {
+            const AVPixFmtDescriptor *const adesc = av_pix_fmt_desc_get(a->formats[i]);
+            for (j = 0; j < b->nb_formats; j++) {
+                const AVPixFmtDescriptor *bdesc = av_pix_fmt_desc_get(b->formats[j]);
+                alpha2 |= adesc->flags & bdesc->flags & AV_PIX_FMT_FLAG_ALPHA;
+                chroma2|= adesc->nb_components > 1 && bdesc->nb_components > 1;
+                if (a->formats[i] == b->formats[j]) {
+                    alpha1 |= adesc->flags & AV_PIX_FMT_FLAG_ALPHA;
+                    chroma1|= adesc->nb_components > 1;
+                }
+            }
+        }
+
+    if (alpha2 > alpha1 || chroma2 > chroma1)
+        return 0;
+
+    if (empty_allowed && (!a->nb_formats || !b->nb_formats))
+        return 1;
+
+    for (i = 0; i < a->nb_formats; i++)
+        for (j = 0; j < b->nb_formats; j++)
+            if (a->formats[i] == b->formats[j])
+                return 1;
+    return 0;
+}
+
 /**
  * Check the formats lists for compatibility for merging without actually
  * merging.
@@ -144,8 +182,7 @@ static int merge_formats_internal(AVFilterFormats *a, AVFilterFormats *b,
  */
 static int can_merge_pix_fmts(const void *a, const void *b)
 {
-    return merge_formats_internal((AVFilterFormats *)a,
-                                  (AVFilterFormats *)b, AVMEDIA_TYPE_VIDEO, 1);
+    return can_merge_formats_internal(a, b, AVMEDIA_TYPE_VIDEO, 0);
 }
 
 /**
@@ -170,8 +207,7 @@ static int merge_pix_fmts(void *a, void *b)
  */
 static int can_merge_sample_fmts(const void *a, const void *b)
 {
-    return merge_formats_internal((AVFilterFormats *)a,
-                                  (AVFilterFormats *)b, AVMEDIA_TYPE_AUDIO, 1);
+    return can_merge_formats_internal(a, b, AVMEDIA_TYPE_AUDIO, 0);
 }
 
 /**
@@ -197,7 +233,7 @@ static int merge_samplerates_internal(AVFilterFormats *a,
  */
 static int can_merge_samplerates(const void *a, const void *b)
 {
-    return merge_samplerates_internal((AVFilterFormats *)a, (AVFilterFormats *)b, 1);
+    return can_merge_formats_internal(a, b, AVMEDIA_TYPE_UNKNOWN, 1);
 }
 
 /**
@@ -315,10 +351,67 @@ static int merge_channel_layouts_internal(AVFilterChannelLayouts *a,
     return 1;
 }
 
-static int can_merge_channel_layouts(const void *a, const void *b)
+static int can_merge_channel_layouts(const void *va, const void *vb)
 {
-    return merge_channel_layouts_internal((AVFilterChannelLayouts *)a,
-                                          (AVFilterChannelLayouts *)b, 1);
+    const AVFilterChannelLayouts *a = va;
+    const AVFilterChannelLayouts *b = vb;
+    unsigned a_all = a->all_layouts + a->all_counts;
+    unsigned b_all = b->all_layouts + b->all_counts;
+    int i, j, round;
+
+    if (a == b)
+        return 1;
+
+    if (a_all < b_all) {
+        const AVFilterChannelLayouts *tmp = a;
+        a = b;
+        b = tmp;
+        FFSWAP(unsigned, a_all, b_all);
+    }
+    if (a_all) {
+        if (a_all == 1 && !b_all) {
+            for (i = 0; i < b->nb_channel_layouts; i++)
+                if (KNOWN(&b->channel_layouts[i]))
+                    return 1;
+            return 0;
+        }
+        return 1;
+    }
+
+    for (i = 0; i < a->nb_channel_layouts; i++) {
+        if (!KNOWN(&a->channel_layouts[i]))
+            continue;
+        for (j = 0; j < b->nb_channel_layouts; j++) {
+            if (!av_channel_layout_compare(&a->channel_layouts[i], &b->channel_layouts[j]))
+                return 1;
+        }
+    }
+    for (round = 0; round < 2; round++) {
+        for (i = 0; i < a->nb_channel_layouts; i++) {
+            const AVChannelLayout *fmt = &a->channel_layouts[i];
+            AVChannelLayout bfmt = { 0 };
+            if (!av_channel_layout_check(fmt) || !KNOWN(fmt))
+                continue;
+            bfmt = FF_COUNT2LAYOUT(fmt->nb_channels);
+            for (j = 0; j < b->nb_channel_layouts; j++)
+                if (!av_channel_layout_compare(&b->channel_layouts[j], &bfmt))
+                    return 1;
+        }
+        {
+            const AVFilterChannelLayouts *tmp = a;
+            a = b;
+            b = tmp;
+        }
+    }
+    for (i = 0; i < a->nb_channel_layouts; i++) {
+        if (KNOWN(&a->channel_layouts[i]))
+            continue;
+        for (j = 0; j < b->nb_channel_layouts; j++)
+            if (!av_channel_layout_compare(&a->channel_layouts[i], &b->channel_layouts[j]))
+                return 1;
+    }
+
+    return 0;
 }
 
 static int merge_channel_layouts(void *a, void *b)
@@ -341,8 +434,7 @@ static int merge_generic_internal(AVFilterFormats *a,
 
 static int can_merge_generic(const void *a, const void *b)
 {
-    return merge_generic_internal((AVFilterFormats *)a,
-                                  (AVFilterFormats *)b, 1);
+    return can_merge_formats_internal(a, b, AVMEDIA_TYPE_UNKNOWN, 0);
 }
 
 static int merge_generic(void *a, void *b)

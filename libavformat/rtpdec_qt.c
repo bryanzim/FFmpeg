@@ -211,9 +211,9 @@ static int qt_rtp_parse_packet(AVFormatContext *s, PayloadContext *qt,
         memcpy(qt->pkt->data + qt->pkt->size, buf + avio_tell(pb), alen);
         qt->pkt->size += alen;
         if (has_marker_bit) {
-            int ret = av_packet_from_data(pkt, qt->pkt->data, qt->pkt->size);
-            if (ret < 0)
-                return ret;
+            int pkt_ret = av_packet_from_data(pkt, qt->pkt->data, qt->pkt->size);
+            if (pkt_ret < 0)
+                return pkt_ret;
 
             qt->pkt->size = 0;
             qt->pkt->data = NULL;

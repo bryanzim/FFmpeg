@@ -1432,11 +1432,11 @@ skip:
                     && (   pes->st->codecpar->codec_id == AV_CODEC_ID_DVB_TELETEXT
                         || pes->st->codecpar->codec_id == AV_CODEC_ID_DVB_SUBTITLE)
                     ) {
-                    AVProgram *p = NULL;
+                    AVProgram *prog = NULL;
                     int pcr_found = 0;
-                    while ((p = av_find_program_from_stream(pes->stream, p, pes->st->index))) {
-                        if (p->pcr_pid != -1 && p->discard != AVDISCARD_ALL) {
-                            MpegTSFilter *f = pes->ts->pids[p->pcr_pid];
+                    while ((prog = av_find_program_from_stream(pes->stream, prog, pes->st->index))) {
+                        if (prog->pcr_pid != -1 && prog->discard != AVDISCARD_ALL) {
+                            MpegTSFilter *f = pes->ts->pids[prog->pcr_pid];
                             if (f) {
                                 AVStream *st = NULL;
                                 if (f->type == MPEGTS_PES) {
@@ -1445,8 +1445,8 @@ skip:
                                         st = pcrpes->st;
                                 } else if (f->type == MPEGTS_PCR) {
                                     int i;
-                                    for (i = 0; i < p->nb_stream_indexes; i++) {
-                                        AVStream *pst = pes->stream->streams[p->stream_index[i]];
+                                    for (i = 0; i < prog->nb_stream_indexes; i++) {
+                                        AVStream *pst = pes->stream->streams[prog->stream_index[i]];
                                         if (pst->codecpar->codec_type == AVMEDIA_TYPE_VIDEO)
                                             st = pst;
                                     }
@@ -2536,7 +2536,7 @@ int ff_parse_mpeg2_descriptor(AVFormatContext *fc, AVStream *st, int stream_type
             if (dovi->dv_profile == 7 && dovi->el_present_flag &&
                 !dovi->bl_present_flag && dependency_pid >= 0) {
                 struct Program *p = get_program(ts, prg_id);
-                struct StreamGroup *stg;
+                struct StreamGroup *stg = NULL;
                 int gi;
 
                 if (!p)
@@ -2744,23 +2744,23 @@ static void create_stream_groups(MpegTSContext *ts, struct Program *prg)
         if (!stg)
             continue;
         stg->id = grp->id;
-        for (int j = 0; j < grp->nb_streams; j++) {
-            int ret = avformat_stream_group_add_stream(stg, grp->streams[j]);
+        for (int stream_idx = 0; stream_idx < grp->nb_streams; stream_idx++) {
+            int ret = avformat_stream_group_add_stream(stg, grp->streams[stream_idx]);
             if (ret < 0) {
                 ff_remove_stream_group(ts->stream, stg);
                 break;
             }
             switch (grp->type) {
             case AV_STREAM_GROUP_PARAMS_LCEVC:
-                if (grp->streams[j]->codecpar->codec_id == AV_CODEC_ID_LCEVC)
+                if (grp->streams[stream_idx]->codecpar->codec_id == AV_CODEC_ID_LCEVC)
                     stg->params.layered_video->el_index = stg->nb_entries - 1;
                 break;
             case AV_STREAM_GROUP_PARAMS_DOLBY_VISION:
-                if (j == 0) {
-                    stg->params.layered_video->width  = grp->streams[j]->codecpar->width;
-                    stg->params.layered_video->height = grp->streams[j]->codecpar->height;
+                if (stream_idx == 0) {
+                    stg->params.layered_video->width  = grp->streams[stream_idx]->codecpar->width;
+                    stg->params.layered_video->height = grp->streams[stream_idx]->codecpar->height;
                 }
-                if (j == grp->nb_streams - 1)
+                if (stream_idx == grp->nb_streams - 1)
                     stg->params.layered_video->el_index = stg->nb_entries - 1;
                 break;
             default:

@@ -574,8 +574,8 @@ inline static int push_frame(AVFilterLink *outlink, int i, int64_t pts)
     ret = ff_filter_frame(outlink, showwaves->outpicref);
     showwaves->outpicref = NULL;
     showwaves->buf_idx = 0;
-    for (int i = 0; i < nb_channels; i++)
-        showwaves->buf_idy[i] = 0;
+    for (int ch = 0; ch < nb_channels; ch++)
+        showwaves->buf_idy[ch] = 0;
     return ret;
 }
 

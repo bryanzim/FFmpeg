@@ -451,9 +451,9 @@ static void guess_mv(ERContext *s)
         if (f == MV_FROZEN)
             num_avail++;
         else if(s->last_pic.f->data[0] && s->last_pic.motion_val[0]){
-            const int mb_y= mb_xy / s->mb_stride;
-            const int mb_x= mb_xy % s->mb_stride;
-            const int mot_index= (mb_x + mb_y*mot_stride) * mot_step;
+            const int copy_mb_y= mb_xy / s->mb_stride;
+            const int copy_mb_x= mb_xy % s->mb_stride;
+            const int mot_index= (copy_mb_x + copy_mb_y*mot_stride) * mot_step;
             s->cur_pic.motion_val[0][mot_index][0]= s->last_pic.motion_val[0][mot_index][0];
             s->cur_pic.motion_val[0][mot_index][1]= s->last_pic.motion_val[0][mot_index][1];
             s->cur_pic.ref_index[0][4*mb_xy]      = s->last_pic.ref_index[0][4*mb_xy];
@@ -503,9 +503,9 @@ static void guess_mv(ERContext *s)
         for (pass = 0; (changed || pass < 2) && pass < 10; pass++) {
             changed = 0;
             for (blocklist_index = 0; blocklist_index < blocklist_length; blocklist_index++) {
-                const int mb_x = blocklist[blocklist_index][0];
-                const int mb_y = blocklist[blocklist_index][1];
-                const int mb_xy = mb_x + mb_y * mb_stride;
+                const int blk_x = blocklist[blocklist_index][0];
+                const int blk_y = blocklist[blocklist_index][1];
+                const int mb_xy = blk_x + blk_y * mb_stride;
                 int mv_predictor[8][2];
                 int ref[8];
                 int pred_count;
@@ -515,7 +515,7 @@ static void guess_mv(ERContext *s)
                 int mot_index;
                 int prev_x, prev_y, prev_ref;
 
-                if ((mb_x ^ mb_y ^ pass) & 1)
+                if ((blk_x ^ blk_y ^ pass) & 1)
                     continue;
                 av_assert2(fixed[mb_xy] != MV_FROZEN);
 
@@ -524,13 +524,13 @@ static void guess_mv(ERContext *s)
                 av_assert1(s->last_pic.f && s->last_pic.f->data[0]);
 
                 j = 0;
-                if (mb_x > 0)
+                if (blk_x > 0)
                     j |= fixed[mb_xy - 1];
-                if (mb_x + 1 < mb_width)
+                if (blk_x + 1 < mb_width)
                     j |= fixed[mb_xy + 1];
-                if (mb_y > 0)
+                if (blk_y > 0)
                     j |= fixed[mb_xy - mb_stride];
-                if (mb_y + 1 < mb_height)
+                if (blk_y + 1 < mb_height)
                     j |= fixed[mb_xy + mb_stride];
 
                 av_assert2(j & MV_FROZEN);
@@ -540,9 +540,9 @@ static void guess_mv(ERContext *s)
 
                 none_left = 0;
                 pred_count = 0;
-                mot_index  = (mb_x + mb_y * mot_stride) * mot_step;
+                mot_index  = (blk_x + blk_y * mot_stride) * mot_step;
 
-                if (mb_x > 0 && fixed[mb_xy - 1] > 1) {
+                if (blk_x > 0 && fixed[mb_xy - 1] > 1) {
                     mv_predictor[pred_count][0] =
                         s->cur_pic.motion_val[0][mot_index - mot_step][0];
                     mv_predictor[pred_count][1] =
@@ -551,7 +551,7 @@ static void guess_mv(ERContext *s)
                         s->cur_pic.ref_index[0][4 * (mb_xy - 1)];
                     pred_count++;
                 }
-                if (mb_x + 1 < mb_width && fixed[mb_xy + 1] > 1) {
+                if (blk_x + 1 < mb_width && fixed[mb_xy + 1] > 1) {
                     mv_predictor[pred_count][0] =
                         s->cur_pic.motion_val[0][mot_index + mot_step][0];
                     mv_predictor[pred_count][1] =
@@ -560,7 +560,7 @@ static void guess_mv(ERContext *s)
                         s->cur_pic.ref_index[0][4 * (mb_xy + 1)];
                     pred_count++;
                 }
-                if (mb_y > 0 && fixed[mb_xy - mb_stride] > 1) {
+                if (blk_y > 0 && fixed[mb_xy - mb_stride] > 1) {
                     mv_predictor[pred_count][0] =
                         s->cur_pic.motion_val[0][mot_index - mot_stride * mot_step][0];
                     mv_predictor[pred_count][1] =
@@ -569,7 +569,7 @@ static void guess_mv(ERContext *s)
                         s->cur_pic.ref_index[0][4 * (mb_xy - s->mb_stride)];
                     pred_count++;
                 }
-                if (mb_y + 1<mb_height && fixed[mb_xy + mb_stride] > 1) {
+                if (blk_y + 1<mb_height && fixed[mb_xy + mb_stride] > 1) {
                     mv_predictor[pred_count][0] =
                         s->cur_pic.motion_val[0][mot_index + mot_stride * mot_step][0];
                     mv_predictor[pred_count][1] =
@@ -648,7 +648,7 @@ skip_mean_and_median:
                     int *linesize = s->cur_pic.f->linesize;
                     int score = 0;
                     uint8_t *src = s->cur_pic.f->data[0] +
-                                   mb_x * 16 + mb_y * 16 * linesize[0];
+                                   blk_x * 16 + blk_y * 16 * linesize[0];
 
                     s->cur_pic.motion_val[0][mot_index][0] =
                         s->mv[0][0][0] = mv_predictor[j][0];
@@ -660,26 +660,26 @@ skip_mean_and_median:
                         continue;
 
                     s->decode_mb(s->opaque, ref[j], MV_DIR_FORWARD,
-                                 MV_TYPE_16X16, &s->mv, mb_x, mb_y, 0, 0);
+                                 MV_TYPE_16X16, &s->mv, blk_x, blk_y, 0, 0);
 
-                    if (mb_x > 0 && fixed[mb_xy - 1] > 1) {
+                    if (blk_x > 0 && fixed[mb_xy - 1] > 1) {
                         int k;
                         for (k = 0; k < 16; k++)
                             score += FFABS(src[k * linesize[0] - 1] -
                                            src[k * linesize[0]]);
                     }
-                    if (mb_x + 1 < mb_width && fixed[mb_xy + 1] > 1) {
+                    if (blk_x + 1 < mb_width && fixed[mb_xy + 1] > 1) {
                         int k;
                         for (k = 0; k < 16; k++)
                             score += FFABS(src[k * linesize[0] + 15] -
                                            src[k * linesize[0] + 16]);
                     }
-                    if (mb_y > 0 && fixed[mb_xy - mb_stride] > 1) {
+                    if (blk_y > 0 && fixed[mb_xy - mb_stride] > 1) {
                         int k;
                         for (k = 0; k < 16; k++)
                             score += FFABS(src[k - linesize[0]] - src[k]);
                     }
-                    if (mb_y + 1 < mb_height && fixed[mb_xy + mb_stride] > 1) {
+                    if (blk_y + 1 < mb_height && fixed[mb_xy + mb_stride] > 1) {
                         int k;
                         for (k = 0; k < 16; k++)
                             score += FFABS(src[k + linesize[0] * 15] -
@@ -701,7 +701,7 @@ skip_mean_and_median:
                     }
 
                 s->decode_mb(s->opaque, ref[best_pred], MV_DIR_FORWARD,
-                             MV_TYPE_16X16, &s->mv, mb_x, mb_y, 0, 0);
+                             MV_TYPE_16X16, &s->mv, blk_x, blk_y, 0, 0);
 
 
                 if (s->mv[0][0][0] != prev_x || s->mv[0][0][1] != prev_y) {
@@ -718,20 +718,20 @@ skip_mean_and_median:
         next_blocklist_length = 0;
 
         for (blocklist_index = 0; blocklist_index < blocklist_length; blocklist_index++) {
-            const int mb_x = blocklist[blocklist_index][0];
-            const int mb_y = blocklist[blocklist_index][1];
-            const int mb_xy = mb_x + mb_y * mb_stride;
+            const int blk_x = blocklist[blocklist_index][0];
+            const int blk_y = blocklist[blocklist_index][1];
+            const int mb_xy = blk_x + blk_y * mb_stride;
 
             if (fixed[mb_xy] & (MV_CHANGED|MV_UNCHANGED|MV_FROZEN)) {
                 fixed[mb_xy] = MV_FROZEN;
-                if (mb_x > 0)
-                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, mb_x - 1, mb_y, mb_xy - 1);
-                if (mb_y > 0)
-                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, mb_x, mb_y - 1, mb_xy - mb_stride);
-                if (mb_x + 1 < mb_width)
-                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, mb_x + 1, mb_y, mb_xy + 1);
-                if (mb_y + 1 < mb_height)
-                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, mb_x, mb_y + 1, mb_xy + mb_stride);
+                if (blk_x > 0)
+                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, blk_x - 1, blk_y, mb_xy - 1);
+                if (blk_y > 0)
+                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, blk_x, blk_y - 1, mb_xy - mb_stride);
+                if (blk_x + 1 < mb_width)
+                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, blk_x + 1, blk_y, mb_xy + 1);
+                if (blk_y + 1 < mb_height)
+                    add_blocklist(next_blocklist, &next_blocklist_length, fixed, blk_x, blk_y + 1, mb_xy + mb_stride);
             }
         }
         av_assert0(next_blocklist_length <= mb_height * mb_width);
@@ -992,17 +992,17 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
 
         for (i = s->mb_num - 1; i >= 0; i--) {
             const int mb_xy = s->mb_index2xy[i];
-            int error       = s->error_status_table[mb_xy];
+            int mb_error       = s->error_status_table[mb_xy];
 
-            if (error & (1 << error_type))
+            if (mb_error & (1 << error_type))
                 end_ok = 1;
-            if (error & (8 << error_type))
+            if (mb_error & (8 << error_type))
                 end_ok = 1;
 
             if (!end_ok)
                 s->error_status_table[mb_xy] |= 1 << error_type;
 
-            if (error & VP_START)
+            if (mb_error & VP_START)
                 end_ok = 0;
         }
     }
@@ -1014,19 +1014,19 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
 
         for (i = s->mb_num - 1; i >= 0; i--) {
             const int mb_xy = s->mb_index2xy[i];
-            int error       = s->error_status_table[mb_xy];
+            int mb_error       = s->error_status_table[mb_xy];
 
-            if (error & ER_AC_END)
+            if (mb_error & ER_AC_END)
                 end_ok = 0;
-            if ((error & ER_MV_END) ||
-                (error & ER_DC_END) ||
-                (error & ER_AC_ERROR))
+            if ((mb_error & ER_MV_END) ||
+                (mb_error & ER_DC_END) ||
+                (mb_error & ER_AC_ERROR))
                 end_ok = 1;
 
             if (!end_ok)
                 s->error_status_table[mb_xy]|= ER_AC_ERROR;
 
-            if (error & VP_START)
+            if (mb_error & VP_START)
                 end_ok = 0;
         }
     }
@@ -1063,11 +1063,11 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
     for (error_type = 1; error_type <= 3; error_type++) {
         for (i = s->mb_num - 1; i >= 0; i--) {
             const int mb_xy = s->mb_index2xy[i];
-            int       error = s->error_status_table[mb_xy];
+            int       mb_error = s->error_status_table[mb_xy];
 
             if (!s->mbskip_table || !s->mbskip_table[mb_xy]) // FIXME partition specific
                 distance++;
-            if (error & (1 << error_type))
+            if (mb_error & (1 << error_type))
                 distance = 0;
 
             if (s->partitioned_frame) {
@@ -1078,7 +1078,7 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
                     s->error_status_table[mb_xy] |= 1 << error_type;
             }
 
-            if (error & VP_START)
+            if (mb_error & VP_START)
                 distance = 9999999;
         }
     }
@@ -1102,10 +1102,10 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
     if (!s->partitioned_frame) {
         for (i = 0; i < s->mb_num; i++) {
             const int mb_xy = s->mb_index2xy[i];
-            int error = s->error_status_table[mb_xy];
-            if (error & ER_MB_ERROR)
-                error |= ER_MB_ERROR;
-            s->error_status_table[mb_xy] = error;
+            int mb_error = s->error_status_table[mb_xy];
+            if (mb_error & ER_MB_ERROR)
+                mb_error |= ER_MB_ERROR;
+            s->error_status_table[mb_xy] = mb_error;
         }
     }
 #endif
@@ -1113,12 +1113,12 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
     dc_error = ac_error = mv_error = 0;
     for (i = 0; i < s->mb_num; i++) {
         const int mb_xy = s->mb_index2xy[i];
-        int error = s->error_status_table[mb_xy];
-        if (error & ER_DC_ERROR)
+        int mb_error = s->error_status_table[mb_xy];
+        if (mb_error & ER_DC_ERROR)
             dc_error++;
-        if (error & ER_AC_ERROR)
+        if (mb_error & ER_AC_ERROR)
             ac_error++;
-        if (error & ER_MV_ERROR)
+        if (mb_error & ER_MV_ERROR)
             mv_error++;
     }
     av_log(s->avctx, AV_LOG_INFO, "concealing %d DC, %d AC, %d MV errors in %c frame\n",
@@ -1136,8 +1136,8 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
                          (MB_TYPE_16x16 | (s->avctx->codec_id == AV_CODEC_ID_H264 ? MB_TYPE_L0 : MB_TYPE_FORWARD_MV));
     for (i = 0; i < s->mb_num; i++) {
         const int mb_xy = s->mb_index2xy[i];
-        int error = s->error_status_table[mb_xy];
-        if (!((error & ER_DC_ERROR) && (error & ER_MV_ERROR)))
+        int mb_error = s->error_status_table[mb_xy];
+        if (!((mb_error & ER_DC_ERROR) && (mb_error & ER_MV_ERROR)))
             continue;
 
         s->cur_pic.mb_type[mb_xy] = guessed_mb_type;
@@ -1161,13 +1161,13 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
             const int mv_dir  = dir ? MV_DIR_BACKWARD : MV_DIR_FORWARD;
             int mv_type;
 
-            int error = s->error_status_table[mb_xy];
+            int mb_error = s->error_status_table[mb_xy];
 
             if (IS_INTRA(mb_type))
                 continue; // intra
-            if (error & ER_MV_ERROR)
+            if (mb_error & ER_MV_ERROR)
                 continue; // inter with damaged MV
-            if (!(error & ER_AC_ERROR))
+            if (!(mb_error & ER_AC_ERROR))
                 continue; // undamaged inter
 
             if (IS_8X8(mb_type)) {
@@ -1198,13 +1198,13 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
                 const int mb_type = s->cur_pic.mb_type[mb_xy];
                 int mv_dir = MV_DIR_FORWARD | MV_DIR_BACKWARD;
 
-                int error = s->error_status_table[mb_xy];
+                int mb_error = s->error_status_table[mb_xy];
 
                 if (IS_INTRA(mb_type))
                     continue;
-                if (!(error & ER_MV_ERROR))
+                if (!(mb_error & ER_MV_ERROR))
                     continue; // inter with undamaged MV
-                if (!(error & ER_AC_ERROR))
+                if (!(mb_error & ER_AC_ERROR))
                     continue; // undamaged inter
 
                 if (!(s->last_pic.f && s->last_pic.f->data[0]))
@@ -1302,11 +1302,11 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
             const int mb_xy   = mb_x + mb_y * s->mb_stride;
             const int mb_type = s->cur_pic.mb_type[mb_xy];
 
-            int error = s->error_status_table[mb_xy];
+            int mb_error = s->error_status_table[mb_xy];
 
             if (IS_INTER(mb_type))
                 continue;
-            if (!(error & ER_AC_ERROR))
+            if (!(mb_error & ER_AC_ERROR))
                 continue; // undamaged
 
             dest_y  = s->cur_pic.f->data[0] + mb_x * 16 + mb_y * 16 * linesize[0];
@@ -1344,10 +1344,10 @@ void ff_er_frame_end(ERContext *s, int *decode_error_flags)
     /* clean a few tables */
     for (i = 0; i < s->mb_num; i++) {
         const int mb_xy = s->mb_index2xy[i];
-        int       error = s->error_status_table[mb_xy];
+        int       mb_error = s->error_status_table[mb_xy];
 
         if (s->mbskip_table && s->cur_pic.f->pict_type != AV_PICTURE_TYPE_B &&
-            (error & (ER_DC_ERROR | ER_MV_ERROR | ER_AC_ERROR))) {
+            (mb_error & (ER_DC_ERROR | ER_MV_ERROR | ER_AC_ERROR))) {
             s->mbskip_table[mb_xy] = 0;
         }
         if (s->mbintra_table)

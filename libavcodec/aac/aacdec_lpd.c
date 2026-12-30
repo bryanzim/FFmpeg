@@ -63,7 +63,7 @@ static void parse_qn(GetBitContext *gb, int *qn, int nk_mode, int no_qn)
 static int parse_codebook_idx(GetBitContext *gb, uint32_t *kv,
                               int nk_mode, int no_qn)
 {
-    int n, nk;
+    int n = 0, nk = 0;
 
     int qn[2];
     parse_qn(gb, qn, nk_mode, no_qn);

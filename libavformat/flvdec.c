@@ -1419,8 +1419,8 @@ static int flv_read_packet(AVFormatContext *s, AVPacket *pkt)
     int stream_type = -1;
     int64_t next, pos, meta_pos;
     int64_t dts, pts = AV_NOPTS_VALUE;
-    int av_uninit(channels);
-    int av_uninit(sample_rate);
+    int channels = 0;
+    int sample_rate = 0;
     AVStream *st = NULL;
     int last = -1;
     int orig_size;
@@ -1554,25 +1554,25 @@ retry:
     } else if (type == FLV_TAG_TYPE_META) {
         stream_type=FLV_STREAM_TYPE_SUBTITLE;
         if (size > 13 + 1 + 4) { // Header-type metadata stuff
-            int type;
+            int meta_type;
             meta_pos = avio_tell(s->pb);
-            type = flv_read_metabody(s, next);
-            if (type == 0 && dts == 0 || type < 0) {
-                if (type < 0 && flv->validate_count &&
+            meta_type = flv_read_metabody(s, next);
+            if (meta_type == 0 && dts == 0 || meta_type < 0) {
+                if (meta_type < 0 && flv->validate_count &&
                     flv->validate_index[0].pos     > next &&
                     flv->validate_index[0].pos - 4 < next) {
                     av_log(s, AV_LOG_WARNING, "Adjusting next position due to index mismatch\n");
                     next = flv->validate_index[0].pos - 4;
                 }
-                if (type < 0)
+                if (meta_type < 0)
                     flv->broken_sizes = 1;
                 goto skip;
-            } else if (type == TYPE_ONTEXTDATA) {
+            } else if (meta_type == TYPE_ONTEXTDATA) {
                 avpriv_request_sample(s, "OnTextData packet");
                 return flv_data_packet(s, pkt, dts, next);
-            } else if (type == TYPE_ONCAPTION) {
+            } else if (meta_type == TYPE_ONCAPTION) {
                 return flv_data_packet(s, pkt, dts, next);
-            } else if (type == TYPE_UNKNOWN) {
+            } else if (meta_type == TYPE_UNKNOWN) {
                 stream_type = FLV_STREAM_TYPE_DATA;
             }
             avio_seek(s->pb, meta_pos, SEEK_SET);
@@ -1663,7 +1663,7 @@ skip:
             (!s->duration || s->duration == AV_NOPTS_VALUE) &&
             !flv->searched_for_end) {
             int final_size;
-            const int64_t pos   = avio_tell(s->pb);
+            const int64_t cur_pos   = avio_tell(s->pb);
             // Read the last 4 bytes of the file, this should be the size of the
             // previous FLV tag. Use the timestamp of its payload as duration.
             int64_t fsize       = avio_size(s->pb);
@@ -1686,7 +1686,7 @@ retry_duration:
                 }
             }
 
-            avio_seek(s->pb, pos, SEEK_SET);
+            avio_seek(s->pb, cur_pos, SEEK_SET);
             flv->searched_for_end = 1;
         }
 
@@ -1805,11 +1805,11 @@ retry_duration:
             st->codecpar->codec_id == AV_CODEC_ID_VVC ||
             st->codecpar->codec_id == AV_CODEC_ID_AV1 ||
             st->codecpar->codec_id == AV_CODEC_ID_VP9) {
-            int type = 0;
+            int packet_type = 0;
             if (enhanced_flv) {
-                type = pkt_type;
+                packet_type = pkt_type;
             } else {
-                type = avio_r8(s->pb);
+                packet_type = avio_r8(s->pb);
                 size--;
                 track_size--;
             }
@@ -1829,7 +1829,7 @@ retry_duration:
                 ((st->codecpar->codec_id == AV_CODEC_ID_H264 ||
                   st->codecpar->codec_id == AV_CODEC_ID_VVC ||
                   st->codecpar->codec_id == AV_CODEC_ID_HEVC) &&
-                 (!enhanced_flv || type == PacketTypeCodedFrames))) {
+                 (!enhanced_flv || packet_type == PacketTypeCodedFrames))) {
                 if (size < 3 || track_size < 3) {
                     ret = AVERROR_INVALIDDATA;
                     goto leave;
@@ -1850,7 +1850,7 @@ retry_duration:
                 size -= 3;
                 track_size -= 3;
             }
-            if (type == 0 && (!st->codecpar->extradata || st->codecpar->codec_id == AV_CODEC_ID_AAC ||
+            if (packet_type == 0 && (!st->codecpar->extradata || st->codecpar->codec_id == AV_CODEC_ID_AAC ||
                 st->codecpar->codec_id == AV_CODEC_ID_OPUS || st->codecpar->codec_id == AV_CODEC_ID_FLAC ||
                 st->codecpar->codec_id == AV_CODEC_ID_H264 || st->codecpar->codec_id == AV_CODEC_ID_HEVC ||
                 st->codecpar->codec_id == AV_CODEC_ID_VVC ||

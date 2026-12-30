@@ -659,7 +659,7 @@ static void decode_deep_rle32(uint8_t *dst, const uint8_t *src, int src_size, in
     int x = 0, y = 0, i;
     while (src_end - src >= 5) {
         int opcode;
-        opcode = *(int8_t *)src++;
+        opcode = *(const int8_t *)src++;
         if (opcode >= 0) {
             int size = opcode + 1;
             for (i = 0; i < size; i++) {

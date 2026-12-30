@@ -244,9 +244,9 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                         bytestream2_put_byte(&pbc, in_buf[x]);
                     else
                         if (put_be)
-                            bytestream2_put_be16(&pbc, ((uint16_t *)in_buf)[x]);
+                            bytestream2_put_be16(&pbc, ((const uint16_t *)in_buf)[x]);
                         else
-                            bytestream2_put_le16(&pbc, ((uint16_t *)in_buf)[x]);
+                            bytestream2_put_le16(&pbc, ((const uint16_t *)in_buf)[x]);
 
                 in_buf -= p->linesize[0];
             }

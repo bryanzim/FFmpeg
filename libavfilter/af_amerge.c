@@ -118,11 +118,11 @@ static int query_formats(AVFilterContext *ctx)
     ret = av_channel_layout_custom_init(&outlayout, nb_ch);
     if (ret < 0)
         return ret;
-    for (int i = 0, ch_idx = 0; i < s->nb_inputs; i++) {
-        for (int j = 0; j < s->in[i].nb_ch; j++) {
-            enum AVChannel id = av_channel_layout_channel_from_index(INLAYOUT(ctx, i), j);
-            if (INLAYOUT(ctx, i)->order == AV_CHANNEL_ORDER_CUSTOM)
-                outlayout.u.map[ch_idx] = INLAYOUT(ctx, i)->u.map[j];
+    for (int in_idx = 0, ch_idx = 0; in_idx < s->nb_inputs; in_idx++) {
+        for (int j = 0; j < s->in[in_idx].nb_ch; j++) {
+            enum AVChannel id = av_channel_layout_channel_from_index(INLAYOUT(ctx, in_idx), j);
+            if (INLAYOUT(ctx, in_idx)->order == AV_CHANNEL_ORDER_CUSTOM)
+                outlayout.u.map[ch_idx] = INLAYOUT(ctx, in_idx)->u.map[j];
             else
                 outlayout.u.map[ch_idx].id = (id == AV_CHAN_NONE ? AV_CHAN_UNKNOWN : id);
             if (id >= 0 && id < 64) {

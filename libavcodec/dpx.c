@@ -292,7 +292,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
 
     unsigned int offset;
     int magic_num;
-    int i, j, ret;
+    int i = 0, j, ret;
     int w, h, descriptor;
     int yuv, color_trc, color_spec;
     int encoding;

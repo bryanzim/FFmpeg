@@ -443,9 +443,9 @@ static av_cold int encode_init(AVCodecContext *avctx)
 
     s->picture_number=0;
 
-    for (int i = 0; i < 3; i++) {
-        s->temp[i] = av_malloc(4 * avctx->width + 16);
-        if (!s->temp[i])
+    for (int t = 0; t < 3; t++) {
+        s->temp[t] = av_malloc(4 * avctx->width + 16);
+        if (!s->temp[t])
             return AVERROR(ENOMEM);
     }
 
@@ -955,18 +955,18 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
     size /= 4;
 
     if ((s->flags & AV_CODEC_FLAG_PASS1) && (s->picture_number & 31) == 0) {
-        int j;
-        char *p = avctx->stats_out;
-        char *end = p + STATS_OUT_SIZE;
+        int vj;
+        char *stats = avctx->stats_out;
+        char *end = stats + STATS_OUT_SIZE;
         for (i = 0; i < 4; i++) {
-            for (j = 0; j < s->vlc_n; j++) {
-                snprintf(p, end-p, "%"PRIu64" ", s->stats[i][j]);
-                p += strlen(p);
-                s->stats[i][j]= 0;
+            for (vj = 0; vj < s->vlc_n; vj++) {
+                snprintf(stats, end-stats, "%"PRIu64" ", s->stats[i][vj]);
+                stats += strlen(stats);
+                s->stats[i][vj]= 0;
             }
-            snprintf(p, end-p, "\n");
-            p++;
-            if (end <= p)
+            snprintf(stats, end-stats, "\n");
+            stats++;
+            if (end <= stats)
                 return AVERROR(ENOMEM);
         }
     } else if (avctx->stats_out)

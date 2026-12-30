@@ -128,7 +128,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
 
     if (ctx->sws_pre_scale) {
         sws_scale(ctx->sws_pre_scale,
-                    (const uint8_t **)in->data, in->linesize, 0, in->height,
+                    (const uint8_t * const *)in->data, in->linesize, 0, in->height,
                     out->data, out->linesize);
         dnn_result = ff_dnn_execute_model(&ctx->dnnctx, out, out);
     } else {
@@ -156,9 +156,9 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
         return AVERROR(EINVAL);
 
     if (ctx->sws_uv_scale) {
-        sws_scale(ctx->sws_uv_scale, (const uint8_t **)(in->data + 1), in->linesize + 1,
+        sws_scale(ctx->sws_uv_scale, (const uint8_t * const *)(in->data + 1), in->linesize + 1,
                   0, ctx->sws_uv_height, out->data + 1, out->linesize + 1);
-        sws_scale(ctx->sws_uv_scale, (const uint8_t **)(in->data + 2), in->linesize + 2,
+        sws_scale(ctx->sws_uv_scale, (const uint8_t * const *)(in->data + 2), in->linesize + 2,
                   0, ctx->sws_uv_height, out->data + 2, out->linesize + 2);
     }
     if (in != out) {

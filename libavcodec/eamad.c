@@ -195,7 +195,7 @@ static int decode_motion(GetBitContext *gb)
 static int decode_mb(MadContext *s, AVFrame *frame, int inter, int mb_x, int mb_y)
 {
     int mv_map = 0;
-    int av_uninit(mv_x), av_uninit(mv_y);
+    int mv_x = 0, mv_y = 0;
     int j;
 
     if (inter) {

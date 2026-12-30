@@ -422,7 +422,7 @@ static av_always_inline int dv_set_class_number_sd(DVEncContext *s,
                                                    const uint8_t *zigzag_scan,
                                                    const int *weight, int bias)
 {
-    int i, area;
+    int i = 0, area;
     /* We offer two different methods for class number assignment: the
      * method suggested in SMPTE 314M Table 22, and an improved
      * method. The SMPTE method is very conservative; it assigns class

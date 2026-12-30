@@ -33,12 +33,12 @@ typedef struct ThreadData {
     int tff;
 } ThreadData;
 
-#define CHECK(j)\
-    {   int score = FFABS(cur[mrefs - 1 + (j)] - cur[prefs - 1 - (j)])\
+#define CHECK(j, check_score)\
+    {   int check_score = FFABS(cur[mrefs - 1 + (j)] - cur[prefs - 1 - (j)])\
                   + FFABS(cur[mrefs  +(j)] - cur[prefs  -(j)])\
                   + FFABS(cur[mrefs + 1 + (j)] - cur[prefs + 1 - (j)]);\
-        if (score < spatial_score) {\
-            spatial_score= score;\
+        if (check_score < spatial_score) {\
+            spatial_score= check_score;\
             spatial_pred= (cur[mrefs  +(j)] + cur[prefs  -(j)])>>1;\
 
 /* The is_not_edge argument here controls when the code will enter a branch
@@ -58,8 +58,8 @@ typedef struct ThreadData {
         if (is_not_edge) {\
             int spatial_score = FFABS(cur[mrefs - 1] - cur[prefs - 1]) + FFABS(c-e) \
                               + FFABS(cur[mrefs + 1] - cur[prefs + 1]) - 1; \
-            CHECK(-1) CHECK(-2) }} }} \
-            CHECK( 1) CHECK( 2) }} }} \
+            CHECK(-1, score_m1) CHECK(-2, score_m2) }} }} \
+            CHECK( 1, score_p1) CHECK( 2, score_p2) }} }} \
         }\
  \
         if (!(mode&2)) { \

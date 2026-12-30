@@ -74,7 +74,7 @@ ff_dshow_##prefix##_QueryInterface(class *this, const GUID *riid, void **ppvObje
 {                                                                            \
     struct GUIDoffset ifaces[] = __VA_ARGS__;                                \
     int i;                                                                   \
-    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_QueryInterface(%p, %p, %p)\n", this, riid, ppvObject); \
+    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_QueryInterface(%p, %p, %p)\n", (void *) this, (const void *) riid, (void *) ppvObject); \
     ff_printGUID(riid);                                                      \
     if (!ppvObject)                                                          \
         return E_POINTER;                                                    \
@@ -95,7 +95,7 @@ ff_dshow_##prefix##_QueryInterface(class *this, const GUID *riid, void **ppvObje
 unsigned long WINAPI                                                         \
 ff_dshow_##prefix##_AddRef(class *this)                                      \
 {                                                                            \
-    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_AddRef(%p)\t%ld\n", this, this->ref+1); \
+    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_AddRef(%p)\t%ld\n", (void *) this, this->ref+1); \
     return InterlockedIncrement(&this->ref);                                 \
 }
 #define DECLARE_RELEASE(prefix, class)                                       \
@@ -103,7 +103,7 @@ unsigned long WINAPI                                                         \
 ff_dshow_##prefix##_Release(class *this)                                     \
 {                                                                            \
     long ref = InterlockedDecrement(&this->ref);                             \
-    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Release(%p)\t%ld\n", this, ref); \
+    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Release(%p)\t%ld\n", (void *) this, ref); \
     if (!ref)                                                                \
         ff_dshow_##prefix##_Destroy(this);                                   \
     return ref;                                                              \
@@ -112,7 +112,7 @@ ff_dshow_##prefix##_Release(class *this)                                     \
 #define DECLARE_DESTROY(prefix, class, func)                                 \
 void ff_dshow_##prefix##_Destroy(class *this)                                \
 {                                                                            \
-    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Destroy(%p)\n", this);       \
+    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Destroy(%p)\n", (void *) this);       \
     func(this);                                                              \
     if (this) {                                                              \
         if (this->vtbl)                                                      \
@@ -124,7 +124,7 @@ void ff_dshow_##prefix##_Destroy(class *this)                                \
 class *ff_dshow_##prefix##_Create(__VA_ARGS__)                               \
 {                                                                            \
     class *this = CoTaskMemAlloc(sizeof(class));                             \
-    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Create(%p)\n", this);        \
+    dshowdebug("ff_dshow_"AV_STRINGIFY(prefix)"_Create(%p)\n", (void *) this);        \
     if (!this)                                                               \
         goto fail;                                                           \
     ZeroMemory(this, sizeof(class));                                         \
@@ -135,7 +135,7 @@ class *ff_dshow_##prefix##_Create(__VA_ARGS__)                               \
     this->ref  = 1;                                                          \
     if (!setup)                                                              \
         goto fail;                                                           \
-    dshowdebug("created ff_dshow_"AV_STRINGIFY(prefix)" %p\n", this);        \
+    dshowdebug("created ff_dshow_"AV_STRINGIFY(prefix)" %p\n", (void *) this);        \
     return this;                                                             \
 fail:                                                                        \
     ff_dshow_##prefix##_Destroy(this);                                       \
@@ -144,7 +144,7 @@ fail:                                                                        \
 }
 
 #define SETVTBL(vtbl, prefix, fn) \
-    do { (vtbl)->fn = (void *) ff_dshow_##prefix##_##fn; } while(0)
+    do { (vtbl)->fn = (__typeof__((vtbl)->fn)) ff_dshow_##prefix##_##fn; } while(0)
 
 /*****************************************************************************
  * Forward Declarations
@@ -247,6 +247,9 @@ DShowEnumMediaTypes *ff_dshow_enummediatypes_Create(const AM_MEDIA_TYPE *type);
 /*****************************************************************************
  * DShowFilter
  ****************************************************************************/
+typedef void DShowCaptureCallback(void *priv_data, int index, uint8_t *buf, int buf_size,
+                                  int64_t time, enum dshowDeviceType type);
+
 struct DShowFilter {
     IBaseFilterVtbl *vtbl;
     long ref;
@@ -259,7 +262,7 @@ struct DShowFilter {
     void *priv_data;
     int stream_index;
     int64_t start_time;
-    void (*callback)(void *priv_data, int index, uint8_t *buf, int buf_size, int64_t time, enum dshowDeviceType type);
+    DShowCaptureCallback *callback;
 };
 
 long          WINAPI ff_dshow_filter_QueryInterface (DShowFilter *, const GUID *, void **);
@@ -279,7 +282,7 @@ long          WINAPI ff_dshow_filter_JoinFilterGraph(DShowFilter *, IFilterGraph
 long          WINAPI ff_dshow_filter_QueryVendorInfo(DShowFilter *, wchar_t **);
 
 void                 ff_dshow_filter_Destroy(DShowFilter *);
-DShowFilter         *ff_dshow_filter_Create (void *, void *, enum dshowDeviceType);
+DShowFilter         *ff_dshow_filter_Create (void *, DShowCaptureCallback *, enum dshowDeviceType);
 
 /*****************************************************************************
  * dshow_ctx

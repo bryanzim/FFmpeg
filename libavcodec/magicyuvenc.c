@@ -80,6 +80,7 @@ typedef struct MagicYUVContext {
     LLVidEncDSPContext   llvidencdsp;
     void (*predict)(struct MagicYUVContext *s, const uint8_t *src, uint8_t *dst,
                     ptrdiff_t stride, int width, int height);
+    const AVFrame       *encode_frame;
 } MagicYUVContext;
 
 static void left_predict(MagicYUVContext *s,
@@ -315,7 +316,7 @@ static void magy_huffman_compute_bits(PTable *prob_table, HuffEntry *distincts,
                                       int size, int max_length)
 {
     PackageMergerList list_a, list_b, *to = &list_a, *from = &list_b, *temp;
-    int times, i, j, k;
+    int times, i = size, j, k;
     int nbits[257] = {0};
     int min;
 
@@ -490,7 +491,8 @@ static int predict_slice(AVCodecContext *avctx, void *tdata,
     const int last_height = FFMIN(slice_height, avctx->height - n * slice_height);
     const int height = (n < (s->nb_slices - 1)) ? slice_height : last_height;
     const int width = avctx->width;
-    AVFrame *frame = tdata;
+    const AVFrame *frame = s->encode_frame;
+    (void)tdata;
 
     if (s->correlate) {
         uint8_t *decorrelated[2] = { s->decorrelate_buf[0] + n * slice_height * aligned_width,
@@ -549,7 +551,8 @@ static int magy_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
     int64_t pkt_size = header_size;
     int ret;
 
-    avctx->execute2(avctx, predict_slice, (void *)frame, NULL, s->nb_slices);
+    s->encode_frame = frame;
+    avctx->execute2(avctx, predict_slice, NULL, NULL, s->nb_slices);
 
     for (int i = 0; i < s->planes; i++)
         generate_codes(avctx, s->he[i], i);

@@ -77,10 +77,10 @@ static void check_output_yuv2gbrp(void)
     uint8_t *dst1[4];
 
     declare_func(void, SwsInternal *c, const int16_t *lumFilter,
-                       const int16_t **lumSrcx, int lumFilterSize,
-                       const int16_t *chrFilter, const int16_t **chrUSrcx,
-                       const int16_t **chrVSrcx, int chrFilterSize,
-                       const int16_t **alpSrcx, uint8_t **dest,
+                       const int16_t * const *lumSrcx, int lumFilterSize,
+                       const int16_t *chrFilter, const int16_t * const *chrUSrcx,
+                       const int16_t * const *chrVSrcx, int chrFilterSize,
+                       const int16_t * const *alpSrcx, uint8_t **dest,
                        int dstW, int y);
 
     const int16_t *luma[LARGEST_FILTER];

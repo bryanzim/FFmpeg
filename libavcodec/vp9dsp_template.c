@@ -1787,17 +1787,17 @@ static av_always_inline void loop_filter(pixel *dst, int E, int I, int H,
     I <<= (BIT_DEPTH - 8);
     H <<= (BIT_DEPTH - 8);
     for (i = 0; i < 8; i++, dst += stridea) {
-        int p7, p6, p5, p4;
+        int p7 = 0, p6 = 0, p5 = 0, p4 = 0;
         int p3 = dst[strideb * -4], p2 = dst[strideb * -3];
         int p1 = dst[strideb * -2], p0 = dst[strideb * -1];
         int q0 = dst[strideb * +0], q1 = dst[strideb * +1];
         int q2 = dst[strideb * +2], q3 = dst[strideb * +3];
-        int q4, q5, q6, q7;
+        int q4 = 0, q5 = 0, q6 = 0, q7 = 0;
         int fm = FFABS(p3 - p2) <= I && FFABS(p2 - p1) <= I &&
                  FFABS(p1 - p0) <= I && FFABS(q1 - q0) <= I &&
                  FFABS(q2 - q1) <= I && FFABS(q3 - q2) <= I &&
                  FFABS(p0 - q0) * 2 + (FFABS(p1 - q1) >> 1) <= E;
-        int flat8out, flat8in;
+        int flat8out = 0, flat8in = 0;
 
         if (!fm)
             continue;

@@ -440,9 +440,9 @@ static void msmpeg4_encode_mb(MPVEncContext *const s,
     } else {
         /* compute cbp */
         cbp = 0;
-        for (int i = 0; i < 6; i++) {
-            int val = (s->c.block_last_index[i] >= 1);
-            cbp |= val << (5 - i);
+        for (int bi = 0; bi < 6; bi++) {
+            int val = (s->c.block_last_index[bi] >= 1);
+            cbp |= val << (5 - bi);
         }
         if (s->c.msmpeg4_version <= MSMP4_V2) {
             if (s->c.pict_type == AV_PICTURE_TYPE_I) {
@@ -464,13 +464,13 @@ static void msmpeg4_encode_mb(MPVEncContext *const s,
                 /* compute coded_cbp; the 0x3 corresponds to chroma cbp;
                  * luma coded_cbp are set in the loop below */
                 coded_cbp = cbp & 0x3;
-                for (int i = 0; i < 4; i++) {
+                for (int bi = 0; bi < 4; bi++) {
                     uint8_t *coded_block;
-                    int pred = ff_msmpeg4_coded_block_pred(&s->c, i, &coded_block);
-                    int val = (s->c.block_last_index[i] >= 1);
+                    int pred = ff_msmpeg4_coded_block_pred(&s->c, bi, &coded_block);
+                    int val = (s->c.block_last_index[bi] >= 1);
                     *coded_block = val;
                     val ^= pred;
-                    coded_cbp |= val << (5 - i);
+                    coded_cbp |= val << (5 - bi);
                 }
 
                 put_bits(&s->pb,

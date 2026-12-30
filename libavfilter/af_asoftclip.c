@@ -61,7 +61,7 @@ typedef struct ASoftClipContext {
     Lowpass lowpass[MAX_OVERSAMPLE];
     AVFrame *frame[2];
 
-    void (*filter)(struct ASoftClipContext *s, void **dst, const void **src,
+    void (*filter)(struct ASoftClipContext *s, void **dst, const void * const *src,
                    int nb_samples, int channels, int start, int end);
 } ASoftClipContext;
 
@@ -136,7 +136,7 @@ static inline float run_lowpassf(const Lowpass *const s,
 }
 
 static void filter_flt(ASoftClipContext *s,
-                       void **dptr, const void **sptr,
+                       void **dptr, const void * const *sptr,
                        int nb_samples, int channels,
                        int start, int end)
 {
@@ -261,7 +261,7 @@ static inline double run_lowpassd(const Lowpass *const s,
 }
 
 static void filter_dbl(ASoftClipContext *s,
-                       void **dptr, const void **sptr,
+                       void **dptr, const void * const *sptr,
                        int nb_samples, int channels,
                        int start, int end)
 {
@@ -413,7 +413,7 @@ static int filter_channels(AVFilterContext *ctx, void *arg, int jobnr, int nb_jo
     const int start = ff_slice_pos(channels, jobnr, nb_jobs);
     const int end = ff_slice_pos(channels, jobnr + 1, nb_jobs);
 
-    s->filter(s, (void **)out->extended_data, (const void **)in->extended_data,
+    s->filter(s, (void **)out->extended_data, (const void * const *)in->extended_data,
               nb_samples, channels, start, end);
 
     return 0;

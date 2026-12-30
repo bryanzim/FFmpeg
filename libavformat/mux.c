@@ -279,7 +279,7 @@ static int init_muxer(AVFormatContext *s, AVDictionary **options)
         }
         if (of->flags_internal & (FF_OFMT_FLAG_MAX_ONE_OF_EACH | FF_OFMT_FLAG_ONLY_DEFAULT_CODECS)) {
             enum AVCodecID default_codec_id = AV_CODEC_ID_NONE;
-            unsigned nb;
+            unsigned nb = 0;
             if ((unsigned)par->codec_type < FF_ARRAY_ELEMS(default_codec_offsets)) {
                 nb = ++nb_type[par->codec_type];
                 if (default_codec_offsets[par->codec_type])

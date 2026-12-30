@@ -204,49 +204,49 @@ static void FUNC(transform_4x4_luma)(int16_t *coeffs)
 
 #define TR_8(dst, src, dstep, sstep, assign, end)                 \
     do {                                                          \
-        int i, j;                                                 \
+        int i8, j8;                                               \
         int e_8[4];                                               \
         int o_8[4] = { 0 };                                       \
-        for (i = 0; i < 4; i++)                                   \
-            for (j = 1; j < end; j += 2)                          \
-                o_8[i] += transform[4 * j][i] * src[j * sstep];   \
+        for (i8 = 0; i8 < 4; i8++)                                \
+            for (j8 = 1; j8 < end; j8 += 2)                       \
+                o_8[i8] += transform[4 * j8][i8] * src[j8 * sstep]; \
         TR_4(e_8, src, 1, 2 * sstep, SET, 4);                     \
                                                                   \
-        for (i = 0; i < 4; i++) {                                 \
-            assign(dst[i * dstep], e_8[i] + o_8[i]);              \
-            assign(dst[(7 - i) * dstep], e_8[i] - o_8[i]);        \
+        for (i8 = 0; i8 < 4; i8++) {                              \
+            assign(dst[i8 * dstep], e_8[i8] + o_8[i8]);           \
+            assign(dst[(7 - i8) * dstep], e_8[i8] - o_8[i8]);     \
         }                                                         \
     } while (0)
 
 #define TR_16(dst, src, dstep, sstep, assign, end)                \
     do {                                                          \
-        int i, j;                                                 \
+        int i16, j16;                                             \
         int e_16[8];                                              \
         int o_16[8] = { 0 };                                      \
-        for (i = 0; i < 8; i++)                                   \
-            for (j = 1; j < end; j += 2)                          \
-                o_16[i] += transform[2 * j][i] * src[j * sstep];  \
+        for (i16 = 0; i16 < 8; i16++)                             \
+            for (j16 = 1; j16 < end; j16 += 2)                    \
+                o_16[i16] += transform[2 * j16][i16] * src[j16 * sstep]; \
         TR_8(e_16, src, 1, 2 * sstep, SET, 8);                    \
                                                                   \
-        for (i = 0; i < 8; i++) {                                 \
-            assign(dst[i * dstep], e_16[i] + o_16[i]);            \
-            assign(dst[(15 - i) * dstep], e_16[i] - o_16[i]);     \
+        for (i16 = 0; i16 < 8; i16++) {                           \
+            assign(dst[i16 * dstep], e_16[i16] + o_16[i16]);      \
+            assign(dst[(15 - i16) * dstep], e_16[i16] - o_16[i16]); \
         }                                                         \
     } while (0)
 
 #define TR_32(dst, src, dstep, sstep, assign, end)                \
     do {                                                          \
-        int i, j;                                                 \
+        int i32, j32;                                             \
         int e_32[16];                                             \
         int o_32[16] = { 0 };                                     \
-        for (i = 0; i < 16; i++)                                  \
-            for (j = 1; j < end; j += 2)                          \
-                o_32[i] += transform[j][i] * src[j * sstep];      \
+        for (i32 = 0; i32 < 16; i32++)                            \
+            for (j32 = 1; j32 < end; j32 += 2)                    \
+                o_32[i32] += transform[j32][i32] * src[j32 * sstep]; \
         TR_16(e_32, src, 1, 2 * sstep, SET, end / 2);             \
                                                                   \
-        for (i = 0; i < 16; i++) {                                \
-            assign(dst[i * dstep], e_32[i] + o_32[i]);            \
-            assign(dst[(31 - i) * dstep], e_32[i] - o_32[i]);     \
+        for (i32 = 0; i32 < 16; i32++) {                          \
+            assign(dst[i32 * dstep], e_32[i32] + o_32[i32]);      \
+            assign(dst[(31 - i32) * dstep], e_32[i32] - o_32[i32]); \
         }                                                         \
     } while (0)
 

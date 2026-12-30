@@ -69,7 +69,7 @@ AVFILTER_DEFINE_CLASS(adelay);
 static void delay_channel_## name ##p(ChanDelay *d, int nb_samples,       \
                                       const uint8_t *ssrc, uint8_t *ddst) \
 {                                                                         \
-    const type *src = (type *)ssrc;                                       \
+    const type *src = (const type *)ssrc;                                 \
     type *dst = (type *)ddst;                                             \
     type *samples = (type *)d->samples;                                   \
                                                                           \
@@ -295,7 +295,7 @@ static int process_command(AVFilterContext *ctx, const char *cmd, const char *ar
     AudioDelayContext *s = ctx->priv;
 
     if (!strcmp(cmd, "delays")) {
-        int64_t delay;
+        int64_t delay = 0;
         char *p, *saveptr = NULL;
         int64_t all_delay = -1;
         int64_t max_delay = 0;

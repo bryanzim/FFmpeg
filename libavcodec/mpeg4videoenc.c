@@ -619,10 +619,10 @@ static void mpeg4_encode_mb(MPVEncContext *const s, int16_t block[][64],
                     p_pic  = s->new_pic->data[0] + offset;
 
                     s->c.mb_skipped = 1;
-                    for (int i = 0; i < m->max_b_frames; i++) {
+                    for (int bf = 0; bf < m->max_b_frames; bf++) {
                         const uint8_t *b_pic;
                         int diff;
-                        const MPVPicture *pic = m->reordered_input_picture[i + 1];
+                        const MPVPicture *pic = m->reordered_input_picture[bf + 1];
 
                         if (!pic || pic->f->pict_type != AV_PICTURE_TYPE_B)
                             break;
@@ -769,13 +769,13 @@ static void mpeg4_encode_mb(MPVEncContext *const s, int16_t block[][64],
         const uint8_t *scan_table[6];
         int i;
 
-        for (int i = 0; i < 6; i++) {
-            int pred  = mpeg4_pred_dc(&s->c, i, &dir[i]);
-            int scale = i < 4 ? s->c.y_dc_scale : s->c.c_dc_scale;
+        for (int bi = 0; bi < 6; bi++) {
+            int pred  = mpeg4_pred_dc(&s->c, bi, &dir[bi]);
+            int scale = bi < 4 ? s->c.y_dc_scale : s->c.c_dc_scale;
 
             pred = FASTDIV((pred + (scale >> 1)), scale);
-            dc_diff[i] = block[i][0] - pred;
-            s->c.dc_val[s->c.block_index[i]] = av_clip_uintp2(block[i][0] * scale, 11);
+            dc_diff[bi] = block[bi][0] - pred;
+            s->c.dc_val[s->c.block_index[bi]] = av_clip_uintp2(block[bi][0] * scale, 11);
         }
 
         if (s->c.avctx->flags & AV_CODEC_FLAG_AC_PRED) {
@@ -1225,7 +1225,7 @@ static av_cold void init_uni_mpeg4_rl_tab(RLTable *rl, uint32_t *bits_tab,
 
 #define VLC_NUM_CODES 102 // excluding the escape
     av_assert2(rl->n == VLC_NUM_CODES);
-    for (int i = VLC_NUM_CODES - 1, max_level, cur_run = 0; i >= 0; --i) {
+    for (int i = VLC_NUM_CODES - 1, max_level = 0, cur_run = 0; i >= 0; --i) {
         int run = rl->table_run[i], level = rl->table_level[i];
         int last = i >= rl->last;
         unsigned code = rl->table_vlc[i][0] << 1;

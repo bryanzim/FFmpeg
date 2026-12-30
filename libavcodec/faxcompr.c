@@ -127,7 +127,7 @@ static int decode_uncompressed(AVCodecContext *avctx, GetBitContext *gb,
                                const int *runend, int *mode)
 {
     int eob = 0;
-    int newmode;
+    int newmode = 0;
     int saved_run = 0;
 
     do {

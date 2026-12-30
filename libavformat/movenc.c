@@ -1080,8 +1080,8 @@ static int mov_write_wave_tag(AVFormatContext *s, AVIOContext *pb, MOVTrack *tra
     ffio_wfourcc(pb, "wave");
 
     if (track->par->codec_id == AV_CODEC_ID_FLAC) {
-        int ret = mov_write_dfla_tag(pb, track);
-        return ret < 0 ? ret : update_size(pb, pos);
+        int dfla_ret = mov_write_dfla_tag(pb, track);
+        return dfla_ret < 0 ? dfla_ret : update_size(pb, pos);
     }
 
     if (track->par->codec_id == AV_CODEC_ID_QDMC ||
@@ -6530,8 +6530,8 @@ static int mov_write_sidx_tag(MOVMuxContext *ctx, AVIOContext *pb,
                               MOVTrack *track, int ref_size, int total_sidx_size)
 {
     int64_t pos = avio_tell(pb), offset_pos, end_pos;
-    int64_t presentation_time, duration, offset;
-    unsigned starts_with_SAP;
+    int64_t presentation_time, duration = 0, offset;
+    unsigned starts_with_SAP = 0;
     int i, entries;
 
     if (track->entry) {
@@ -6902,7 +6902,7 @@ static int mov_write_ftyp_tag(AVIOContext *pb, AVFormatContext *s)
         const MOVTrack *trk = &mov->tracks[0];
         const AVPixFmtDescriptor *pix_fmt_desc =
             av_pix_fmt_desc_get(s->streams[0]->codecpar->format);
-        int depth = 0, log2_chroma_w, log2_chroma_h;
+        int depth = 0, log2_chroma_w = 0, log2_chroma_h = 0;
 
         if (pix_fmt_desc->nb_components > 0) {
             depth = pix_fmt_desc->comp[0].depth;
@@ -7306,12 +7306,12 @@ static int mov_finish_fragment(MOVMuxContext *mov, MOVTrack *track,
         if (track->flags & MOV_TRACK_CTTS) {
             start = INT64_MAX;
             end   = INT64_MIN;
-            for (int i = 0; i < track->entry; i++) {
-                const MOVIentry *sample = &track->cluster[i];
+            for (int sample_idx = 0; sample_idx < track->entry; sample_idx++) {
+                const MOVIentry *sample = &track->cluster[sample_idx];
                 int64_t pts = av_sat_add64(sample->dts, mov_sample_cts(mov, sample));
 
                 start = FFMIN(start, pts);
-                end   = FFMAX(end, av_sat_add64(pts, get_cluster_duration(track, i)));
+                end   = FFMAX(end, av_sat_add64(pts, get_cluster_duration(track, sample_idx)));
             }
         }
         if (end > start) {
@@ -7624,9 +7624,9 @@ static int mov_flush_fragment_internal(AVFormatContext *s, int force)
     if (mov->frag_interleave) {
         for (i = 0; i < mov->nb_tracks; i++) {
             MOVTrack *track = &mov->tracks[i];
-            int ret;
-            if ((ret = mov_flush_fragment_interleaving(s, track)) < 0)
-                return ret;
+            int flush_ret;
+            if ((flush_ret = mov_flush_fragment_interleaving(s, track)) < 0)
+                return flush_ret;
         }
 
         if (!mov->mdat_buf)
@@ -8231,24 +8231,24 @@ int ff_mov_write_packet(AVFormatContext *s, AVPacket *pkt)
     }
 
     if (mov->flags & FF_MOV_FLAG_FRAGMENT || mov->mode == MODE_AVIF) {
-        int ret;
+        int frag_ret;
         if (mov->moov_written || mov->flags & FF_MOV_FLAG_EMPTY_MOOV) {
             if (mov->frag_interleave && mov->fragments > 0) {
                 if (trk->entry - trk->entries_flushed >= mov->frag_interleave) {
-                    if ((ret = mov_flush_fragment_interleaving(s, trk)) < 0)
-                        return ret;
+                    if ((frag_ret = mov_flush_fragment_interleaving(s, trk)) < 0)
+                        return frag_ret;
                 }
             }
 
             if (!trk->mdat_buf) {
-                if ((ret = avio_open_dyn_buf(&trk->mdat_buf)) < 0)
-                    return ret;
+                if ((frag_ret = avio_open_dyn_buf(&trk->mdat_buf)) < 0)
+                    return frag_ret;
             }
             pb = trk->mdat_buf;
         } else {
             if (!mov->mdat_buf) {
-                if ((ret = avio_open_dyn_buf(&mov->mdat_buf)) < 0)
-                    return ret;
+                if ((frag_ret = avio_open_dyn_buf(&mov->mdat_buf)) < 0)
+                    return frag_ret;
             }
             pb = mov->mdat_buf;
         }
@@ -8824,29 +8824,29 @@ static int mov_write_packet(AVFormatContext *s, AVPacket *pkt)
          * intermediate samples for another track can alter fragment timing.
          */
         for (i = 0; i < mov->nb_tracks; i++) {
-            MOVTrack *trk = &mov->tracks[i];
+            MOVTrack *sub_trk = &mov->tracks[i];
             int64_t dts, end;
             int ret, end_written = 0;
 
-            if (trk->par->codec_id != AV_CODEC_ID_MOV_TEXT ||
+            if (sub_trk->par->codec_id != AV_CODEC_ID_MOV_TEXT ||
                 pkt->dts == AV_NOPTS_VALUE)
                 continue;
 
             dts = av_rescale_q(pkt->dts, s->streams[pkt->stream_index]->time_base,
-                               (AVRational){1, trk->timescale});
-            if (trk->dts_shift != AV_NOPTS_VALUE)
-                dts = av_sat_add64(dts, trk->dts_shift);
-            end = trk->start_dts != AV_NOPTS_VALUE
-                ? av_sat_add64(trk->start_dts, trk->track_duration) : 0;
+                               (AVRational){1, sub_trk->timescale});
+            if (sub_trk->dts_shift != AV_NOPTS_VALUE)
+                dts = av_sat_add64(dts, sub_trk->dts_shift);
+            end = sub_trk->start_dts != AV_NOPTS_VALUE
+                ? av_sat_add64(sub_trk->start_dts, sub_trk->track_duration) : 0;
             while (end < dts) {
                 int64_t previous_end = end;
                 int splitting = 0;
 
                 if (!end_written &&
-                    (trk->entry == 0 || !trk->last_sample_is_subtitle_end)) {
-                    if (trk->start_dts != AV_NOPTS_VALUE)
-                        end = av_sat_add64(trk->start_dts, trk->track_duration);
-                } else if (pkt->stream_index == trk->st->index &&
+                    (sub_trk->entry == 0 || !sub_trk->last_sample_is_subtitle_end)) {
+                    if (sub_trk->start_dts != AV_NOPTS_VALUE)
+                        end = av_sat_add64(sub_trk->start_dts, sub_trk->track_duration);
+                } else if (pkt->stream_index == sub_trk->st->index &&
                            av_sat_sub64(dts, end) >= INT_MAX) {
                     end += INT_MAX - 1;
                     splitting = 1;
@@ -8855,16 +8855,16 @@ static int mov_write_packet(AVFormatContext *s, AVPacket *pkt)
                 }
 
                 ret = mov_write_subtitle_end_packet(s, i,
-                    trk->dts_shift != AV_NOPTS_VALUE ? av_sat_sub64(end, trk->dts_shift) : end);
+                    sub_trk->dts_shift != AV_NOPTS_VALUE ? av_sat_sub64(end, sub_trk->dts_shift) : end);
                 if (ret < 0) return ret;
-                trk->last_sample_is_subtitle_end = 1;
+                sub_trk->last_sample_is_subtitle_end = 1;
                 end_written = 1;
-                if (trk->start_dts != AV_NOPTS_VALUE)
-                    end = av_sat_add64(trk->start_dts, trk->track_duration);
+                if (sub_trk->start_dts != AV_NOPTS_VALUE)
+                    end = av_sat_add64(sub_trk->start_dts, sub_trk->track_duration);
                 if (splitting && end <= previous_end) {
                     av_log(s, AV_LOG_ERROR,
                            "Subtitle gap splitting did not advance DTS in stream %d\n",
-                           trk->st->index);
+                           sub_trk->st->index);
                     return AVERROR_INVALIDDATA;
                 }
             }
@@ -9216,8 +9216,8 @@ static void mov_free(AVFormatContext *s)
         av_freep(&track->extradata_size);
         av_vorbis_parse_free(&track->vorbis_parse);
 
-        for (int i = 0; i < track->nb_tref_tags; i++)
-            av_freep(&track->tref_tags[i].id);
+        for (int tref = 0; tref < track->nb_tref_tags; tref++)
+            av_freep(&track->tref_tags[tref].id);
         av_freep(&track->tref_tags);
         av_freep(&track->src_track);
 
@@ -9265,7 +9265,7 @@ static int mov_create_dvd_sub_decoder_specific_info(MOVTrack *track,
 
     while (cur && *cur) {
         if (strncmp("palette:", cur, 8) == 0) {
-            int i, count;
+            int pal_i, count;
             uint32_t tmp[16];
             count = sscanf(cur + 8,
                 "%06"PRIx32", %06"PRIx32", %06"PRIx32", %06"PRIx32", "
@@ -9278,8 +9278,8 @@ static int mov_create_dvd_sub_decoder_specific_info(MOVTrack *track,
                 &tmp[12], &tmp[13], &tmp[14], &tmp[15]);
 
             if (count == 16) {
-                for (i = 0; i < count; i++) {
-                    palette[i] = rgb_to_yuv(tmp[i]);
+                for (pal_i = 0; pal_i < count; pal_i++) {
+                    palette[pal_i] = rgb_to_yuv(tmp[pal_i]);
                 }
                 have_palette = 1;
             }
@@ -10050,8 +10050,8 @@ static int mov_init(AVFormatContext *s)
             static const char early_brands[][5] = {
                 "isom", "avc1", "iso2", "iso3", "iso4", "mp41",
             };
-            for (int i = 0; i < FF_ARRAY_ELEMS(early_brands); i++) {
-                if (!strncmp(mov->major_brand, early_brands[i], 4)) {
+            for (int brand = 0; brand < FF_ARRAY_ELEMS(early_brands); brand++) {
+                if (!strncmp(mov->major_brand, early_brands[brand], 4)) {
                     av_log(s, AV_LOG_WARNING,
                             "Brand %.4s conflicts with default-base-is-moof. "
                             "For MP4, omit -brand to select the default.\n",
@@ -10068,15 +10068,15 @@ static int mov_init(AVFormatContext *s)
         return ret;
 #endif
 
-    for (int j = 0, i = 0; j < s->nb_streams; j++) {
+    for (int j = 0, track_idx = 0; j < s->nb_streams; j++) {
         AVStream *st = s->streams[j];
 
         if (st != st->priv_data) {
             if (has_iamf)
-                i += has_iamf--;
+                track_idx += has_iamf--;
             continue;
         }
-        st->priv_data = &mov->tracks[i++];
+        st->priv_data = &mov->tracks[track_idx++];
     }
 
     AVRational movie_timescale = (AVRational) { 0, 1 };

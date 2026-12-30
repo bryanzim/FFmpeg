@@ -25,7 +25,7 @@
 #include "libavutil/mem_internal.h"
 
 static void FUNC(yuv2planeX_8_16)(const int16_t *filter, int filterSize,
-                                  const int16_t **src, uint8_t *dest,
+                                  const int16_t * const *src, uint8_t *dest,
                                   const uint8_t *dither, int offset, int x)
 {
     register int i, j;
@@ -68,7 +68,7 @@ static void FUNC(yuv2planeX_8_16)(const int16_t *filter, int filterSize,
 
 
 static inline void yuv2planeX_u(const int16_t *filter, int filterSize,
-                                const int16_t **src, uint8_t *dest, int dstW,
+                                const int16_t * const *src, uint8_t *dest, int dstW,
                                 const uint8_t *dither, int offset, int x)
 {
     int i, j;
@@ -82,7 +82,7 @@ static inline void yuv2planeX_u(const int16_t *filter, int filterSize,
 }
 
 static void FUNC(yuv2planeX)(const int16_t *filter, int filterSize,
-                               const int16_t **src, uint8_t *dest, int dstW,
+                               const int16_t * const *src, uint8_t *dest, int dstW,
                                const uint8_t *dither, int offset)
 {
     int dst_u = -(uintptr_t)dest & 15;

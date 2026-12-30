@@ -1006,7 +1006,7 @@ static void nmr_decide_stereo(AACEncContext *s, ChannelElement *cpe)
                             ((es_d < eqgate * em_d ||
                               es_tot < NMR_MS_MASK  * thr_g) && bal_ok));
             int ms_ok = ms_would && !decoupled;
-            float scale, sr_, imgratio; int p;
+            float scale = 0.0f, sr_ = 0.0f, imgratio = 0.0f; int p = 0;
             /* I/S competes with M/S above the frequency limit (candidacy must
              * not be gated on !ms_ok - that leaves only unrenderable bands) */
             int is_cand = start * freq_mult > NMR_IS_LOW_LIMIT &&
@@ -1693,7 +1693,7 @@ static int aac_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
     for (i = 0; i < s->chan_map[0]; i++) {
         int etag = s->chan_map[i + 1], echans = etag == TYPE_CPE ? 2 : 1;
         ChannelElement *ce = &s->cpe[i];
-        IndividualChannelStream *ics = &ce->ch[0].ics;
+        IndividualChannelStream *ch0_ics = &ce->ch[0].ics;
         for (ch = 0; ch < echans; ch++) {   /* per-channel frame stats */
             int is_short = ce->ch[ch].ics.window_sequence[0] == EIGHT_SHORT_SEQUENCE;
             s->stat_chans++;
@@ -1704,15 +1704,15 @@ static int aac_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
                 else          s->stat_tns_long++;
             }
         }
-        for (w = 0; w < ics->num_windows; w += ics->group_len[w]) {
-            for (int g = 0; g < ics->num_swb; g++) {
+        for (w = 0; w < ch0_ics->num_windows; w += ch0_ics->group_len[w]) {
+            for (int g = 0; g < ch0_ics->num_swb; g++) {
                 int idx = w*16 + g, coded = 0;
                 for (ch = 0; ch < echans; ch++) {
-                    SingleChannelElement *sce = &ce->ch[ch];
-                    if (sce->zeroes[idx] && sce->band_type[idx] == 0)
+                    SingleChannelElement *ch_sce = &ce->ch[ch];
+                    if (ch_sce->zeroes[idx] && ch_sce->band_type[idx] == 0)
                         continue;
                     s->stat_ch_bands++;
-                    if (sce->band_type[idx] == NOISE_BT)
+                    if (ch_sce->band_type[idx] == NOISE_BT)
                         s->stat_pns++;
                     coded = 1;
                 }
@@ -1916,10 +1916,10 @@ static av_cold int aac_encode_init(AVCodecContext *avctx)
     }
 
     /* Samplerate */
-    for (int i = 0;; i++) {
-        av_assert1(i < 13);
-        if (avctx->sample_rate == ff_mpeg4audio_sample_rates[i]) {
-            s->samplerate_index = i;
+    for (int sr_i = 0;; sr_i++) {
+        av_assert1(sr_i < 13);
+        if (avctx->sample_rate == ff_mpeg4audio_sample_rates[sr_i]) {
+            s->samplerate_index = sr_i;
             break;
         }
     }

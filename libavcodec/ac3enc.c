@@ -1716,7 +1716,7 @@ static void ac3_output_frame_header(AC3EncodeContext *s, PutBitContext *pb)
  */
 static void output_audio_block(AC3EncodeContext *s, PutBitContext *pb, int blk)
 {
-    int ch, i, baie, bnd, got_cpl, av_uninit(ch0);
+    int ch, i, baie, bnd, got_cpl, ch0 = 0;
     AC3Block *block = &s->blocks[blk];
 
     /* block switching */
@@ -2284,8 +2284,8 @@ static av_cold int validate_options(AC3EncodeContext *s)
 
     /* validate bit rate */
     if (s->eac3) {
-        int max_br, min_br, wpf, min_br_code;
-        int num_blks_code, num_blocks, frame_samples;
+        int max_br = 0, min_br = 0, wpf, min_br_code;
+        int num_blks_code, num_blocks = 0, frame_samples = 0;
         long long min_br_dist;
 
         /* calculate min/max bitrate */
@@ -2383,7 +2383,7 @@ static av_cold int validate_options(AC3EncodeContext *s)
  */
 static av_cold void set_bandwidth(AC3EncodeContext *s)
 {
-    int blk, ch, av_uninit(cpl_start);
+    int blk, ch, cpl_start = 0;
 
     if (s->cutoff) {
         /* calculate bandwidth based on user-specified cutoff frequency */
@@ -2457,12 +2457,12 @@ static av_cold int allocate_buffers(AC3EncodeContext *s)
     int channels = s->channels + 1; /* includes coupling channel */
     int channel_blocks = channels * s->num_blocks;
     int total_coefs    = AC3_MAX_COEFS * channel_blocks;
-    uint8_t *cpl_coord_mant_buffer;
+    uint8_t *cpl_coord_mant_buffer = NULL;
     const unsigned sampletype_size = SAMPLETYPE_SIZE(s);
 
-    for (int ch = 0; ch < s->channels; ch++) {
-        s->planar_samples[ch] = av_mallocz(AC3_BLOCK_SIZE * sampletype_size);
-        if (!s->planar_samples[ch])
+    for (int c = 0; c < s->channels; c++) {
+        s->planar_samples[c] = av_mallocz(AC3_BLOCK_SIZE * sampletype_size);
+        if (!s->planar_samples[c])
             return AVERROR(ENOMEM);
     }
     int ret = av_samples_alloc(s->input_samples, NULL, s->channels,

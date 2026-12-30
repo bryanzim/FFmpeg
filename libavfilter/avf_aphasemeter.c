@@ -247,14 +247,14 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     const int gc = s->contrast[1];
     const int bc = s->contrast[2];
     float fphase = 0;
-    AVFrame *out;
+    AVFrame *out = NULL;
     uint8_t *dst;
     int i, ret;
     int mono_measurement;
     int out_phase_measurement;
     float tolerance = 1.0f - s->tolerance;
     float angle = cosf(s->angle/180.0f*M_PIf);
-    int64_t new_pts;
+    int64_t new_pts = 0;
 
     if (do_video && (!s->out || s->out->width  != outlink->w ||
                                 s->out->height != outlink->h)) {

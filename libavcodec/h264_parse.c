@@ -33,7 +33,7 @@ int ff_h264_pred_weight_table(GetBitContext *gb, const SPS *sps,
                               int picture_structure, void *logctx)
 {
     int list, i, j;
-    int luma_def, chroma_def;
+    int luma_def, chroma_def = 0;
 
     pwt->use_weight             = 0;
     pwt->use_weight_chroma      = 0;
@@ -80,27 +80,27 @@ int ff_h264_pred_weight_table(GetBitContext *gb, const SPS *sps,
             if (sps->chroma_format_idc) {
                 chroma_weight_flag = get_bits1(gb);
                 if (chroma_weight_flag) {
-                    int j;
-                    for (j = 0; j < 2; j++) {
-                        pwt->chroma_weight[i][list][j][0] = get_se_golomb(gb);
-                        pwt->chroma_weight[i][list][j][1] = get_se_golomb(gb);
-                        if ((int8_t)pwt->chroma_weight[i][list][j][0] != pwt->chroma_weight[i][list][j][0] ||
-                            (int8_t)pwt->chroma_weight[i][list][j][1] != pwt->chroma_weight[i][list][j][1]) {
-                            pwt->chroma_weight[i][list][j][0] = chroma_def;
-                            pwt->chroma_weight[i][list][j][1] = 0;
+                    int c;
+                    for (c = 0; c < 2; c++) {
+                        pwt->chroma_weight[i][list][c][0] = get_se_golomb(gb);
+                        pwt->chroma_weight[i][list][c][1] = get_se_golomb(gb);
+                        if ((int8_t)pwt->chroma_weight[i][list][c][0] != pwt->chroma_weight[i][list][c][0] ||
+                            (int8_t)pwt->chroma_weight[i][list][c][1] != pwt->chroma_weight[i][list][c][1]) {
+                            pwt->chroma_weight[i][list][c][0] = chroma_def;
+                            pwt->chroma_weight[i][list][c][1] = 0;
                             goto out_range_weight;
                         }
-                        if (pwt->chroma_weight[i][list][j][0] != chroma_def ||
-                            pwt->chroma_weight[i][list][j][1] != 0) {
+                        if (pwt->chroma_weight[i][list][c][0] != chroma_def ||
+                            pwt->chroma_weight[i][list][c][1] != 0) {
                             pwt->use_weight_chroma        = 1;
                             pwt->chroma_weight_flag[list] = 1;
                         }
                     }
                 } else {
-                    int j;
-                    for (j = 0; j < 2; j++) {
-                        pwt->chroma_weight[i][list][j][0] = chroma_def;
-                        pwt->chroma_weight[i][list][j][1] = 0;
+                    int c;
+                    for (c = 0; c < 2; c++) {
+                        pwt->chroma_weight[i][list][c][0] = chroma_def;
+                        pwt->chroma_weight[i][list][c][1] = 0;
                     }
                 }
             }

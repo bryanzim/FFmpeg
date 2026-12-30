@@ -1417,9 +1417,9 @@ static int hw_device_setup_for_decode(DecoderPriv *dp,
                                       const char *hwaccel_device)
 {
     const AVCodecHWConfig *config;
-    enum AVHWDeviceType type;
+    enum AVHWDeviceType type = AV_HWDEVICE_TYPE_NONE;
     HWDevice *dev = NULL;
-    int err, auto_device = 0;
+    int err = 0, auto_device = 0;
 
     if (hwaccel_device) {
         dev = hw_device_get_by_name(hwaccel_device);

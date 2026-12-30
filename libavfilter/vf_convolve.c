@@ -128,9 +128,9 @@ static int config_input(AVFilterLink *inlink)
     s->depth = desc->comp[0].depth;
 
     for (int i = 0; i < s->nb_planes; i++) {
-        int w = s->planewidth[i];
-        int h = s->planeheight[i];
-        int n = FFMAX(w, h);
+        int pw = s->planewidth[i];
+        int ph = s->planeheight[i];
+        int n = FFMAX(pw, ph);
 
         s->fft_len[i] = 1 << (av_log2(2 * n - 1));
 

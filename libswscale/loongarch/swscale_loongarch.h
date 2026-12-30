@@ -218,7 +218,7 @@ void planar_rgb_to_y_lsx(uint8_t *_dst, const uint8_t *src[4], int width,
                          int32_t *rgb2yuv, void *opq);
 
 void yuv2planeX_8_lsx(const int16_t *filter, int filterSize,
-                         const int16_t **src, uint8_t *dest, int dstW,
+                         const int16_t * const *src, uint8_t *dest, int dstW,
                          const uint8_t *dither, int offset);
 
 void yuv2plane1_8_lsx(const int16_t *src, uint8_t *dest, int dstW,
@@ -325,7 +325,7 @@ void ff_interleave_bytes_lasx(const uint8_t *src1, const uint8_t *src2,
                               int src1Stride, int src2Stride, int dstStride);
 
 void yuv2planeX_8_lasx(const int16_t *filter, int filterSize,
-                          const int16_t **src, uint8_t *dest, int dstW,
+                          const int16_t * const *src, uint8_t *dest, int dstW,
                           const uint8_t *dither, int offset);
 
 void yuv2plane1_8_lasx(const int16_t *src, uint8_t *dest, int dstW,

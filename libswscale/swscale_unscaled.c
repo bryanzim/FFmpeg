@@ -278,7 +278,13 @@ static int planarToP01xWrapper(SwsInternal *c, const uint8_t *const src8[],
 {
     const AVPixFmtDescriptor *src_format = av_pix_fmt_desc_get(c->opts.src_format);
     const AVPixFmtDescriptor *dst_format = av_pix_fmt_desc_get(c->opts.dst_format);
-    const uint16_t **src = (const uint16_t**)src8;
+    const uint16_t *src_plane[] = {
+        (const uint16_t *)src8[0],
+        (const uint16_t *)src8[1],
+        (const uint16_t *)src8[2],
+        (const uint16_t *)src8[3],
+    };
+    const uint16_t **src = src_plane;
     uint16_t *dstY = (uint16_t*)(dstParam8[0] + dstStride[0] * srcSliceY);
     uint16_t *dstUV = (uint16_t*)(dstParam8[1] + dstStride[1] * srcSliceY / 2);
     int x, y;
@@ -690,7 +696,7 @@ static void packed16togbra16(const uint8_t *src, int srcStride,
     int x, h, i;
     int dst_alpha = dst[3] != NULL;
     for (h = 0; h < srcSliceH; h++) {
-        uint16_t *src_line = (uint16_t *)(src + srcStride * h);
+        const uint16_t *src_line = (const uint16_t *)(src + srcStride * h);
         switch (swap) {
         case 3:
             if (src_alpha && dst_alpha) {
@@ -826,7 +832,7 @@ static void packed30togbra10(const uint8_t *src, int srcStride,
     int scale_high = bpc - 10, scale_low = 10 - scale_high;
     uint16_t alpha_val = (1U << bpc) - 1;
     for (h = 0; h < srcSliceH; h++) {
-        uint32_t *src_line = (uint32_t *)(src + srcStride * h);
+        const uint32_t *src_line = (const uint32_t *)(src + srcStride * h);
         unsigned component;
 
         switch (swap) {
@@ -1119,8 +1125,8 @@ static int planarRgb16ToRgb16Wrapper(SwsInternal *c, const uint8_t *const src[],
                                      const int srcStride[], int srcSliceY, int srcSliceH,
                                      uint8_t *const dst[], const int dstStride[])
 {
-    const uint16_t *src102[] = { (uint16_t *)src[1], (uint16_t *)src[0], (uint16_t *)src[2], (uint16_t *)src[3] };
-    const uint16_t *src201[] = { (uint16_t *)src[2], (uint16_t *)src[0], (uint16_t *)src[1], (uint16_t *)src[3] };
+    const uint16_t *src102[] = { (const uint16_t *)src[1], (const uint16_t *)src[0], (const uint16_t *)src[2], (const uint16_t *)src[3] };
+    const uint16_t *src201[] = { (const uint16_t *)src[2], (const uint16_t *)src[0], (const uint16_t *)src[1], (const uint16_t *)src[3] };
     int stride102[] = { srcStride[1], srcStride[0], srcStride[2], srcStride[3] };
     int stride201[] = { srcStride[2], srcStride[0], srcStride[1], srcStride[3] };
     const AVPixFmtDescriptor *src_format = av_pix_fmt_desc_get(c->opts.src_format);
@@ -2063,7 +2069,7 @@ static int rgbToRgbWrapper(SwsInternal *c, const uint8_t *const src[], const int
 
                 if(src_bswap) {
                     for(j=0; j<c->opts.src_w; j++)
-                        ((uint16_t*)c->formatConvBuffer)[j] = av_bswap16(((uint16_t*)srcPtr)[j]);
+                        ((uint16_t*)c->formatConvBuffer)[j] = av_bswap16(((const uint16_t*)srcPtr)[j]);
                     row = c->formatConvBuffer;
                 }
                 conv(row, dstPtr, conv_w * srcBpp);

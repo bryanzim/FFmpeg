@@ -96,7 +96,7 @@ struct FFEBUR128StateInternal {
     /** The maximum window duration in ms. */
     unsigned long window;
     /** Data pointer array for interleaved data */
-    void **data_ptrs;
+    const double **data_ptrs;
     /** Energy of each 100ms block of audio_data, per channel. */
     double *block_energy;
     /** Frame of audio_data up to which block_energy is current. */
@@ -551,7 +551,7 @@ EBUR128_ADD_FRAMES_PLANAR(double)
 void ff_ebur128_add_frames_##type(FFEBUR128State* st, const type* src,         \
                                     size_t frames) {                           \
   int i;                                                                       \
-  const type **buf = (const type**)st->d->data_ptrs;                           \
+  const type **buf = st->d->data_ptrs;                                         \
   for (i = 0; i < st->channels; i++)                                           \
     buf[i] = src + i;                                                          \
   ebur128_add_frames_planar_##type(st, buf, frames, st->channels);             \

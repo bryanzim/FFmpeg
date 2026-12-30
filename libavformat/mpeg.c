@@ -269,19 +269,19 @@ redo:
     if (startcode == PRIVATE_STREAM_2) {
         if (!m->sofdec) {
             /* Need to detect whether this from a DVD or a 'Sofdec' stream */
-            int len = avio_rb16(s->pb);
+            int ps2_len = avio_rb16(s->pb);
             int bytesread = 0;
-            uint8_t *ps2buf = av_malloc(len);
+            uint8_t *ps2buf = av_malloc(ps2_len);
 
             if (ps2buf) {
-                bytesread = avio_read(s->pb, ps2buf, len);
+                bytesread = avio_read(s->pb, ps2buf, ps2_len);
 
-                if (bytesread != len) {
-                    avio_skip(s->pb, len - bytesread);
+                if (bytesread != ps2_len) {
+                    avio_skip(s->pb, ps2_len - bytesread);
                 } else {
                     uint8_t *p = 0;
-                    if (len >= 6)
-                        p = memchr(ps2buf, 'S', len - 5);
+                    if (ps2_len >= 6)
+                        p = memchr(ps2buf, 'S', ps2_len - 5);
 
                     if (p)
                         m->sofdec = !memcmp(p+1, "ofdec", 5);
@@ -289,7 +289,7 @@ redo:
                     m->sofdec -= !m->sofdec;
 
                     if (m->sofdec < 0) {
-                        if (len == 980  && ps2buf[0] == 0) {
+                        if (ps2_len == 980  && ps2buf[0] == 0) {
                             /* PCI structure? */
                             uint32_t startpts = AV_RB32(ps2buf + 0x0d);
                             uint32_t endpts = AV_RB32(ps2buf + 0x11);
@@ -304,7 +304,7 @@ redo:
                                       (ps2buf[0x1a] & 0x0f) < 10 &&
                                       (ps2buf[0x1b] & 0x0f) < 10 &&
                                       endpts >= startpts);
-                        } else if (len == 1018 && ps2buf[0] == 1) {
+                        } else if (ps2_len == 1018 && ps2buf[0] == 1) {
                             /* DSI structure? */
                             uint8_t hours = ((ps2buf[0x1d] >> 4) * 10) + (ps2buf[0x1d] & 0x0f);
                             uint8_t mins  = ((ps2buf[0x1e] >> 4) * 10) + (ps2buf[0x1e] & 0x0f);
@@ -326,7 +326,7 @@ redo:
                  * could be allocated, just ignore it.
                  * If we did, move back to the start of the
                  * packet (plus 'length' field) */
-                if (!m->dvd || avio_skip(s->pb, -(len + 2)) < 0) {
+                if (!m->dvd || avio_skip(s->pb, -(ps2_len + 2)) < 0) {
                     /* Skip back failed.
                      * This packet will be lost but that can't be helped
                      * if we can't skip back
@@ -335,12 +335,12 @@ redo:
                 }
             } else {
                 /* No memory */
-                avio_skip(s->pb, len);
+                avio_skip(s->pb, ps2_len);
                 goto redo;
             }
         } else if (!m->dvd) {
-            int len = avio_rb16(s->pb);
-            avio_skip(s->pb, len);
+            int skip_len = avio_rb16(s->pb);
+            avio_skip(s->pb, skip_len);
             goto redo;
         }
     }

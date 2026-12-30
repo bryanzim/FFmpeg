@@ -168,17 +168,18 @@ static struct keypoint *make_point(double x, double y, struct keypoint *next)
 static int parse_points_str(AVFilterContext *ctx, struct keypoint **points, const char *s,
                             int lut_size)
 {
-    char *p = (char *)s; // strtod won't alter the string
+    const char *p = s;
     struct keypoint *last = NULL;
     const int scale = lut_size - 1;
 
     /* construct a linked list based on the key points string */
     while (p && *p) {
+        char *end = NULL;
         struct keypoint *point = make_point(0, 0, NULL);
         if (!point)
             return AVERROR(ENOMEM);
-        point->x = av_strtod(p, &p); if (p && *p) p++;
-        point->y = av_strtod(p, &p); if (p && *p) p++;
+        point->x = av_strtod(p, &end); p = end; if (p && *p) p++;
+        point->y = av_strtod(p, &end); p = end; if (p && *p) p++;
         if (point->x < 0 || point->x > 1 || point->y < 0 || point->y > 1) {
             av_log(ctx, AV_LOG_ERROR, "Invalid key point coordinates (%f;%f), "
                    "x and y must be in the [0;1] range.\n", point->x, point->y);

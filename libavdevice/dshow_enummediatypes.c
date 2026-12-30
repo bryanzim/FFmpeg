@@ -31,7 +31,7 @@ long WINAPI ff_dshow_enummediatypes_Next(DShowEnumMediaTypes *this, unsigned lon
                          AM_MEDIA_TYPE **types, unsigned long *fetched)
 {
     int count = 0;
-    dshowdebug("ff_dshow_enummediatypes_Next(%p)\n", this);
+    dshowdebug("ff_dshow_enummediatypes_Next(%p)\n", (void *) this);
     if (!types)
         return E_POINTER;
     if (!this->pos && n == 1) {
@@ -53,21 +53,21 @@ long WINAPI ff_dshow_enummediatypes_Next(DShowEnumMediaTypes *this, unsigned lon
 }
 long WINAPI ff_dshow_enummediatypes_Skip(DShowEnumMediaTypes *this, unsigned long n)
 {
-    dshowdebug("ff_dshow_enummediatypes_Skip(%p)\n", this);
+    dshowdebug("ff_dshow_enummediatypes_Skip(%p)\n", (void *) this);
     if (n) /* Any skip will always fall outside of the only valid type. */
         return S_FALSE;
     return S_OK;
 }
 long WINAPI ff_dshow_enummediatypes_Reset(DShowEnumMediaTypes *this)
 {
-    dshowdebug("ff_dshow_enummediatypes_Reset(%p)\n", this);
+    dshowdebug("ff_dshow_enummediatypes_Reset(%p)\n", (void *) this);
     this->pos = 0;
     return S_OK;
 }
 long WINAPI ff_dshow_enummediatypes_Clone(DShowEnumMediaTypes *this, DShowEnumMediaTypes **enums)
 {
     DShowEnumMediaTypes *new;
-    dshowdebug("ff_dshow_enummediatypes_Clone(%p)\n", this);
+    dshowdebug("ff_dshow_enummediatypes_Clone(%p)\n", (void *) this);
     if (!enums)
         return E_POINTER;
     new = ff_dshow_enummediatypes_Create(&this->type);

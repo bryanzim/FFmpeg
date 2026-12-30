@@ -1334,9 +1334,9 @@ static int ebml_parse(MatroskaDemuxContext *matroska,
     };
     AVIOContext *pb = matroska->ctx->pb;
     uint32_t id;
-    uint64_t length;
+    uint64_t length = 0;
     int64_t pos = avio_tell(pb), pos_alt;
-    int res, update_pos = 1, level_check;
+    int res, update_pos = 1, level_check = 0;
     MatroskaLevel1Element *level1_elem;
     MatroskaLevel *level = matroska->num_levels ? &matroska->levels[matroska->num_levels - 1] : NULL;
 
@@ -4347,16 +4347,16 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
 
             switch (provider_code) {
             case ITU_T_T35_PROVIDER_CODE_VNOVA: {
-                uint8_t *data;
+                uint8_t *lcevc_data;
                 int left = bytestream2_get_bytes_left(&bc);
 
                 if (left < 2)
                     return AVERROR_INVALIDDATA;
-                data = av_packet_new_side_data(pkt, AV_PKT_DATA_LCEVC, left);
-                if (!data)
+                lcevc_data = av_packet_new_side_data(pkt, AV_PKT_DATA_LCEVC, left);
+                if (!lcevc_data)
                     return AVERROR(ENOMEM);
 
-                bytestream2_get_bufferu(&bc, data, left);
+                bytestream2_get_bufferu(&bc, lcevc_data, left);
 
                 return 0;
             }
@@ -4771,7 +4771,7 @@ static int matroska_parse_cluster(MatroskaDemuxContext *matroska)
 {
     MatroskaCluster *cluster = &matroska->current_cluster;
     MatroskaBlock     *block = &cluster->block;
-    int res;
+    int res = 0;
 
     av_assert0(matroska->num_levels <= 2U);
 
@@ -6290,7 +6290,7 @@ static int webm_dash_manifest_read_header(AVFormatContext *s)
 {
     char *buf;
     int ret = matroska_read_header(s);
-    int64_t init_range;
+    int64_t init_range = 0;
     MatroskaTrack *tracks;
     MatroskaDemuxContext *matroska = s->priv_data;
     if (ret) {

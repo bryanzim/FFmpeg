@@ -560,8 +560,8 @@ static int decode_frame(AVCodecContext *avctx,
         if (ret < 0)
             return ret;
 
-        for (int n = 0; n < s->nb_tiles; n++) {
-            TileContext *tile = &s->tiles[n];
+        for (int tile_idx = 0; tile_idx < s->nb_tiles; tile_idx++) {
+            TileContext *tile = &s->tiles[tile_idx];
             ret = hwaccel->decode_slice(avctx, tile->gb.buffer,
                                         tile->gb.buffer_end - tile->gb.buffer);
             if (ret < 0)

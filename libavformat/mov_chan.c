@@ -786,7 +786,7 @@ int ff_mov_get_channel_positions_from_layout(const AVChannelLayout *layout,
 int ff_mov_read_chnl(AVFormatContext *s, AVIOContext *pb, AVStream *st, int version)
 {
     int stream_structure = avio_r8(pb);
-    int base_channel_count;
+    int base_channel_count = 0;
     int obj_count = 0;
     int ret;
 

@@ -141,9 +141,9 @@ int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
         if (get_bits_left(gb) < (rows * cols * 4))
             return AVERROR_INVALIDDATA;
 
-        for (int i = 0; i < rows; i++) {
+        for (int n = 0; n < rows; n++) {
             for (int j = 0; j < cols; j++) {
-                s->targeted_system_display_actual_peak_luminance[i][j] =
+                s->targeted_system_display_actual_peak_luminance[n][j] =
                     (AVRational){get_bits(gb, 4), peak_luminance_den};
             }
         }
@@ -153,8 +153,8 @@ int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
         if (get_bits_left(gb) < (3 * 17 + 17 + 4))
             return AVERROR_INVALIDDATA;
 
-        for (int i = 0; i < 3; i++) {
-            params->maxscl[i] =
+        for (int n = 0; n < 3; n++) {
+            params->maxscl[n] =
                 (AVRational){get_bits(gb, 17), rgb_den};
         }
         params->average_maxrgb =
@@ -165,9 +165,9 @@ int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
             (params->num_distribution_maxrgb_percentiles * 24))
             return AVERROR_INVALIDDATA;
 
-        for (int i = 0; i < params->num_distribution_maxrgb_percentiles; i++) {
-            params->distribution_maxrgb[i].percentage = get_bits(gb, 7);
-            params->distribution_maxrgb[i].percentile =
+        for (int n = 0; n < params->num_distribution_maxrgb_percentiles; n++) {
+            params->distribution_maxrgb[n].percentage = get_bits(gb, 7);
+            params->distribution_maxrgb[n].percentile =
                 (AVRational){get_bits(gb, 17), rgb_den};
         }
 
@@ -194,9 +194,9 @@ int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
         if (get_bits_left(gb) < (rows * cols * 4))
             return AVERROR_INVALIDDATA;
 
-        for (int i = 0; i < rows; i++) {
+        for (int n = 0; n < rows; n++) {
             for (int j = 0; j < cols; j++) {
-                s->mastering_display_actual_peak_luminance[i][j] =
+                s->mastering_display_actual_peak_luminance[n][j] =
                     (AVRational){get_bits(gb, 4), peak_luminance_den};
             }
         }
@@ -221,8 +221,8 @@ int av_dynamic_hdr_plus_from_t35(AVDynamicHDRPlus *s, const uint8_t *data,
             if (get_bits_left(gb) < (params->num_bezier_curve_anchors * 10))
                 return AVERROR_INVALIDDATA;
 
-            for (int i = 0; i < params->num_bezier_curve_anchors; i++) {
-                params->bezier_curve_anchors[i] =
+            for (int n = 0; n < params->num_bezier_curve_anchors; n++) {
+                params->bezier_curve_anchors[n] =
                     (AVRational){get_bits(gb, 10), bezier_anchor_den};
             }
         }

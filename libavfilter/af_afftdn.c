@@ -514,7 +514,7 @@ static int get_band_edge(AudioFFTDeNoiseContext *s, int band)
 static void set_band_parameters(AudioFFTDeNoiseContext *s,
                                 DeNoiseChannel *dnch)
 {
-    double band_noise, d2, d3, d4, d5;
+    double band_noise, d2 = 0.0, d3, d4, d5;
     int i = 0, j = 0, k = 0;
 
     d5 = 0.0;
@@ -634,10 +634,10 @@ static int config_input(AVFilterLink *inlink)
     AVFilterContext *ctx = inlink->dst;
     AudioFFTDeNoiseContext *s = ctx->priv;
     double wscale, sar, sum, sdiv;
-    int i, j, k, m, n, ret, tx_type;
+    int i, j, k, m, n, ret, tx_type = 0;
     double dscale = 1.;
     float fscale = 1.f;
-    void *scale;
+    void *scale = NULL;
 
     s->format = inlink->format;
 
@@ -826,33 +826,33 @@ static int config_input(AVFilterLink *inlink)
 
         min = pow(0.1, 2.5);
         max = pow(0.1, 1.0);
-        for (int i = 0; i < s->number_of_bands; i++) {
-            if (i < lrint(12.0 * sdiv)) {
-                dnch->band_excit[i] = pow(0.1, 1.45 + 0.1 * i / sdiv);
+        for (int band = 0; band < s->number_of_bands; band++) {
+            if (band < lrint(12.0 * sdiv)) {
+                dnch->band_excit[band] = pow(0.1, 1.45 + 0.1 * band / sdiv);
             } else {
-                dnch->band_excit[i] = pow(0.1, 2.5 - 0.2 * (i / sdiv - 14.0));
+                dnch->band_excit[band] = pow(0.1, 2.5 - 0.2 * (band / sdiv - 14.0));
             }
-            dnch->band_excit[i] = av_clipd(dnch->band_excit[i], min, max);
+            dnch->band_excit[band] = av_clipd(dnch->band_excit[band], min, max);
         }
 
-        for (int i = 0; i < s->buffer_length; i++)
-            dnch->out_samples[i] = 0;
+        for (int samp = 0; samp < s->buffer_length; samp++)
+            dnch->out_samples[samp] = 0;
 
         j = 0;
-        for (int i = 0; i < s->number_of_bands; i++)
-            for (int k = 0; k < s->number_of_bands; k++)
-                dnch->spread_function[j++] *= dnch->band_excit[i] / prior_band_excit[i];
+        for (int band = 0; band < s->number_of_bands; band++)
+            for (int band_k = 0; band_k < s->number_of_bands; band_k++)
+                dnch->spread_function[j++] *= dnch->band_excit[band] / prior_band_excit[band];
     }
 
     j = 0;
     sar = s->sample_advance / s->sample_rate;
-    for (int i = 0; i < s->bin_count; i++) {
-        if ((i == s->fft_length2) || (s->bin2band[i] > j)) {
-            double d6 = (i - 1) * s->sample_rate / s->fft_length;
+    for (int bin = 0; bin < s->bin_count; bin++) {
+        if ((bin == s->fft_length2) || (s->bin2band[bin] > j)) {
+            double d6 = (bin - 1) * s->sample_rate / s->fft_length;
             double d7 = fmin(0.008 + 2.2 / d6, 0.03);
             s->band_alpha[j] = exp(-sar / d7);
             s->band_beta[j] = 1.0 - s->band_alpha[j];
-            j = s->bin2band[i];
+            j = s->bin2band[bin];
         }
     }
 
@@ -862,10 +862,10 @@ static int config_input(AVFilterLink *inlink)
 
     wscale = sqrt(8.0 / (9.0 * s->fft_length));
     sum = 0.0;
-    for (int i = 0; i < s->window_length; i++) {
-        double d10 = sin(i * M_PI / s->window_length);
+    for (int win = 0; win < s->window_length; win++) {
+        double d10 = sin(win * M_PI / s->window_length);
         d10 *= wscale * d10;
-        s->window[i] = d10;
+        s->window[win] = d10;
         sum += d10 * d10;
     }
 
@@ -885,9 +885,9 @@ static int config_input(AVFilterLink *inlink)
 
     s->noise_band_edge[0] = FFMIN(s->fft_length2, s->fft_length * get_band_edge(s, 0) / s->sample_rate);
     i = 0;
-    for (int j = 1; j < NB_PROFILE_BANDS + 1; j++) {
-        s->noise_band_edge[j] = FFMIN(s->fft_length2, s->fft_length * get_band_edge(s, j) / s->sample_rate);
-        if (s->noise_band_edge[j] > lrint(1.1 * s->noise_band_edge[j - 1]))
+    for (int edge = 1; edge < NB_PROFILE_BANDS + 1; edge++) {
+        s->noise_band_edge[edge] = FFMIN(s->fft_length2, s->fft_length * get_band_edge(s, edge) / s->sample_rate);
+        if (s->noise_band_edge[edge] > lrint(1.1 * s->noise_band_edge[edge - 1]))
             i++;
         s->noise_band_edge[NB_PROFILE_BANDS + 1] = i;
     }
@@ -912,7 +912,7 @@ static void sample_noise_block(AudioFFTDeNoiseContext *s,
 {
     double *src_dbl = (double *)in->extended_data[ch];
     float *src_flt = (float *)in->extended_data[ch];
-    double mag2, var = 0.0, avr = 0.0, avi = 0.0;
+    double mag2 = 0.0, var = 0.0, avr = 0.0, avi = 0.0;
     AVComplexDouble *fft_out_dbl = dnch->fft_out;
     AVComplexFloat *fft_out_flt = dnch->fft_out;
     double *fft_in_dbl = dnch->fft_in;

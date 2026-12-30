@@ -215,50 +215,50 @@ static av_cold int initFilter(int16_t **outFilter, int32_t **filterPos,
         goto nomem;
 
     if (FFABS(xInc - 0x10000) < 10 && srcPos == dstPos) { // unscaled
-        int i;
+        int i_unscaled;
         filterSize = 1;
         if (!FF_ALLOCZ_TYPED_ARRAY(filter, dstW * filterSize))
             goto nomem;
 
-        for (i = 0; i < dstW; i++) {
-            filter[i * filterSize] = fone;
-            (*filterPos)[i]        = i;
+        for (i_unscaled = 0; i_unscaled < dstW; i_unscaled++) {
+            filter[i_unscaled * filterSize] = fone;
+            (*filterPos)[i_unscaled]        = i_unscaled;
         }
     } else if (scaler == SWS_POINT) { // lame looking point sampling mode
-        int i;
+        int i_point;
         int64_t xDstInSrc;
         filterSize = 1;
         if (!FF_ALLOC_TYPED_ARRAY(filter, dstW * filterSize))
             goto nomem;
 
         xDstInSrc = ((dstPos*(int64_t)xInc)>>8) - ((srcPos*0x8000LL)>>7);
-        for (i = 0; i < dstW; i++) {
+        for (i_point = 0; i_point < dstW; i_point++) {
             int xx = (xDstInSrc - ((filterSize - 1) << 15) + (1 << 15)) >> 16;
 
-            (*filterPos)[i] = xx;
-            filter[i]       = fone;
+            (*filterPos)[i_point] = xx;
+            filter[i_point]       = fone;
             xDstInSrc      += xInc;
         }
     } else if ((xInc <= (1 << 16) && (scaler == SWS_AREA)) ||
                (scaler == SWS_FAST_BILINEAR)) { // bilinear upscale
-        int i;
+        int i_bilinear;
         int64_t xDstInSrc;
         filterSize = 2;
         if (!FF_ALLOC_TYPED_ARRAY(filter, dstW * filterSize))
             goto nomem;
 
         xDstInSrc = ((dstPos*(int64_t)xInc)>>8) - ((srcPos*0x8000LL)>>7);
-        for (i = 0; i < dstW; i++) {
+        for (i_bilinear = 0; i_bilinear < dstW; i_bilinear++) {
             int xx = (xDstInSrc - ((filterSize - 1) << 15) + (1 << 15)) >> 16;
             int j;
 
-            (*filterPos)[i] = xx;
+            (*filterPos)[i_bilinear] = xx;
             // bilinear upscale / linear interpolate / area averaging
             for (j = 0; j < filterSize; j++) {
                 int64_t coeff = fone - FFABS((int64_t)xx * (1 << 16) - xDstInSrc) * (fone >> 16);
                 if (coeff < 0)
                     coeff = 0;
-                filter[i * filterSize + j] = coeff;
+                filter[i_bilinear * filterSize + j] = coeff;
                 xx++;
             }
             xDstInSrc += xInc;
@@ -934,11 +934,11 @@ int sws_setColorspaceDetails(SwsContext *sws, const int inv_table[4],
     if (c->nb_slice_ctx) {
         int parent_ret = 0;
         for (int i = 0; i < c->nb_slice_ctx; i++) {
-            int ret = sws_setColorspaceDetails(c->slice_ctx[i], inv_table,
-                                               srcRange, table, dstRange,
-                                               brightness, contrast, saturation);
-            if (ret < 0)
-                parent_ret = ret;
+            int slice_ret = sws_setColorspaceDetails(c->slice_ctx[i], inv_table,
+                                                     srcRange, table, dstRange,
+                                                     brightness, contrast, saturation);
+            if (slice_ret < 0)
+                parent_ret = slice_ret;
         }
 
         return parent_ret;
@@ -1002,7 +1002,7 @@ int sws_setColorspaceDetails(SwsContext *sws, const int inv_table[4],
             int srcH = sws->src_h;
             int dstW = sws->dst_w;
             int dstH = sws->dst_h;
-            int ret;
+            int cascade_ret;
             av_log(c, AV_LOG_VERBOSE, "YUV color matrix differs for YUV->YUV, using intermediate RGB to convert\n");
 
             if (isNBPS(sws->dst_format) || is16BPS(sws->dst_format)) {
@@ -1027,10 +1027,10 @@ int sws_setColorspaceDetails(SwsContext *sws, const int inv_table[4],
                 tmp_height = srcH;
             }
 
-            ret = av_image_alloc(c->cascaded_tmp[0], c->cascaded_tmpStride[0],
+            cascade_ret = av_image_alloc(c->cascaded_tmp[0], c->cascaded_tmpStride[0],
                                 tmp_width, tmp_height, tmp_format, 64);
-            if (ret < 0)
-                return ret;
+            if (cascade_ret < 0)
+                return cascade_ret;
 
             c->cascaded_context[0] = alloc_set_opts(srcW, srcH, sws->src_format,
                                                     tmp_width, tmp_height, tmp_format,
@@ -1040,9 +1040,9 @@ int sws_setColorspaceDetails(SwsContext *sws, const int inv_table[4],
 
             c->cascaded_context[0]->alpha_blend = sws->alpha_blend;
             set_cascade_chr_pos(c->cascaded_context[0], sws, 1, 0);
-            ret = sws_init_context(c->cascaded_context[0], NULL , NULL);
-            if (ret < 0)
-                return ret;
+            cascade_ret = sws_init_context(c->cascaded_context[0], NULL , NULL);
+            if (cascade_ret < 0)
+                return cascade_ret;
             //we set both src and dst depending on that the RGB side will be ignored
             sws_setColorspaceDetails(c->cascaded_context[0], inv_table,
                                      srcRange, table, dstRange,
@@ -1056,9 +1056,9 @@ int sws_setColorspaceDetails(SwsContext *sws, const int inv_table[4],
             c->cascaded_context[1]->src_range = srcRange;
             c->cascaded_context[1]->dst_range = dstRange;
             set_cascade_chr_pos(c->cascaded_context[1], sws, 0, 1);
-            ret = sws_init_context(c->cascaded_context[1], NULL , NULL);
-            if (ret < 0)
-                return ret;
+            cascade_ret = sws_init_context(c->cascaded_context[1], NULL , NULL);
+            if (cascade_ret < 0)
+                return cascade_ret;
             sws_setColorspaceDetails(c->cascaded_context[1], inv_table,
                                      srcRange, table, dstRange,
                                      0, 1 << 16, 1 << 16);
@@ -2605,9 +2605,9 @@ int ff_sws_thread_exec(void *priv,
         /* Fallback for build configurations without threading, or if worker
          * threads could not be spawned due to resource limits */
         for (int i = 0; i < nb_jobs; i++) {
-            int ret = func(priv, i, 0, nb_jobs, 1);
-            if (ret)
-                return ret;
+            int job_ret = func(priv, i, 0, nb_jobs, 1);
+            if (job_ret)
+                return job_ret;
         }
         return 0;
     } else if (ret < 0) {

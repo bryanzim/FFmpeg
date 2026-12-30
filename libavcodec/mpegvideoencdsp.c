@@ -109,7 +109,7 @@ static int pix_norm1_c(const uint8_t *pix, ptrdiff_t line_size)
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j += 8) {
 #if HAVE_FAST_64BIT
-            register uint64_t x = *(uint64_t *) pix;
+            register uint64_t x = *(const uint64_t *) pix;
             s += sq[x         & 0xff];
             s += sq[(x >>  8) & 0xff];
             s += sq[(x >> 16) & 0xff];
@@ -119,12 +119,12 @@ static int pix_norm1_c(const uint8_t *pix, ptrdiff_t line_size)
             s += sq[(x >> 48) & 0xff];
             s += sq[(x >> 56) & 0xff];
 #else
-            register uint32_t x = *(uint32_t *) pix;
+            register uint32_t x = *(const uint32_t *) pix;
             s += sq[x         & 0xff];
             s += sq[(x >>  8) & 0xff];
             s += sq[(x >> 16) & 0xff];
             s += sq[(x >> 24) & 0xff];
-            x  = *(uint32_t *) (pix + 4);
+            x  = *(const uint32_t *) (pix + 4);
             s += sq[x         & 0xff];
             s += sq[(x >>  8) & 0xff];
             s += sq[(x >> 16) & 0xff];

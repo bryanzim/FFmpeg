@@ -381,14 +381,14 @@ static void update_output_pads(SwsOpList *ops, SwsOp *op)
     }
 
 #define FORWARD(I, J, EXPR) do {                                                \
-    SwsOpPad *dst = &out[I];                                                    \
-    const SwsOpPad *src = &in[J];                                               \
-    SwsCompFlags flags = src->flags;                                            \
-    if (!src->type || dst->type && dst->type != src->type)                      \
+    SwsOpPad *fwd_dst = &out[I];                                                \
+    const SwsOpPad *fwd_src = &in[J];                                           \
+    SwsCompFlags flags = fwd_src->flags;                                        \
+    if (!fwd_src->type || fwd_dst->type && fwd_dst->type != fwd_src->type)      \
         invalid |= SWS_COMP(I);                                                 \
-    dst->flags = merge_comp_flags(dst->flags, (EXPR));                          \
-    dst->dep_in |= src->dep_in;                                                 \
-    dst->type = src->type;                                                      \
+    fwd_dst->flags = merge_comp_flags(fwd_dst->flags, (EXPR));                  \
+    fwd_dst->dep_in |= fwd_src->dep_in;                                         \
+    fwd_dst->type = fwd_src->type;                                              \
 } while (0)
 
 #define RESET(I) do {                                                           \
@@ -1011,10 +1011,10 @@ void ff_sws_op_desc(AVBPrint *bp, const SwsOp *op)
         break;
     case SWS_OP_FILTER_H:
     case SWS_OP_FILTER_V: {
-        const SwsFilterWeights *kernel = op->filter.kernel;
+        const SwsFilterWeights *filter_kernel = op->filter.kernel;
         av_bprintf(bp, "%-20s: %d -> %d %s (%d taps)", name,
-                   kernel->src_size, kernel->dst_size,
-                   ff_sws_scaler_name(kernel->scaler), kernel->filter_size);
+                   filter_kernel->src_size, filter_kernel->dst_size,
+                   ff_sws_scaler_name(filter_kernel->scaler), filter_kernel->filter_size);
         break;
     }
     case SWS_OP_LUT_3D:

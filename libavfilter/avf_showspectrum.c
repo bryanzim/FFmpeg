@@ -417,34 +417,34 @@ static int run_channel_fft(AVFilterContext *ctx, void *arg, int jobnr, int nb_jo
         phi = 2.f * M_PI * (s->stop - s->start) / (float)inlink->sample_rate / (M - 1);
         theta = 2.f * M_PI * s->start / (float)inlink->sample_rate;
 
-        for (int n = 0; n < M; n++) {
-            h[n].re = cosf(n * n / 2.f * phi);
-            h[n].im = sinf(n * n / 2.f * phi);
+        for (int idx = 0; idx < M; idx++) {
+            h[idx].re = cosf(idx * idx / 2.f * phi);
+            h[idx].im = sinf(idx * idx / 2.f * phi);
         }
 
-        for (int n = M; n < L; n++) {
-            h[n].re = 0.f;
-            h[n].im = 0.f;
+        for (int idx = M; idx < L; idx++) {
+            h[idx].re = 0.f;
+            h[idx].im = 0.f;
         }
 
-        for (int n = L - N; n < L; n++) {
-            h[n].re = cosf((L - n) * (L - n) / 2.f * phi);
-            h[n].im = sinf((L - n) * (L - n) / 2.f * phi);
+        for (int idx = L - N; idx < L; idx++) {
+            h[idx].re = cosf((L - idx) * (L - idx) / 2.f * phi);
+            h[idx].im = sinf((L - idx) * (L - idx) / 2.f * phi);
         }
 
-        for (int n = N; n < L; n++) {
-            g[n].re = 0.f;
-            g[n].im = 0.f;
+        for (int idx = N; idx < L; idx++) {
+            g[idx].re = 0.f;
+            g[idx].im = 0.f;
         }
 
-        for (int n = 0; n < N; n++) {
-            psi = n * theta + n * n / 2.f * phi;
+        for (int idx = 0; idx < N; idx++) {
+            psi = idx * theta + idx * idx / 2.f * phi;
             c =  cosf(psi);
             S = -sinf(psi);
-            a = c * g[n].re - S * g[n].im;
-            b = S * g[n].re + c * g[n].im;
-            g[n].re = a;
-            g[n].im = b;
+            a = c * g[idx].re - S * g[idx].im;
+            b = S * g[idx].re + c * g[idx].im;
+            g[idx].re = a;
+            g[idx].im = b;
         }
 
         memcpy(f, h, s->buf_size * sizeof(*f));
@@ -453,14 +453,14 @@ static int run_channel_fft(AVFilterContext *ctx, void *arg, int jobnr, int nb_jo
         memcpy(f, g, s->buf_size * sizeof(*f));
         s->tx_fn(s->fft[ch], g, f, sizeof(AVComplexFloat));
 
-        for (int n = 0; n < L; n++) {
-            c = g[n].re;
-            S = g[n].im;
-            a = c * h[n].re - S * h[n].im;
-            b = S * h[n].re + c * h[n].im;
+        for (int idx = 0; idx < L; idx++) {
+            c = g[idx].re;
+            S = g[idx].im;
+            a = c * h[idx].re - S * h[idx].im;
+            b = S * h[idx].re + c * h[idx].im;
 
-            g[n].re = a / L;
-            g[n].im = b / L;
+            g[idx].re = a / L;
+            g[idx].im = b / L;
         }
 
         memcpy(f, g, s->buf_size * sizeof(*f));
@@ -1263,9 +1263,9 @@ static int config_output(AVFilterLink *outlink)
     if (s->orientation == HORIZONTAL && s->sliding == FULLFRAME)
         s->auto_frame_rate = av_mul_q(s->auto_frame_rate, av_make_q(1, s->h));
     if (!s->single_pic && strcmp(s->rate_str, "auto")) {
-        int ret = av_parse_video_rate(&s->frame_rate, s->rate_str);
-        if (ret < 0)
-            return ret;
+        int parse_ret = av_parse_video_rate(&s->frame_rate, s->rate_str);
+        if (parse_ret < 0)
+            return parse_ret;
     } else if (s->single_pic) {
         s->frame_rate = av_make_q(1, 1);
     } else {
@@ -1419,7 +1419,7 @@ static int plot_spectrum_column(AVFilterLink *inlink, AVFrame *insamples)
     AVFilterLink *outlink = ctx->outputs[0];
     ShowSpectrumContext *s = ctx->priv;
     AVFrame *outpicref = s->outpicref;
-    int ret, plane, x, y, z = s->orientation == VERTICAL ? s->h : s->w;
+    int ret, plane, x = 0, y, z = s->orientation == VERTICAL ? s->h : s->w;
     const int alpha = outpicref->data[3] != NULL;
 
     /* fill a new spectrum column */

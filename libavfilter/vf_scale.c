@@ -566,8 +566,8 @@ static int scale_eval_dimensions(AVFilterContext *ctx, int *out_w, int *out_h)
     int eval_w, eval_h;
     int ret;
     double res;
-    const AVPixFmtDescriptor *main_desc;
-    const AVFilterLink *main_link;
+    const AVPixFmtDescriptor *main_desc = NULL;
+    const AVFilterLink *main_link = NULL;
 
     if (scale2ref) {
         main_link = ctx->inputs[0];

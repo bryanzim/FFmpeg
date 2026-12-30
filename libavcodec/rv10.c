@@ -483,34 +483,34 @@ static int rv10_decode_packet(AVCodecContext *avctx, const uint8_t *buf,
 
     /* decode each macroblock */
     for (h->mb_num_left = mb_count; h->mb_num_left > 0; h->mb_num_left--) {
-        int ret;
+        int mb_ret;
         ff_update_block_index(&h->c, 8, h->c.avctx->lowres, 1);
         ff_tlog(avctx, "**mb x=%d y=%d\n", h->c.mb_x, h->c.mb_y);
 
         h->c.mv_dir  = MV_DIR_FORWARD;
         h->c.mv_type = MV_TYPE_16X16;
-        ret = ff_h263_decode_mb(h);
+        mb_ret = ff_h263_decode_mb(h);
 
         // Repeat the slice end check from ff_h263_decode_mb with our active
         // bitstream size
-        if (ret != SLICE_ERROR && active_bits_size >= get_bits_count(&h->gb)) {
+        if (mb_ret != SLICE_ERROR && active_bits_size >= get_bits_count(&h->gb)) {
             int v = show_bits(&h->gb, 16);
 
             if (get_bits_count(&h->gb) + 16 > active_bits_size)
                 v >>= get_bits_count(&h->gb) + 16 - active_bits_size;
 
             if (!v)
-                ret = SLICE_END;
+                mb_ret = SLICE_END;
         }
-        if (ret != SLICE_ERROR && active_bits_size < get_bits_count(&h->gb) &&
+        if (mb_ret != SLICE_ERROR && active_bits_size < get_bits_count(&h->gb) &&
             8 * buf_size2 >= get_bits_count(&h->gb)) {
             active_bits_size = buf_size2 * 8;
             av_log(avctx, AV_LOG_DEBUG, "update size from %d to %d\n",
                    8 * buf_size, active_bits_size);
-            ret = SLICE_OK;
+            mb_ret = SLICE_OK;
         }
 
-        if (ret == SLICE_ERROR || active_bits_size < get_bits_count(&h->gb)) {
+        if (mb_ret == SLICE_ERROR || active_bits_size < get_bits_count(&h->gb)) {
             av_log(h->c.avctx, AV_LOG_ERROR, "ERROR at MB %d %d\n", h->c.mb_x,
                    h->c.mb_y);
             return AVERROR_INVALIDDATA;
@@ -528,7 +528,7 @@ static int rv10_decode_packet(AVCodecContext *avctx, const uint8_t *buf,
         }
         if (h->c.mb_x == h->c.resync_mb_x)
             h->c.first_slice_line = 0;
-        if (ret == SLICE_END)
+        if (mb_ret == SLICE_END)
             break;
     }
 

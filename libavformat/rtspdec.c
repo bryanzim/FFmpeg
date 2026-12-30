@@ -1041,7 +1041,7 @@ retry:
         if (ret == AVERROR(ETIMEDOUT) && !rt->packets) {
             if (rt->lower_transport == RTSP_LOWER_TRANSPORT_UDP &&
                 rt->lower_transport_mask & (1 << RTSP_LOWER_TRANSPORT_TCP)) {
-                RTSPMessageHeader reply1, *reply = &reply1;
+                RTSPMessageHeader tcp_reply1, *tcp_reply = &tcp_reply1;
                 av_log(s, AV_LOG_WARNING, "UDP timeout, retrying with TCP\n");
                 if (rtsp_read_pause(s) != 0)
                     return -1;
@@ -1049,7 +1049,7 @@ retry:
                 // other servers close the connection.
                 if (rt->server_type == RTSP_SERVER_REAL)
                     ff_rtsp_send_cmd(s, "TEARDOWN", rt->control_uri, NULL,
-                                     reply, NULL);
+                                     tcp_reply, NULL);
                 rt->session_id[0] = '\0';
                 if (resetup_tcp(s) == 0) {
                     rt->state = RTSP_STATE_IDLE;

@@ -144,7 +144,7 @@ fail:
 
 static int evc_read_packet(AVFormatContext *s, AVPacket *pkt)
 {
-    int ret;
+    int ret = 0;
     uint32_t nalu_size;
     int au_end_found = 0;
     EVCDemuxContext *const c = s->priv_data;

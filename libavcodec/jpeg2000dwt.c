@@ -275,35 +275,35 @@ static void dwt_encode97_int(DWTContext *s, int *t)
         // VER_SD
         l = line + mv;
         for (lp = 0; lp < lh; lp++) {
-            int i, j = 0;
+            int k, j = 0;
 
-            for (i = 0; i < lv; i++)
-                l[i] = t[w*i + lp];
+            for (k = 0; k < lv; k++)
+                l[k] = t[w*k + lp];
 
             sd_1d97_int(line, mv, mv + lv);
 
             // copy back and deinterleave
-            for (i =   mv; i < lv; i+=2, j++)
-                t[w*j + lp] = l[i];
-            for (i = 1-mv; i < lv; i+=2, j++)
-                t[w*j + lp] = l[i];
+            for (k =   mv; k < lv; k+=2, j++)
+                t[w*j + lp] = l[k];
+            for (k = 1-mv; k < lv; k+=2, j++)
+                t[w*j + lp] = l[k];
         }
 
         // HOR_SD
         l = line + mh;
         for (lp = 0; lp < lv; lp++){
-            int i, j = 0;
+            int k, j = 0;
 
-            for (i = 0; i < lh; i++)
-                l[i] = t[w*lp + i];
+            for (k = 0; k < lh; k++)
+                l[k] = t[w*lp + k];
 
             sd_1d97_int(line, mh, mh + lh);
 
             // copy back and deinterleave
-            for (i =   mh; i < lh; i+=2, j++)
-                t[w*lp + j] = l[i];
-            for (i = 1-mh; i < lh; i+=2, j++)
-                t[w*lp + j] = l[i];
+            for (k =   mh; k < lh; k+=2, j++)
+                t[w*lp + j] = l[k];
+            for (k = 1-mh; k < lh; k+=2, j++)
+                t[w*lp + j] = l[k];
         }
 
     }
@@ -658,33 +658,33 @@ static void dwt_decode97_int(DWTContext *s, int32_t *t)
         // HOR_SD
         l = line + mh;
         for (lp = 0; lp < lv; lp++) {
-            int i, j = 0;
+            int k, j = 0;
             // interleaving
-            for (i = mh; i < lh; i += 2, j++)
-                l[i] = data[w * lp + j];
-            for (i = 1 - mh; i < lh; i += 2, j++)
-                l[i] = data[w * lp + j];
+            for (k = mh; k < lh; k += 2, j++)
+                l[k] = data[w * lp + j];
+            for (k = 1 - mh; k < lh; k += 2, j++)
+                l[k] = data[w * lp + j];
 
             sr_1d97_int(line, mh, mh + lh);
 
-            for (i = 0; i < lh; i++)
-                data[w * lp + i] = l[i];
+            for (k = 0; k < lh; k++)
+                data[w * lp + k] = l[k];
         }
 
         // VER_SD
         l = line + mv;
         for (lp = 0; lp < lh; lp++) {
-            int i, j = 0;
+            int k, j = 0;
             // interleaving
-            for (i = mv; i < lv; i += 2, j++)
-                l[i] = data[w * j + lp];
-            for (i = 1 - mv; i < lv; i += 2, j++)
-                l[i] = data[w * j + lp];
+            for (k = mv; k < lv; k += 2, j++)
+                l[k] = data[w * j + lp];
+            for (k = 1 - mv; k < lv; k += 2, j++)
+                l[k] = data[w * j + lp];
 
             sr_1d97_int(line, mv, mv + lv);
 
-            for (i = 0; i < lv; i++)
-                data[w * i + lp] = l[i];
+            for (k = 0; k < lv; k++)
+                data[w * k + lp] = l[k];
         }
     }
 

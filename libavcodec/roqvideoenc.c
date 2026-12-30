@@ -357,7 +357,7 @@ static void motion_search(RoqEncContext *enc, int blocksize)
 
     motion_vect *last_motion;
     motion_vect *this_motion;
-    motion_vect vect, vect2;
+    motion_vect vect = {{0, 0}}, vect2;
     const int max = (roq->width / blocksize) * roq->height / blocksize;
 
     if (blocksize == 4) {

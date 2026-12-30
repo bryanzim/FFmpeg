@@ -69,7 +69,7 @@ typedef struct DCTdnoizContext {
                              float *dst, int dst_linesize,
                              int thread_id);
     void (*color_decorrelation)(float **dst, int dst_linesize,
-                                const uint8_t **src, int src_linesize,
+                                const uint8_t * const *src, int src_linesize,
                                 int w, int h);
     void (*color_correlation)(uint8_t **dst, int dst_linesize,
                               float **src, int src_linesize,
@@ -414,7 +414,7 @@ DEF_FILTER_FREQ_FUNCS(16)
 #define DCT3X3_2_2  0.4082482904638631f /*  1/sqrt(6) */
 
 static av_always_inline void color_decorrelation(float **dst, int dst_linesize,
-                                                 const uint8_t **src, int src_linesize,
+                                                 const uint8_t * const *src, int src_linesize,
                                                  int w, int h,
                                                  int r, int g, int b)
 {
@@ -465,7 +465,7 @@ static av_always_inline void color_correlation(uint8_t **dst, int dst_linesize,
 
 #define DECLARE_COLOR_FUNCS(name, r, g, b)                                          \
 static void color_decorrelation_##name(float **dst, int dst_linesize,               \
-                                       const uint8_t **src, int src_linesize,       \
+                                       const uint8_t * const *src, int src_linesize,       \
                                        int w, int h)                                \
 {                                                                                   \
     color_decorrelation(dst, dst_linesize, src, src_linesize, w, h, r, g, b);       \
@@ -482,7 +482,7 @@ DECLARE_COLOR_FUNCS(rgb, 0, 1, 2)
 DECLARE_COLOR_FUNCS(bgr, 2, 1, 0)
 
 static av_always_inline void color_decorrelation_gbrp(float **dst, int dst_linesize,
-                                                      const uint8_t **src, int src_linesize,
+                                                      const uint8_t * const *src, int src_linesize,
                                                       int w, int h)
 {
     int x, y;
@@ -745,7 +745,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     }
 
     s->color_decorrelation(s->cbuf[0], s->p_linesize,
-                           (const uint8_t **)in->data, in->linesize[0],
+                           (const uint8_t * const *)in->data, in->linesize[0],
                            s->pr_width, s->pr_height);
     for (plane = 0; plane < 3; plane++) {
         ThreadData td = {

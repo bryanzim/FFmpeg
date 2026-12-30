@@ -1035,17 +1035,17 @@ static int output_packet(AVFormatContext *ctx, int flush)
 
 retry:
     for (i = 0; i < ctx->nb_streams; i++) {
-        AVStream *st = ctx->streams[i];
-        StreamInfo *stream = st->priv_data;
-        const size_t avail_data = av_fifo_can_read(stream->fifo);
-        const int space = stream->max_buffer_size - stream->buffer_index;
-        int rel_space = 1024LL * space / stream->max_buffer_size;
-        PacketDesc *next_pkt = stream->premux_packet;
+        AVStream *cur_st = ctx->streams[i];
+        StreamInfo *cur_stream = cur_st->priv_data;
+        const size_t avail_data = av_fifo_can_read(cur_stream->fifo);
+        const int space = cur_stream->max_buffer_size - cur_stream->buffer_index;
+        int rel_space = 1024LL * space / cur_stream->max_buffer_size;
+        PacketDesc *next_pkt = cur_stream->premux_packet;
 
         /* for subtitle, a single PES packet must be generated,
          * so we flush after every single subtitle packet */
         if (s->packet_size > avail_data && !flush
-            && st->codecpar->codec_type != AVMEDIA_TYPE_SUBTITLE)
+            && cur_st->codecpar->codec_type != AVMEDIA_TYPE_SUBTITLE)
             return 0;
         if (avail_data == 0)
             continue;
@@ -1056,8 +1056,8 @@ retry:
 
         if (next_pkt && next_pkt->dts - scr > max_delay && !ignore_delay)
             continue;
-        if (   stream->predecode_packet
-            && stream->predecode_packet->size > stream->buffer_index)
+        if (   cur_stream->predecode_packet
+            && cur_stream->predecode_packet->size > cur_stream->buffer_index)
             rel_space += 1<<28;
         if (rel_space > best_score) {
             best_score  = rel_space;
@@ -1071,12 +1071,12 @@ retry:
         int has_premux = 0;
 
         for (i = 0; i < ctx->nb_streams; i++) {
-            AVStream *st = ctx->streams[i];
-            StreamInfo *stream = st->priv_data;
-            PacketDesc *pkt_desc = stream->predecode_packet;
+            AVStream *cur_st = ctx->streams[i];
+            StreamInfo *cur_stream = cur_st->priv_data;
+            PacketDesc *pkt_desc = cur_stream->predecode_packet;
             if (pkt_desc && pkt_desc->dts < best_dts)
                 best_dts = pkt_desc->dts;
-            has_premux |= !!stream->premux_packet;
+            has_premux |= !!cur_stream->premux_packet;
         }
 
         if (best_dts < INT64_MAX) {
@@ -1254,9 +1254,9 @@ static int mpeg_mux_write_packet(AVFormatContext *ctx, AVPacket *pkt)
     av_fifo_write(stream->fifo, buf, size);
 
     for (;;) {
-        int ret = output_packet(ctx, 0);
-        if (ret <= 0)
-            return ret;
+        int pkt_ret = output_packet(ctx, 0);
+        if (pkt_ret <= 0)
+            return pkt_ret;
     }
 }
 

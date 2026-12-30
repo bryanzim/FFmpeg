@@ -253,10 +253,10 @@ static av_cold int dnxhd_init_vlc(DNXHDEncContext *ctx)
         }
     }
     for (i = 0; i < 62; i++) {
-        int run = ctx->cid_table->run[i];
-        av_assert0(run < 63);
-        ctx->run_codes[run] = ctx->cid_table->run_codes[i];
-        ctx->run_bits[run]  = ctx->cid_table->run_bits[i];
+        int run_val = ctx->cid_table->run[i];
+        av_assert0(run_val < 63);
+        ctx->run_codes[run_val] = ctx->cid_table->run_codes[i];
+        ctx->run_bits[run_val]  = ctx->cid_table->run_bits[i];
     }
     return 0;
 }

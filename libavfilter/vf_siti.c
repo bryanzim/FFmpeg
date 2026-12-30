@@ -191,7 +191,7 @@ static void convolve_sobel(SiTiContext *s, const uint8_t *src, float *dst, int l
     // Dst matrix is smaller than src since we ignore edges that can't be convolved
     #define CONVOLVE(bps)                                           \
     {                                                               \
-        uint##bps##_t *vsrc = (uint##bps##_t*)src;                  \
+        const uint##bps##_t *vsrc = (const uint##bps##_t*)src;      \
         for (int j = 1; j < s->height - 1; j++) {                   \
             for (int i = 1; i < s->width - 1; i++) {                \
                 x_conv_sum = 0.0;                                   \
@@ -232,7 +232,7 @@ static void calculate_motion(SiTiContext *s, const uint8_t *curr,
     // Previous frame is already converted to full range
     #define CALCULATE(bps)                                           \
     {                                                                \
-        uint##bps##_t *vsrc = (uint##bps##_t*)curr;                  \
+        const uint##bps##_t *vsrc = (const uint##bps##_t*)curr;      \
         uint##bps##_t *vdst = (uint##bps##_t*)s->prev_frame;         \
         for (int j = 0; j < s->height; j++) {                        \
             for (int i = 0; i < s->width; i++) {                     \

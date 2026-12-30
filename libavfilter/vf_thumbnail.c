@@ -252,17 +252,17 @@ static int do_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
         break;
     default:
         for (int plane = 0; plane < s->planes; plane++) {
-            const int slice_start = ff_slice_pos(s->planeheight[plane], jobnr, nb_jobs);
-            const int slice_end = ff_slice_pos(s->planeheight[plane], jobnr + 1, nb_jobs);
-            const uint8_t *p = frame->data[plane] + slice_start * frame->linesize[plane];
+            const int plane_slice_start = ff_slice_pos(s->planeheight[plane], jobnr, nb_jobs);
+            const int plane_slice_end = ff_slice_pos(s->planeheight[plane], jobnr + 1, nb_jobs);
+            const uint8_t *plane_p = frame->data[plane] + plane_slice_start * frame->linesize[plane];
             const ptrdiff_t linesize = frame->linesize[plane];
             const int planewidth = s->planewidth[plane];
             int *hhist = hist + 256 * plane;
             if (s->bitdepth > 8) {
-                get_hist16(hhist, p, linesize, planewidth, slice_end - slice_start,
+                get_hist16(hhist, plane_p, linesize, planewidth, plane_slice_end - plane_slice_start,
                            s->bitdepth - 8);
             } else {
-                get_hist8(hhist, p, linesize, planewidth, slice_end - slice_start);
+                get_hist8(hhist, plane_p, linesize, planewidth, plane_slice_end - plane_slice_start);
             }
         }
         break;

@@ -192,7 +192,7 @@ static av_always_inline int cmp_inline(MPVEncContext *const s, const int x, cons
     const uint8_t * const * const src = c->src[src_index];
     int d;
     //FIXME check chroma 4mv, (no crashes ...)
-    int uvdxy;              /* no, it might not be used uninitialized */
+    int uvdxy = 0;              /* no, it might not be used uninitialized */
     if (dxy) {
         if (qpel) {
             if (h << size == 16) {

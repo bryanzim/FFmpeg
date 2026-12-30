@@ -551,7 +551,7 @@ static av_always_inline int get_bilinear_sample(const uint8_t *data, BilinearMap
     unsigned tl, tr, bl, br, v;
 
     if (max_value & inv_byte_mask) {
-        uint16_t *data16 = (uint16_t *)data;
+        const uint16_t *data16 = (const uint16_t *)data;
         tl = data16[m->tli];
         tr = data16[m->tri];
         bl = data16[m->bli];
@@ -1382,7 +1382,7 @@ static int config_input_main(AVFilterLink *inlink)
 static int generate_density_map(SSIM360Context *s, int w, int h)
 {
     double d, r_square, cos_square;
-    int ow, oh, ret;
+    int ow = 0, oh = 0, ret;
 
     ret = map_init(&s->density, w, h);
     if (ret < 0)

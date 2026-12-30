@@ -2042,7 +2042,7 @@ static int opus_get_packet_samples(AVFormatContext *s, AVPacket *pkt)
       120, 240, 480, 960,         /* CELT NB */
       120, 240, 480, 960,         /* CELT NB */
     };
-    int toc, frame_duration, nframes, duration;
+    int toc, frame_duration, nframes = 0, duration;
 
     if (pkt->size < 1)
         return 0;

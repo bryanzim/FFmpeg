@@ -440,7 +440,7 @@ static int magy_decode_frame(AVCodecContext *avctx, AVFrame *p,
 {
     MagicYUVContext *s = avctx->priv_data;
     GetByteContext gb;
-    uint32_t first_offset, offset, next_offset, header_size, slice_width;
+    uint32_t first_offset = 0, offset, next_offset, header_size, slice_width;
     int width, height, format, version, table_size;
     int ret, i, j;
 

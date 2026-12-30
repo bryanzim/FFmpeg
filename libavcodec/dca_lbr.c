@@ -425,7 +425,7 @@ static int ensure_bits(GetBitContext *s, int n)
 
 static int parse_scale_factors(DCALbrDecoder *s, uint8_t *scf)
 {
-    int i, sf, prev, next, dist;
+    int i, sf, prev, next = 0, dist;
 
     // Truncated scale factors remain zero
     if (ensure_bits(&s->gb, 20))
@@ -1639,7 +1639,7 @@ static void synth_tones(DCALbrDecoder *s, int ch, float *values,
         if (t->amp[ch]) {
             float amp = ff_dca_synth_env[synth_idx] * ff_dca_quant_amp[t->amp[ch]];
             float c = amp * cos_tab[(t->phs[ch]     ) & 255];
-            float s = amp * cos_tab[(t->phs[ch] + 64) & 255];
+            float sine = amp * cos_tab[(t->phs[ch] + 64) & 255];
             const float *cf = ff_dca_corr_cf[t->f_delt];
             int x_freq = t->x_freq;
 
@@ -1647,36 +1647,36 @@ static void synth_tones(DCALbrDecoder *s, int ch, float *values,
             case 0:
                 goto p0;
             case 1:
-                values[3] += cf[0] * -s;
+                values[3] += cf[0] * -sine;
                 values[2] += cf[1] *  c;
-                values[1] += cf[2] *  s;
+                values[1] += cf[2] *  sine;
                 values[0] += cf[3] * -c;
                 goto p1;
             case 2:
-                values[2] += cf[0] * -s;
+                values[2] += cf[0] * -sine;
                 values[1] += cf[1] *  c;
-                values[0] += cf[2] *  s;
+                values[0] += cf[2] *  sine;
                 goto p2;
             case 3:
-                values[1] += cf[0] * -s;
+                values[1] += cf[0] * -sine;
                 values[0] += cf[1] *  c;
                 goto p3;
             case 4:
-                values[0] += cf[0] * -s;
+                values[0] += cf[0] * -sine;
                 goto p4;
             }
 
-            values[x_freq - 5] += cf[ 0] * -s;
+            values[x_freq - 5] += cf[ 0] * -sine;
         p4: values[x_freq - 4] += cf[ 1] *  c;
-        p3: values[x_freq - 3] += cf[ 2] *  s;
+        p3: values[x_freq - 3] += cf[ 2] *  sine;
         p2: values[x_freq - 2] += cf[ 3] * -c;
-        p1: values[x_freq - 1] += cf[ 4] * -s;
+        p1: values[x_freq - 1] += cf[ 4] * -sine;
         p0: values[x_freq    ] += cf[ 5] *  c;
-            values[x_freq + 1] += cf[ 6] *  s;
+            values[x_freq + 1] += cf[ 6] *  sine;
             values[x_freq + 2] += cf[ 7] * -c;
-            values[x_freq + 3] += cf[ 8] * -s;
+            values[x_freq + 3] += cf[ 8] * -sine;
             values[x_freq + 4] += cf[ 9] *  c;
-            values[x_freq + 5] += cf[10] *  s;
+            values[x_freq + 5] += cf[10] *  sine;
         }
 
         t->phs[ch] += t->ph_rot;

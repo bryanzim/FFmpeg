@@ -1633,7 +1633,7 @@ dependent_frame:
     /* check if there is dependent frame */
     if (buf_size > s->frame_size) {
         AC3HeaderInfo hdr;
-        int err;
+        int parse_err;
 
         if (buf_size - s->frame_size <= 16) {
             skip = buf_size - s->frame_size;
@@ -1643,9 +1643,9 @@ dependent_frame:
         if ((ret = init_get_bits8(&s->gbc, buf + s->frame_size, buf_size - s->frame_size)) < 0)
             return ret;
 
-        err = ff_ac3_parse_header(&s->gbc, &hdr);
-        if (err)
-            return err;
+        parse_err = ff_ac3_parse_header(&s->gbc, &hdr);
+        if (parse_err)
+            return parse_err;
 
         if (hdr.frame_type == EAC3_FRAME_TYPE_DEPENDENT) {
             if (hdr.num_blocks != s->num_blocks || s->sample_rate != hdr.sample_rate) {
@@ -1715,11 +1715,11 @@ skip:
 
                     extended_channel_map[index] = offset + channel_map[extend++];
                 } else {
-                    int i;
+                    int bit;
 
-                    for (i = 0; i < 64; i++) {
-                        if ((1ULL << i) & ff_eac3_custom_channel_map_locations[ch][1]) {
-                            int index = av_channel_layout_index_from_channel(&avctx->ch_layout, i);
+                    for (bit = 0; bit < 64; bit++) {
+                        if ((1ULL << bit) & ff_eac3_custom_channel_map_locations[ch][1]) {
+                            int index = av_channel_layout_index_from_channel(&avctx->ch_layout, bit);
                             if (index < 0)
                                 return AVERROR_INVALIDDATA;
                             if (extend >= channel_map_size)

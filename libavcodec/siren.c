@@ -712,7 +712,7 @@ static int siren_decode(AVCodecContext *avctx, AVFrame *frame,
     GetBitContext *gb = &s->gb;
     int ret, number_of_valid_coefs = REGION_SIZE * s->number_of_regions;
     int frame_error = 0, rate_control = 0;
-    int bits_per_frame;
+    int bits_per_frame = 0;
 
     if (s->microsoft) {
         bits_per_frame  = avctx->sample_rate / 50;

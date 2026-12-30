@@ -65,14 +65,14 @@ static void sunrast_image_write_image(AVCodecContext *avctx,
 
     if (s->maplength) {     // palettized
         PutByteContext pb_r, pb_g;
-        int len = s->maplength / 3;
+        int pal_len = s->maplength / 3;
 
         pb_r = s->p;
-        bytestream2_skip_p(&s->p, len);
+        bytestream2_skip_p(&s->p, pal_len);
         pb_g = s->p;
-        bytestream2_skip_p(&s->p, len);
+        bytestream2_skip_p(&s->p, pal_len);
 
-        for (x = 0; x < len; x++) {
+        for (x = 0; x < pal_len; x++) {
             uint32_t pixel = palette_data[x];
 
             bytestream2_put_byteu(&pb_r, (pixel >> 16) & 0xFF);

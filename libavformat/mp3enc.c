@@ -154,7 +154,7 @@ static int mp3_write_xing(AVFormatContext *s)
     AVDictionaryEntry *enc = av_dict_get(s->streams[mp3->audio_stream_idx]->metadata, "encoder", NULL, 0);
     AVIOContext *dyn_ctx;
     int32_t        header;
-    int srate_idx, i, channels;
+    int srate_idx = 0, i, channels;
     int bitrate_idx;
     int best_bitrate_idx = -1;
     int best_bitrate_error = INT_MAX;

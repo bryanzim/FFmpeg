@@ -413,7 +413,7 @@ static int apply_sync_offsets(void)
     for (int i = 0; i < nb_input_files; i++) {
         InputFile *ref, *self = input_files[i];
         int64_t adjustment;
-        int64_t self_start_time, ref_start_time, self_seek_start, ref_seek_start;
+        int64_t self_start_time = 0, ref_start_time = 0, self_seek_start, ref_seek_start;
         int start_times_set = 1;
 
         if (self->input_sync_ref == -1 || self->input_sync_ref == i) continue;

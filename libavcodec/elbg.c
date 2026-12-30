@@ -185,11 +185,11 @@ static int simple_lbg(ELBGContext *elbg,
     for (tempcell = cells; tempcell; tempcell=tempcell->next) {
         int dist[2] = {distance_limited(centroid[0], points + tempcell->index*dim, dim, INT_MAX),
                        distance_limited(centroid[1], points + tempcell->index*dim, dim, INT_MAX)};
-        int idx = dist[0] > dist[1];
-        if (newutility[idx] >= INT_MAX - dist[idx])
-            newutility[idx] = INT_MAX;
+        int best = dist[0] > dist[1];
+        if (newutility[best] >= INT_MAX - dist[best])
+            newutility[best] = INT_MAX;
         else
-            newutility[idx] += dist[idx];
+            newutility[best] += dist[best];
     }
 
     return (newutility[0] >= INT_MAX - newutility[1]) ? INT_MAX : newutility[0] + newutility[1];
@@ -420,9 +420,9 @@ static void do_elbg(ELBGContext *restrict elbg, int *points, int numpoints,
                     elbg->points[i*elbg->dim + j];
         }
 
-        for (int i = 0; i < elbg->num_cb; i++)
-            vect_division(elbg->codebook + i*elbg->dim,
-                          elbg->codebook + i*elbg->dim, size_part[i], elbg->dim);
+        for (int cb = 0; cb < elbg->num_cb; cb++)
+            vect_division(elbg->codebook + cb*elbg->dim,
+                          elbg->codebook + cb*elbg->dim, size_part[cb], elbg->dim);
 
     } while(((last_error - elbg->error) > DELTA_ERR_MAX*elbg->error) &&
             (steps < max_steps));

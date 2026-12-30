@@ -188,11 +188,11 @@ static int gem_decode_frame(AVCodecContext *avctx, AVFrame *p,
         bytestream2_skip(&gb, 6);
         if (planes == 4) {
             for (int i = 0; i < (1 << planes); i++) {
-                int v = bytestream2_get_be16(&gb);
-                int r = ((v >> 8) & 0x7) << 5;
-                int g = ((v >> 4) & 0x7) << 5;
-                int b = ((v     ) & 0x7) << 5;
-                palette[i] = 0xFF000000 | r << 16 | g << 8 | b;
+                int pal = bytestream2_get_be16(&gb);
+                int r = ((pal >> 8) & 0x7) << 5;
+                int g = ((pal >> 4) & 0x7) << 5;
+                int blue = ((pal     ) & 0x7) << 5;
+                palette[i] = 0xFF000000 | r << 16 | g << 8 | blue;
             }
         } else {
             av_assert0(0);
@@ -208,8 +208,8 @@ static int gem_decode_frame(AVCodecContext *avctx, AVFrame *p,
             for (int i = 0; i < (1 << planes); i++) {
                 int r = (bytestream2_get_be16(&gb) * 51 + 100) / 200;
                 int g = (bytestream2_get_be16(&gb) * 51 + 100) / 200;
-                int b = (bytestream2_get_be16(&gb) * 51 + 100) / 200;
-                palette[i] = 0xFF000000 | r << 16 | g << 8 | b;
+                int blue = (bytestream2_get_be16(&gb) * 51 + 100) / 200;
+                palette[i] = 0xFF000000 | r << 16 | g << 8 | blue;
             }
         } else if (planes == 16) {
             planes = 1;
@@ -233,11 +233,11 @@ static int gem_decode_frame(AVCodecContext *avctx, AVFrame *p,
         if (header_size == 9 + (1 << planes)) {
             bytestream2_skip(&gb, 2);
             for (int i = 0; i < (1 << planes); i++) {
-                int v = bytestream2_get_be16(&gb);
-                int r = ((v >> 8) & 0x7) << 5;
-                int g = ((v >> 4) & 0x7) << 5;
-                int b = ((v     ) & 0x7) << 5;
-                palette[i] = 0xFF000000 | r << 16 | g << 8 | b;
+                int pal = bytestream2_get_be16(&gb);
+                int r = ((pal >> 8) & 0x7) << 5;
+                int g = ((pal >> 4) & 0x7) << 5;
+                int blue = ((pal     ) & 0x7) << 5;
+                palette[i] = 0xFF000000 | r << 16 | g << 8 | blue;
             }
         } else
             memcpy(palette, gem_color_palette, sizeof(gem_color_palette));

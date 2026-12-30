@@ -2396,7 +2396,7 @@ static int mxf_write_partition(AVFormatContext *s, int bodysid,
     MXFContext *mxf = s->priv_data;
     AVIOContext *pb = s->pb;
     AVIOContext *metadata = NULL, *index = NULL;
-    uint8_t *metadata_buf, *index_buf;
+    uint8_t *metadata_buf = NULL, *index_buf = NULL;
     int metadata_size = 0, index_size = 0;
     uint64_t index_byte_count = 0;
     uint64_t partition_offset = avio_tell(pb);

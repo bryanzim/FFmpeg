@@ -271,8 +271,8 @@ static void skip_mode_params(AV1DecContext *s)
     const AV1RawSequenceHeader *seq = s->raw_seq;
 
     int forward_idx,  backward_idx;
-    int forward_hint, backward_hint;
-    int second_forward_idx, second_forward_hint;
+    int forward_hint = 0, backward_hint = 0;
+    int second_forward_idx, second_forward_hint = 0;
     int ref_hint, dist, i;
 
     if (header->frame_type == AV1_FRAME_KEY ||

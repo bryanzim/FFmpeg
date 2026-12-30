@@ -901,7 +901,7 @@ static void affine_cps_from_nb(const VVCLocalContext *lc,
     const int log2_nbh          = ff_log2(nbh);
     const int is_ctb_boundary   = !((y_nb + nbh) % fc->ps.sps->ctb_size_y) && (y_nb + nbh == y0);
     const Mv *l, *r;
-    int mv_scale_hor, mv_scale_ver, d_hor_x, d_ver_x, d_hor_y, d_ver_y, motion_model_idc_nb;
+    int mv_scale_hor, mv_scale_ver, d_hor_x, d_ver_x, d_hor_y, d_ver_y, motion_model_idc_nb = MOTION_TRANSLATION;
     if (is_ctb_boundary) {
         l = &TAB_MVF(x_nb, y_nb + nbh - 1).mv[lx];
         r = &TAB_MVF(x_nb + nbw - 1, y_nb + nbh - 1).mv[lx];

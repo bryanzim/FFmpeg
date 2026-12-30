@@ -216,17 +216,17 @@ static AVIOContext * wtvfile_open_sector(unsigned first_sector, uint64_t length,
 
     uint32_t *sorted = av_memdup(wf->sectors, wf->nb_sectors * sizeof(*wf->sectors));
     uint32_t *tmp    = av_malloc_array(wf->nb_sectors, sizeof(*tmp));
-    int i = 0;
+    int dup_index = 0;
     if (sorted && tmp) {
         AV_MSORT(sorted, tmp, wf->nb_sectors, uint32_t, cmp_sector);
-        for (i = 1; i < wf->nb_sectors && sorted[i] != sorted[i - 1]; i++)
+        for (dup_index = 1; dup_index < wf->nb_sectors && sorted[dup_index] != sorted[dup_index - 1]; dup_index++)
             ;
-        if (i < wf->nb_sectors)
-            av_log(s, AV_LOG_ERROR, "file allocation table lists sector %"PRIu32" more than once\n", sorted[i]);
+        if (dup_index < wf->nb_sectors)
+            av_log(s, AV_LOG_ERROR, "file allocation table lists sector %"PRIu32" more than once\n", sorted[dup_index]);
     }
     av_free(sorted);
     av_free(tmp);
-    if (i < wf->nb_sectors) {
+    if (dup_index < wf->nb_sectors) {
         av_freep(&wf->sectors);
         av_freep(&wf);
         return NULL;
@@ -778,12 +778,12 @@ static int parse_chunks(AVFormatContext *s, int mode, int64_t seekts, int *len_p
         ff_get_guid(pb, &g);
         len = avio_rl32(pb);
         if (len < 32 || len > INT_MAX - 7) {
-            int ret;
+            int recover_ret;
             if (avio_feof(pb))
                 return AVERROR_EOF;
             av_log(s, AV_LOG_WARNING, "encountered broken chunk\n");
-            if ((ret = recover(wtv, avio_tell(pb) - 20)) < 0)
-                return ret;
+            if ((recover_ret = recover(wtv, avio_tell(pb) - 20)) < 0)
+                return recover_ret;
             continue;
         }
         sid = avio_rl32(pb) & 0x7FFF;

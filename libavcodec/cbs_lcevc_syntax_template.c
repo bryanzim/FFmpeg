@@ -535,7 +535,7 @@ static int FUNC(process_block)(CodedBitstreamContext *ctx, RWContext *rw,
                     int length = FFMIN(bits_left, 8);
                     xu(length, reserved_payload_extension_data,
                        current->extension_data[i],
-                       0, MAX_UINT_BITS(length), 0);
+                       0, MAX_UINT_BITS(length), 0, );
                     bits_left -= length;
                 }
             }
@@ -583,9 +583,9 @@ static int FUNC(process_block_list)(CodedBitstreamContext *ctx, RWContext *rw,
 
         HEADER("Process Block");
 
-        xu(3, payload_size_type, tmp, 0, MAX_UINT_BITS(3), 0);
+        xu(3, payload_size_type, tmp, 0, MAX_UINT_BITS(3), 0, );
         payload_size_type = tmp;
-        xu(5, payload_type, tmp, 0, MAX_UINT_BITS(5), 0);
+        xu(5, payload_type, tmp, 0, MAX_UINT_BITS(5), 0, );
         payload_type = tmp;
 
         if (payload_size_type == 6) {
@@ -641,8 +641,8 @@ static int FUNC(process_block_list)(CodedBitstreamContext *ctx, RWContext *rw,
             tmp = FFMIN(block->payload_size, 7);
             if (tmp == 6)
                 tmp = 7;
-            xu(3, payload_size_type, tmp, 0, 7, 0);
-            xu(5, payload_type, block->payload_type, 0, MAX_UINT_BITS(5), 0);
+            xu(3, payload_size_type, tmp, 0, 7, 0, );
+            xu(5, payload_type, block->payload_type, 0, MAX_UINT_BITS(5), 0, );
 
             if (tmp == 7)
                 xmb(custom_byte_size, block->payload_size);

@@ -196,14 +196,14 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in, int eof)
         s->w1 = w1;
         s->w2 = w2;
     } else if (eof) {
-        const double *src = (const double *)in->data[0];
+        const double *eof_src = (const double *)in->data[0];
         double *ssrc = s->side[1] + s->block_samples;
         double *msrc = s->mid;
 
-        for (int n = 0; n < out->nb_samples; n++, src += 2, dst += 2) {
+        for (int n = 0; n < out->nb_samples; n++, eof_src += 2, dst += 2) {
             if (ctx->is_disabled) {
-                dst[0] = src[0];
-                dst[1] = src[1];
+                dst[0] = eof_src[0];
+                dst[1] = eof_src[1];
             } else {
                 dst[0] = (msrc[n] + ssrc[n]) * level_out;
                 dst[1] = (msrc[n] - ssrc[n]) * level_out;
@@ -315,11 +315,11 @@ static int activate(AVFilterContext *ctx)
 
     if (ff_inlink_acknowledge_status(inlink, &status, &pts)) {
         if (s->block_samples > 0) {
-            AVFrame *in = ff_get_audio_buffer(outlink, s->block_samples);
-            if (!in)
+            AVFrame *silence = ff_get_audio_buffer(outlink, s->block_samples);
+            if (!silence)
                 return AVERROR(ENOMEM);
 
-            ret = filter_frame(inlink, in, 1);
+            ret = filter_frame(inlink, silence, 1);
         }
 
         ff_outlink_set_status(outlink, status, pts);

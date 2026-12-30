@@ -162,14 +162,15 @@ static int url_alloc_for_protocol(URLContext **puc, const URLProtocol *up,
             goto fail;
         }
         if (up->priv_data_class) {
-            char *start;
+            const char *start_const;
             *(const AVClass **)uc->priv_data = up->priv_data_class;
             av_opt_set_defaults(uc->priv_data);
-            if (av_strstart(uc->filename, up->name, (const char**)&start) && *start == ',') {
+            if (av_strstart(uc->filename, up->name, &start_const) && *start_const == ',') {
                 int ret= 0;
+                char *start = uc->filename + (start_const - uc->filename);
                 char *p= start;
                 char sep= *++p;
-                char *key, *val;
+                char *key = NULL, *val;
                 p++;
 
                 if (strcmp(up->name, "subfile"))

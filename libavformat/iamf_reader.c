@@ -257,15 +257,15 @@ static int parameter_block_obu(AVFormatContext *s, IAMFDemuxContext *c,
 
             av_assert0(audio_element && audio_element->celement);
             element = audio_element->celement;
-            for (int i = 0; i < element->nb_layers; i++) {
-                const AVIAMFLayer *layer = element->layers[i];
+            for (int layer_idx = 0; layer_idx < element->nb_layers; layer_idx++) {
+                const AVIAMFLayer *layer = element->layers[layer_idx];
                 if (layer->flags & AV_IAMF_LAYER_FLAG_RECON_GAIN) {
                     unsigned int recon_gain_flags = ffio_read_leb(pb);
                     unsigned int bitcount = 7 + 5 * !!(recon_gain_flags & 0x80);
                     recon_gain_flags = (recon_gain_flags & 0x7F) | ((recon_gain_flags & 0xFF00) >> 1);
                     for (int j = 0; j < bitcount; j++) {
                         if (recon_gain_flags & (1 << j))
-                            recon->recon_gain[i][j] = avio_r8(pb);
+                            recon->recon_gain[layer_idx][j] = avio_r8(pb);
                     }
                 }
             }

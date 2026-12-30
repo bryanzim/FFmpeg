@@ -1911,8 +1911,8 @@ static int read_interval_packets(AVTextFormatContext *tfc, InputFile *ifile,
     }
     av_packet_unref(pkt);
     //Flush remaining frames that are cached in the decoder
-    for (int i = 0; i < ifile->nb_streams; i++) {
-        pkt->stream_index = i;
+    for (int s = 0; s < ifile->nb_streams; s++) {
+        pkt->stream_index = s;
         if (do_read_frames) {
             while (process_frame(tfc, ifile, frame, pkt, &(int){1}) > 0);
         }
@@ -3349,7 +3349,7 @@ end:
 
 static int parse_read_intervals(const char *intervals_spec)
 {
-    int ret, n, i;
+    int ret = 0, n, i;
     char *p, *spec = av_strdup(intervals_spec);
     if (!spec)
         return AVERROR(ENOMEM);

@@ -439,8 +439,8 @@ static int run_init(VVCContext *s, VVCLocalContext *lc, VVCTask *t)
             EntryPoint *ep = sc->eps + j;
             for (int k = ep->ctu_start; k < ep->ctu_end; k++) {
                 const int rs = sc->sh.ctb_addr_in_curr_slice[k];
-                VVCTask *t   = ft->tasks + rs;
-                check_colocation(s, t);
+                VVCTask *task = ft->tasks + rs;
+                check_colocation(s, task);
             }
             submit_entry_point(s, ft, sc, ep);
         }

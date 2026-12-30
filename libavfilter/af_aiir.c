@@ -308,31 +308,31 @@ static int iir_ch_lattice_## name(AVFilterContext *ctx, void *arg,      \
     int n;                                                              \
                                                                         \
     for (n = 0; n < in->nb_samples; n++) {                              \
-        const double in = src[n] * ig;                                  \
-        double out = 0.;                                                \
+        const double sample_in = src[n] * ig;                           \
+        double sample_out = 0.;                                         \
                                                                         \
-        n1 = in;                                                        \
+        n1 = sample_in;                                                 \
         for (int i = nb_stages - 1; i >= 0; i--) {                      \
             n0 = n1 - k[i] * x[i];                                      \
             p0 = n0 * k[i] + x[i];                                      \
-            out += p0 * v[i+1];                                         \
+            sample_out += p0 * v[i+1];                                  \
             x[i] = p0;                                                  \
             n1 = n0;                                                    \
         }                                                               \
                                                                         \
-        out += n1 * v[0];                                               \
+        sample_out += n1 * v[0];                                        \
         memmove(&x[1], &x[0], nb_stages * sizeof(*x));                  \
         x[0] = n1;                                                      \
-        out *= og * g;                                                  \
-        out = out * mix + in * (1. - mix);                              \
-        if (need_clipping && out < min) {                               \
+        sample_out *= og * g;                                           \
+        sample_out = sample_out * mix + sample_in * (1. - mix);         \
+        if (need_clipping && sample_out < min) {                        \
             (*clippings)++;                                             \
             dst[n] = min;                                               \
-        } else if (need_clipping && out > max) {                        \
+        } else if (need_clipping && sample_out > max) {                 \
             (*clippings)++;                                             \
             dst[n] = max;                                               \
         } else {                                                        \
-            dst[n] = out;                                               \
+            dst[n] = sample_out;                                        \
         }                                                               \
     }                                                                   \
                                                                         \
@@ -1087,7 +1087,7 @@ static double distance(double x0, double x1, double y0, double y1)
     return hypot(x0 - x1, y0 - y1);
 }
 
-static void get_response(int channel, int format, double w,
+static void get_response(int channel, int coeff_format, double w,
                          const double *b, const double *a,
                          int nb_b, int nb_a, double *magnitude, double *phase)
 {
@@ -1096,7 +1096,7 @@ static void get_response(int channel, int format, double w,
     double real, imag;
     double div;
 
-    if (format == 0) {
+    if (coeff_format == 0) {
         realz = 0., realp = 0.;
         imagz = 0., imagp = 0.;
         for (int x = 0; x < nb_a; x++) {
@@ -1409,9 +1409,9 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
         av_frame_free(&in);
 
     if (s->response) {
-        AVFilterLink *outlink = ctx->outputs[1];
+        AVFilterLink *resp_outlink = ctx->outputs[1];
         int64_t old_pts = s->video->pts;
-        int64_t new_pts = av_rescale_q(out->pts, ctx->inputs[0]->time_base, outlink->time_base);
+        int64_t new_pts = av_rescale_q(out->pts, ctx->inputs[0]->time_base, resp_outlink->time_base);
 
         if (new_pts > old_pts) {
             AVFrame *clone;
@@ -1420,7 +1420,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
             clone = av_frame_clone(s->video);
             if (!clone)
                 return AVERROR(ENOMEM);
-            ret = ff_filter_frame(outlink, clone);
+            ret = ff_filter_frame(resp_outlink, clone);
             if (ret < 0)
                 return ret;
         }

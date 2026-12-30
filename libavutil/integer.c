@@ -90,14 +90,14 @@ int av_cmp_i(AVInteger a, AVInteger b){
     if(v) return (v>>16)|1;
 
     for(i=AV_INTEGER_SIZE-2; i>=0; i--){
-        int v= a.v[i] - b.v[i];
-        if(v) return (v>>16)|1;
+        int diff= a.v[i] - b.v[i];
+        if(diff) return (diff>>16)|1;
     }
     return 0;
 }
 
 AVInteger av_shr_i(AVInteger a, int s){
-    AVInteger out;
+    AVInteger out = { { 0 } };
     int i;
 
     for(i=0; i<AV_INTEGER_SIZE; i++){
@@ -147,7 +147,7 @@ AVInteger av_div_i(AVInteger a, AVInteger b){
 }
 
 AVInteger av_int2i(int64_t a){
-    AVInteger out;
+    AVInteger out = { { 0 } };
     int i;
 
     for(i=0; i<AV_INTEGER_SIZE; i++){

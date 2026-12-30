@@ -1043,7 +1043,7 @@ static int cbs_av1_write_obu(CodedBitstreamContext *ctx,
 #if CBS_WRITE
     CodedBitstreamAV1Context *priv = ctx->priv_data;
     AV1RawOBU *obu = unit->content;
-    PutBitContext pbc_tmp;
+    PutBitContext pbc_tmp = { 0 };
     AV1RawTileData *td;
     size_t header_size;
     int err, start_pos, end_pos, data_pos;

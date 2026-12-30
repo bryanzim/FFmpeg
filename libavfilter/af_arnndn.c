@@ -73,17 +73,17 @@
 #define Q15ONE 1.0f
 
 typedef struct DenseLayer {
-    const float *bias;
-    const float *input_weights;
+    float *bias;
+    float *input_weights;
     int nb_inputs;
     int nb_neurons;
     int activation;
 } DenseLayer;
 
 typedef struct GRULayer {
-    const float *bias;
-    const float *input_weights;
-    const float *recurrent_weights;
+    float *bias;
+    float *input_weights;
+    float *recurrent_weights;
     int nb_inputs;
     int nb_neurons;
     int activation;
@@ -91,22 +91,22 @@ typedef struct GRULayer {
 
 typedef struct RNNModel {
     int input_dense_size;
-    const DenseLayer *input_dense;
+    DenseLayer *input_dense;
 
     int vad_gru_size;
-    const GRULayer *vad_gru;
+    GRULayer *vad_gru;
 
     int noise_gru_size;
-    const GRULayer *noise_gru;
+    GRULayer *noise_gru;
 
     int denoise_gru_size;
-    const GRULayer *denoise_gru;
+    GRULayer *denoise_gru;
 
     int denoise_output_size;
-    const DenseLayer *denoise_output;
+    DenseLayer *denoise_output;
 
     int vad_output_size;
-    const DenseLayer *vad_output;
+    DenseLayer *vad_output;
 } RNNModel;
 
 typedef struct RNNState {
@@ -159,17 +159,17 @@ static void rnnoise_model_free(RNNModel *model)
 #define FREE_MAYBE(ptr) do { if (ptr) free(ptr); } while (0)
 #define FREE_DENSE(name) do { \
     if (model->name) { \
-        av_free((void *) model->name->input_weights); \
-        av_free((void *) model->name->bias); \
-        av_free((void *) model->name); \
+        av_free(model->name->input_weights); \
+        av_free(model->name->bias); \
+        av_free(model->name); \
     } \
     } while (0)
 #define FREE_GRU(name) do { \
     if (model->name) { \
-        av_free((void *) model->name->input_weights); \
-        av_free((void *) model->name->recurrent_weights); \
-        av_free((void *) model->name->bias); \
-        av_free((void *) model->name); \
+        av_free(model->name->input_weights); \
+        av_free(model->name->recurrent_weights); \
+        av_free(model->name->bias); \
+        av_free(model->name); \
     } \
     } while (0)
 
@@ -1116,10 +1116,10 @@ static int compute_frame_features(AudioRNNContext *s, DenoiseState *st, AVComple
         for (int j = 0; j < CEPS_MEM; j++) {
             float dist = 0.f;
             for (int k = 0; k < NB_BANDS; k++) {
-                float tmp;
+                float delta;
 
-                tmp = st->cepstral_mem[i][k] - st->cepstral_mem[j][k];
-                dist += tmp*tmp;
+                delta = st->cepstral_mem[i][k] - st->cepstral_mem[j][k];
+                dist += delta*delta;
             }
 
             if (j != i)

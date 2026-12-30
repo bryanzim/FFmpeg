@@ -354,7 +354,7 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
         uint8_t *dst = out->data[p] + slice_start * out->linesize[p];
         const int thra = s->thra[p];
         const int thrb = s->thrb[p];
-        const uint8_t **data = (const uint8_t **)s->data[p];
+        const uint8_t * const *data = (const uint8_t * const *)s->data[p];
         const int *linesize = (const int *)s->linesize[p];
         const uint8_t *srcf[SIZE];
 

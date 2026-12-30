@@ -111,7 +111,7 @@ static void FUNC(put_luma_h)(int16_t *_dst, const uint8_t *_src, const ptrdiff_t
 static void FUNC(put_luma_v)(int16_t *_dst, const uint8_t *_src, const ptrdiff_t _src_stride,
     const int height, const int8_t *hf, const int8_t *vf, const int width)
 {
-    const pixel *src           = (pixel*)_src;
+    const pixel *src           = (const pixel*)_src;
     tpixel *dst                = (tpixel *)_dst;
     const ptrdiff_t src_stride = _src_stride / sizeof(pixel);
     const int8_t *filter       = vf;

@@ -476,18 +476,18 @@ static void conv_down(double *in, int in_length, double *low, double *high,
     memset(buffer + buff_idx, 0, (buffer_length - buff_idx) * sizeof(*buffer));
 
     for (int i = 0; i < out_length - 1; i++) {
-        double thigh = 0.0, tlow = 0.0;
+        double acc_high = 0.0, acc_low = 0.0;
 
         for (int j = 0; j < wavelet_length; j++) {
             const int idx = mod_pow2(-j + buff_idx - 1, buffer_length);
             const double btemp = buffer[idx];
 
-            thigh += btemp * hp[j];
-            tlow += btemp * lp[j];
+            acc_high += btemp * hp[j];
+            acc_low += btemp * lp[j];
         }
 
-        high[i] = thigh;
-        low[i] = tlow;
+        high[i] = acc_high;
+        low[i] = acc_low;
         buffer[buff_idx++] = in[2 * i + 1 + skip];
         buffer[buff_idx++] = in[2 * i + 2 + skip];
         buff_idx = mod_pow2(buff_idx, buffer_length);
@@ -525,21 +525,21 @@ static int reallocate_inputs(double **out, int *out_length,
     const int temp_length = nb_coefs(in_length, levels, sn);
 
     for (int level = 0; level < levels; level++) {
-        const int temp_length = nb_coefs(in_length, level + 1, sn);
+        const int level_length = nb_coefs(in_length, level + 1, sn);
 
-        if (temp_length > out_length[level]) {
+        if (level_length > out_length[level]) {
             av_freep(&out[level]);
             out_length[level] = 0;
 
-            out[level] = av_calloc(temp_length + 1, sizeof(**out));
+            out[level] = av_calloc(level_length + 1, sizeof(**out));
             if (!out[level])
                 return AVERROR(ENOMEM);
-            out_length[level] = temp_length + 1;
+            out_length[level] = level_length + 1;
         }
 
-        memset(out[level] + temp_length, 0,
-               (out_length[level] - temp_length) * sizeof(**out));
-        out_length[level] = temp_length;
+        memset(out[level] + level_length, 0,
+               (out_length[level] - level_length) * sizeof(**out));
+        out_length[level] = level_length;
     }
 
     if (temp_length > out_length[levels]) {

@@ -75,7 +75,7 @@ static void pfilter_channel_## name(AVFilterContext *ctx,     \
                                                               \
     for (int n = 0; n < nb_samples; n++) {                    \
         type xn1 = src[n], xn2 = src[n];                      \
-        type I, Q;                                            \
+        type I = 0, Q;                                        \
                                                               \
         for (int j = 0; j < nb_coeffs; j++) {                 \
             I = c[j] * (xn1 + o2[j]) - i2[j];                 \
@@ -125,7 +125,7 @@ static void ffilter_channel_## name(AVFilterContext *ctx,     \
                                                               \
     for (int n = 0; n < nb_samples; n++) {                    \
         type xn1 = src[n], xn2 = src[n];                      \
-        type I, Q, theta;                                     \
+        type I = 0, Q, theta;                                 \
                                                               \
         for (int j = 0; j < nb_coeffs; j++) {                 \
             I = c[j] * (xn1 + o2[j]) - i2[j];                 \

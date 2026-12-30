@@ -31,13 +31,13 @@
 #define YUV2PACKEDX_HEADER(suffix)                                  \
     void ff_yuv2 ## suffix ## _X_altivec(SwsInternal *c,            \
                                          const int16_t *lumFilter,  \
-                                         const int16_t **lumSrc,    \
+                                         const int16_t * const *lumSrc,    \
                                          int lumFilterSize,         \
                                          const int16_t *chrFilter,  \
-                                         const int16_t **chrUSrc,   \
-                                         const int16_t **chrVSrc,   \
+                                         const int16_t * const *chrUSrc,   \
+                                         const int16_t * const *chrVSrc,   \
                                          int chrFilterSize,         \
-                                         const int16_t **alpSrc,    \
+                                         const int16_t * const *alpSrc,    \
                                          uint8_t *dest,             \
                                          int dstW, int dstY);
 

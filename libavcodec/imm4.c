@@ -221,17 +221,17 @@ static int decode_intra(AVCodecContext *avctx, GetBitContext *gb, AVFrame *frame
 
     for (y = 0; y < avctx->height; y += 16) {
         for (x = 0; x < avctx->width; x += 16) {
-            unsigned flag, cbplo;
+            unsigned flag, cbp_lo;
             int cbphi;
 
-            cbplo = get_vlc2(gb, cbplo_tab, CBPLO_VLC_BITS, 1);
+            cbp_lo = get_vlc2(gb, cbplo_tab, CBPLO_VLC_BITS, 1);
             flag = get_bits1(gb);
 
             cbphi = get_cbphi(gb, 1);
             if (cbphi < 0)
                 return cbphi;
 
-            ret = decode_blocks(avctx, gb, cbplo | (cbphi << 2), 0, offset, flag);
+            ret = decode_blocks(avctx, gb, cbp_lo | (cbphi << 2), 0, offset, flag);
             if (ret < 0)
                 return ret;
 
@@ -277,7 +277,7 @@ static int decode_inter(AVCodecContext *avctx, GetBitContext *gb,
     for (y = 0; y < avctx->height; y += 16) {
         for (x = 0; x < avctx->width; x += 16) {
             int reverse, intra_block, value;
-            unsigned cbplo, flag2 = 0;
+            unsigned cbp_lo, flag2 = 0;
             int cbphi;
 
             if (get_bits1(gb)) {
@@ -302,13 +302,13 @@ static int decode_inter(AVCodecContext *avctx, GetBitContext *gb,
             if (reverse)
                 flag2 = get_bits1(gb);
 
-            cbplo = value >> 4;
+            cbp_lo = value >> 4;
             cbphi = get_cbphi(gb, reverse);
             if (cbphi < 0)
                 return cbphi;
 
             if (intra_block) {
-                ret = decode_blocks(avctx, gb, cbplo | (cbphi << 2), 0, offset, flag2);
+                ret = decode_blocks(avctx, gb, cbp_lo | (cbphi << 2), 0, offset, flag2);
                 if (ret < 0)
                     return ret;
 
@@ -327,7 +327,7 @@ static int decode_inter(AVCodecContext *avctx, GetBitContext *gb,
             } else {
                 flag2 = get_bits1(gb);
                 skip_bits1(gb);
-                ret = decode_blocks(avctx, gb, cbplo | (cbphi << 2), 1, offset, flag2);
+                ret = decode_blocks(avctx, gb, cbp_lo | (cbphi << 2), 1, offset, flag2);
                 if (ret < 0)
                     return ret;
 

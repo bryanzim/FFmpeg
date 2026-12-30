@@ -478,8 +478,8 @@ static int do_xpsnr(FFFrameSync *fs)
     s->num_frames_64++;
 
     for (int j = 0; j < s->num_comps; j++) {
-        int c = s->is_rgb ? s->rgba_map[j] : j;
-        set_meta(metadata, "lavfi.xpsnr.xpsnr.", s->comps[j], cur_xpsnr[c]);
+        int comp = s->is_rgb ? s->rgba_map[j] : j;
+        set_meta(metadata, "lavfi.xpsnr.xpsnr.", s->comps[j], cur_xpsnr[comp]);
     }
 
     if (s->stats_file) { /* print out frame- and component-wise XPSNR averages */

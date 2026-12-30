@@ -68,11 +68,11 @@ void ff_h264_direct_dist_scale_factor(const H264Context *const h,
 
     if (FRAME_MBAFF(h))
         for (field = 0; field < 2; field++) {
-            const int poc  = h->cur_pic_ptr->field_poc[field];
-            const int poc1 = sl->ref_list[1][0].parent->field_poc[field];
+            const int field_poc  = h->cur_pic_ptr->field_poc[field];
+            const int field_poc1 = sl->ref_list[1][0].parent->field_poc[field];
             for (i = 0; i < 2 * sl->ref_count[0]; i++)
                 sl->dist_scale_factor_field[field][i ^ field] =
-                    get_scale_factor(sl, poc, poc1, i + 16);
+                    get_scale_factor(sl, field_poc, field_poc1, i + 16);
         }
 
     for (i = 0; i < sl->ref_count[0]; i++)

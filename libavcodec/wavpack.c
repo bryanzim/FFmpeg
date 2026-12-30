@@ -480,17 +480,17 @@ static int wv_unpack_dsd_high(WavpackFrameContext *s, uint8_t *dst_left, uint8_t
     init_ptable(s->ptable, rate_i, rate_s);
 
     for (int channel = 0; channel < stereo + 1; channel++) {
-        DSDfilters *sp = filters + channel;
+        DSDfilters *ch_sp = filters + channel;
 
-        sp->fltr1 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
-        sp->fltr2 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
-        sp->fltr3 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
-        sp->fltr4 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
-        sp->fltr5 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
-        sp->fltr6 = 0;
-        sp->factor = bytestream2_get_byte(&s->gbyte) & 0xff;
-        sp->factor |= (bytestream2_get_byte(&s->gbyte) << 8) & 0xff00;
-        sp->factor = (int32_t)((uint32_t)sp->factor << 16) >> 16;
+        ch_sp->fltr1 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
+        ch_sp->fltr2 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
+        ch_sp->fltr3 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
+        ch_sp->fltr4 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
+        ch_sp->fltr5 = bytestream2_get_byte(&s->gbyte) << (PRECISION - 8);
+        ch_sp->fltr6 = 0;
+        ch_sp->factor = bytestream2_get_byte(&s->gbyte) & 0xff;
+        ch_sp->factor |= (bytestream2_get_byte(&s->gbyte) << 8) & 0xff00;
+        ch_sp->factor = (int32_t)((uint32_t)ch_sp->factor << 16) >> 16;
     }
 
     value = bytestream2_get_be32(&s->gbyte);
@@ -1531,9 +1531,9 @@ static int wavpack_decode_block(AVCodecContext *avctx, AVFrame *frame, int block
             return AVERROR_INVALIDDATA;
         }
         if (s->got_extra_bits && sample_fmt != AV_SAMPLE_FMT_FLTP) {
-            const int size   = get_bits_left(&s->gb_extra_bits);
+            const int extra_bits_left = get_bits_left(&s->gb_extra_bits);
             const int wanted = s->samples * s->extra_bits << s->stereo_in;
-            if (size < wanted) {
+            if (extra_bits_left < wanted) {
                 av_log(avctx, AV_LOG_ERROR, "Too small EXTRABITS\n");
                 s->got_extra_bits = 0;
             }
@@ -1686,9 +1686,9 @@ static int wavpack_decode_block(AVCodecContext *avctx, AVFrame *frame, int block
 
         if (s->stereo) {
             if (got_dsd) {
-                for (int i = 0; i < s->samples; i++)
-                    ((uint8_t *)samples_r)[i * stride] =
-                        ((const uint8_t *)samples_l)[i * stride];
+                for (int si = 0; si < s->samples; si++)
+                    ((uint8_t *)samples_r)[si * stride] =
+                        ((const uint8_t *)samples_l)[si * stride];
             } else
                 memcpy(samples_r, samples_l, bpp * s->samples);
         }

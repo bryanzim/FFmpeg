@@ -96,7 +96,7 @@ static void decode_mode(VP9TileData *td)
     int bw4 = ff_vp9_bwh_tab[1][b->bs][0], w4 = FFMIN(s->cols - col, bw4);
     int bh4 = ff_vp9_bwh_tab[1][b->bs][1], h4 = FFMIN(s->rows - row, bh4), y;
     int have_a = row > 0, have_l = col > td->tile_col_start;
-    int vref, filter_id;
+    int vref = 0, filter_id = 0;
 
     if (!s->s.h.segmentation.enabled) {
         b->seg_id = 0;

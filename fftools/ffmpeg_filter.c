@@ -1024,9 +1024,9 @@ int ofilter_bind_enc(OutputFilter *ofilter, unsigned sched_idx_enc,
         } else
             ofp->sample_rates = opts->sample_rates;
         if (opts->ch_layout.nb_channels) {
-            int ret = set_channel_layout(ofp, opts->ch_layouts, &opts->ch_layout);
-            if (ret < 0)
-                return ret;
+            int ch_ret = set_channel_layout(ofp, opts->ch_layouts, &opts->ch_layout);
+            if (ch_ret < 0)
+                return ch_ret;
         } else {
             ofp->ch_layouts = opts->ch_layouts;
         }
@@ -1452,8 +1452,8 @@ static int fg_complex_bind_input(FilterGraph *fg, InputFilter *ifilter, int comm
         int file_idx;
 
         // try finding an unbound filtergraph output with this label
-        for (int i = 0; i < nb_filtergraphs; i++) {
-            FilterGraph *fg_src = filtergraphs[i];
+        for (int g = 0; g < nb_filtergraphs; g++) {
+            FilterGraph *fg_src = filtergraphs[g];
 
             if (fg == fg_src)
                 continue;
@@ -1466,7 +1466,7 @@ static int fg_complex_bind_input(FilterGraph *fg, InputFilter *ifilter, int comm
                     if (commit) {
                         av_log(fg, AV_LOG_VERBOSE,
                                "Binding input with label '%s' to filtergraph output %d:%d\n",
-                               ifilter->linklabel, i, j);
+                               ifilter->linklabel, g, j);
 
                         ret = ifilter_bind_fg(ifp, fg_src, j);
                         if (ret < 0) {
@@ -1530,8 +1530,8 @@ static int fg_complex_bind_input(FilterGraph *fg, InputFilter *ifilter, int comm
                    ifilter->linklabel, ist->file->index, ist->index);
     } else {
         // try finding an unbound filtergraph output
-        for (int i = 0; i < nb_filtergraphs; i++) {
-            FilterGraph *fg_src = filtergraphs[i];
+        for (int g = 0; g < nb_filtergraphs; g++) {
+            FilterGraph *fg_src = filtergraphs[g];
 
             if (fg == fg_src)
                 continue;
@@ -1542,11 +1542,11 @@ static int fg_complex_bind_input(FilterGraph *fg, InputFilter *ifilter, int comm
                 if (!ofilter->bound) {
                     if (commit) {
                         av_log(fg, AV_LOG_VERBOSE,
-                               "Binding unlabeled filtergraph input to filtergraph output %d:%d\n", i, j);
+                               "Binding unlabeled filtergraph input to filtergraph output %d:%d\n", g, j);
 
                         ret = ifilter_bind_fg(ifp, fg_src, j);
                         if (ret < 0) {
-                            av_log(fg, AV_LOG_ERROR, "Error binding filtergraph input %d:%d\n", i, j);
+                            av_log(fg, AV_LOG_ERROR, "Error binding filtergraph input %d:%d\n", g, j);
                             return ret;
                         }
                     } else
@@ -2222,8 +2222,8 @@ static int configure_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
     const char *graph_desc = fg->graph_desc;
 
     // Save the cutoff chosen by the previous graph before freeing it.
-    for (int i = 0; i < fg->nb_inputs; i++) {
-        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[i]);
+    for (int in_idx = 0; in_idx < fg->nb_inputs; in_idx++) {
+        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[in_idx]);
         int64_t end;
 
         if (!ifp->trim_filter || ifp->trim_end.tb.num)
@@ -2312,8 +2312,8 @@ static int configure_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
         goto fail;
 
     // Auto-conversion can change the sample rate at the trim input.
-    for (int i = 0; i < fg->nb_inputs; i++) {
-        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[i]);
+    for (int in_idx = 0; in_idx < fg->nb_inputs; in_idx++) {
+        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[in_idx]);
         int64_t end;
 
         if (!ifp->trim_end.tb.num)
@@ -2337,10 +2337,10 @@ static int configure_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
 
     /* limit the lists of allowed formats to the ones selected, to
      * make sure they stay the same if the filtergraph is reconfigured later */
-    for (int i = 0; i < fg->nb_outputs; i++) {
+    for (int out_idx = 0; out_idx < fg->nb_outputs; out_idx++) {
         const AVFrameSideData *const *sd;
         int nb_sd;
-        OutputFilter *ofilter = fg->outputs[i];
+        OutputFilter *ofilter = fg->outputs[out_idx];
         OutputFilterPriv *ofp = ofp_from_ofilter(ofilter);
         AVFilterContext *sink = ofilter->filter;
 
@@ -2382,9 +2382,9 @@ static int configure_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
             }
     }
 
-    for (int i = 0; i < fg->nb_inputs; i++) {
-        InputFilter *ifilter = fg->inputs[i];
-        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[i]);
+    for (int in_idx = 0; in_idx < fg->nb_inputs; in_idx++) {
+        InputFilter *ifilter = fg->inputs[in_idx];
+        InputFilterPriv *ifp = ifp_from_ifilter(fg->inputs[in_idx]);
         AVFrame *tmp;
         while (av_fifo_read(ifp->frame_queue, &tmp, 1) >= 0) {
             if (ifp->type_src == AVMEDIA_TYPE_SUBTITLE) {
@@ -2403,11 +2403,11 @@ static int configure_filtergraph(FilterGraph *fg, FilterGraphThread *fgt)
     }
 
     /* send the EOFs for the finished inputs */
-    for (int i = 0; i < fg->nb_inputs; i++) {
-        InputFilter *ifilter = fg->inputs[i];
+    for (int in_idx = 0; in_idx < fg->nb_inputs; in_idx++) {
+        InputFilter *ifilter = fg->inputs[in_idx];
         InputFilterPriv *ifp = ifp_from_ifilter(ifilter);
 
-        if (fgt->eof_in[i] || ifp->eof) {
+        if (fgt->eof_in[in_idx] || ifp->eof) {
             ret = av_buffersrc_add_frame(ifilter->filter, NULL);
             if (ret < 0)
                 goto fail;

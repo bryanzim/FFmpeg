@@ -868,7 +868,7 @@ static void test2_fill_picture(AVFilterContext *ctx, AVFrame *frame)
         unsigned ymin = av_rescale(5, s->h, 8);
         unsigned ymax = av_rescale(7, s->h, 8);
         unsigned x, y, i, r;
-        uint8_t alpha[256];
+        uint8_t noise[256];
 
         r = s->pts;
         for (y = ymin; y + 15 < ymax; y += 16) {
@@ -877,12 +877,12 @@ static void test2_fill_picture(AVFilterContext *ctx, AVFrame *frame)
                     continue;
                 for (i = 0; i < 256; i++) {
                     r = r * 1664525 + 1013904223;
-                    alpha[i] = r >> 24;
+                    noise[i] = r >> 24;
                 }
                 set_color(s, &color, 0xFF00FF80);
                 ff_blend_mask(&s->draw, &color, frame->data, frame->linesize,
                                    frame->width, frame->height,
-                                   alpha, 16, 16, 16, 3, 0, x, y);
+                                   noise, 16, 16, 16, 3, 0, x, y);
             }
         }
     }

@@ -179,22 +179,22 @@ static av_cold void dv_init_static(void)
                              NULL, 0, 0, 0, VLC_INIT_USE_STATIC, NULL);
     av_assert1(dv_vlc.table_size == 1664);
 
-    for (int i = 0; i < dv_vlc.table_size; i++) {
-        int code = dv_vlc.table[i].sym;
-        int len  = dv_vlc.table[i].len;
+    for (int n = 0; n < dv_vlc.table_size; n++) {
+        int code = dv_vlc.table[n].sym;
+        int len  = dv_vlc.table[n].len;
         int level, run;
 
         if (len < 0) { // more bits needed
             run   = 0;
             level = code;
         } else {
-            av_assert1(i <= code + offset);
+            av_assert1(n <= code + offset);
             run   = tmp[code].run + 1;
             level = tmp[code].level;
         }
-        dv_rl_vlc[i].len8  = len;
-        dv_rl_vlc[i].level = level;
-        dv_rl_vlc[i].run   = run;
+        dv_rl_vlc[n].len8  = len;
+        dv_rl_vlc[n].level = level;
+        dv_rl_vlc[n].run   = run;
     }
 }
 
@@ -411,7 +411,7 @@ static int dv_decode_video_segment(AVCodecContext *avctx, void *arg)
     int vs_bit_buffer_damaged = 0;
     int mb_bit_buffer_damaged[5] = {0};
     int retried = 0;
-    int sta;
+    int sta = 0;
 
     av_assert1((((uintptr_t) mb_bit_buffer) & 7) == 0);
     av_assert1((((uintptr_t) vs_bit_buffer) & 7) == 0);

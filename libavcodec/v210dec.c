@@ -208,9 +208,9 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *pic,
     } else {
         uint8_t *pointers[4];
         int linesizes[4];
-        int ret = av_image_alloc(pointers, linesizes, avctx->width, avctx->height, avctx->pix_fmt, 1);
-        if (ret < 0)
-            return ret;
+        int alloc_ret = av_image_alloc(pointers, linesizes, avctx->width, avctx->height, avctx->pix_fmt, 1);
+        if (alloc_ret < 0)
+            return alloc_ret;
         decode_row((const uint32_t *)psrc, (uint16_t *)pointers[0], (uint16_t *)pointers[1], (uint16_t *)pointers[2], avctx->width * avctx->height, s->unpack_frame);
         av_image_copy2(pic->data, pic->linesize, pointers, linesizes,
                        avctx->pix_fmt, avctx->width, avctx->height);

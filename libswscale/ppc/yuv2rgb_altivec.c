@@ -655,13 +655,13 @@ av_cold void ff_yuv2rgb_init_tables_altivec(SwsInternal *c,
 
 static av_always_inline void yuv2packedX_altivec(SwsInternal *c,
                                                  const int16_t *lumFilter,
-                                                 const int16_t **lumSrc,
+                                                 const int16_t * const *lumSrc,
                                                  int lumFilterSize,
                                                  const int16_t *chrFilter,
-                                                 const int16_t **chrUSrc,
-                                                 const int16_t **chrVSrc,
+                                                 const int16_t * const *chrUSrc,
+                                                 const int16_t * const *chrVSrc,
                                                  int chrFilterSize,
-                                                 const int16_t **alpSrc,
+                                                 const int16_t * const *alpSrc,
                                                  uint8_t *dest,
                                                  int dstW, int dstY,
                                                  enum AVPixelFormat target)
@@ -863,13 +863,13 @@ static av_always_inline void yuv2packedX_altivec(SwsInternal *c,
 #define YUV2PACKEDX_WRAPPER(suffix, pixfmt)                             \
 void ff_yuv2 ## suffix ## _X_altivec(SwsInternal *c,                    \
                                      const int16_t *lumFilter,          \
-                                     const int16_t **lumSrc,            \
+                                     const int16_t * const *lumSrc,            \
                                      int lumFilterSize,                 \
                                      const int16_t *chrFilter,          \
-                                     const int16_t **chrUSrc,           \
-                                     const int16_t **chrVSrc,           \
+                                     const int16_t * const *chrUSrc,           \
+                                     const int16_t * const *chrVSrc,           \
                                      int chrFilterSize,                 \
-                                     const int16_t **alpSrc,            \
+                                     const int16_t * const *alpSrc,            \
                                      uint8_t *dest, int dstW, int dstY) \
 {                                                                       \
     yuv2packedX_altivec(c, lumFilter, lumSrc, lumFilterSize,            \

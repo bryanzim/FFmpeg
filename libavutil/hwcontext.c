@@ -129,7 +129,7 @@ const char *av_hwdevice_get_type_name(enum AVHWDeviceType type)
 
 enum AVHWDeviceType av_hwdevice_iterate_types(enum AVHWDeviceType prev)
 {
-    enum AVHWDeviceType next;
+    enum AVHWDeviceType next = AV_HWDEVICE_TYPE_NONE;
     int i, set = 0;
     for (i = 0; hw_table[i]; i++) {
         if (prev != AV_HWDEVICE_TYPE_NONE && hw_table[i]->type <= prev)

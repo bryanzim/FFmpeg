@@ -735,7 +735,7 @@ static void wiener_denoise(WMAVoiceContext *s, int fcb_type,
                            float *synth_pf, int size,
                            const float *lpcs)
 {
-    int remainder, lim, n;
+    int remainder = 0, lim, n;
 
     if (fcb_type != FCB_TYPE_SILENCE) {
         LOCAL_ALIGNED_32(float, coeffs_f, [0x82]);
@@ -1497,8 +1497,8 @@ static int synth_frame(AVCodecContext *ctx, GetBitContext *gb, int frame_idx,
                        float *excitation, float *synth)
 {
     WMAVoiceContext *s = ctx->priv_data;
-    int n, n_blocks_x2, log_n_blocks_x2, av_uninit(cur_pitch_val);
-    int pitch[MAX_BLOCKS], av_uninit(last_block_pitch);
+    int n, n_blocks_x2, log_n_blocks_x2, cur_pitch_val = 0;
+    int pitch[MAX_BLOCKS], last_block_pitch = 0;
 
     /* Parse frame type ("frame header"), see frame_descs */
     int bd_idx = s->vbm_tree[get_vlc2(gb, frame_type_vlc, 6, 3)], block_nsamples;

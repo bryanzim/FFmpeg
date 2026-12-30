@@ -249,8 +249,8 @@ static double do_block_ssd(BM3DContext *s, PosCode *pos, const uint8_t *src, int
 
 static double do_block_ssd16(BM3DContext *s, PosCode *pos, const uint8_t *src, int src_stride, int r_y, int r_x)
 {
-    const uint16_t *srcp = (uint16_t *)src + pos->y * src_stride / 2 + pos->x;
-    const uint16_t *refp = (uint16_t *)src + r_y * src_stride / 2 + r_x;
+    const uint16_t *srcp = (const uint16_t *)src + pos->y * src_stride / 2 + pos->x;
+    const uint16_t *refp = (const uint16_t *)src + r_y * src_stride / 2 + r_x;
     const int block_size = s->block_size;
     double dist = 0.;
     int x, y;
@@ -375,7 +375,7 @@ static void get_block_row(const uint8_t *srcp, int src_linesize,
 static void get_block_row16(const uint8_t *srcp, int src_linesize,
                             int y, int x, int block_size, float *dst)
 {
-    const uint16_t *src = (uint16_t *)srcp + y * src_linesize / 2 + x;
+    const uint16_t *src = (const uint16_t *)srcp + y * src_linesize / 2 + x;
 
     for (int j = 0; j < block_size; j++)
         dst[j] = src[j];
@@ -403,11 +403,11 @@ static void basic_block_filtering(BM3DContext *s, const uint8_t *src, int src_li
     int retained = 0;
 
     for (int k = 0; k < nb_match_blocks; k++) {
-        const int y = sc->match_blocks[k].y;
-        const int x = sc->match_blocks[k].x;
+        const int by = sc->match_blocks[k].y;
+        const int bx = sc->match_blocks[k].x;
 
         for (int i = 0; i < block_size; i++) {
-            s->get_block_row(src, src_linesize, y + i, x, block_size, bufferh + pblock_size * i);
+            s->get_block_row(src, src_linesize, by + i, bx, block_size, bufferh + pblock_size * i);
             sc->tx_fn(sc->dctf, buffert, bufferh + pblock_size * i, sizeof(float));
             for (int j = 0; j < block_size; j++)
                 bufferv[j * pblock_size + i] = buffert[j];
@@ -520,12 +520,12 @@ static void final_block_filtering(BM3DContext *s, const uint8_t *src, int src_li
     float l2_wiener = 0;
 
     for (int k = 0; k < nb_match_blocks; k++) {
-        const int y = sc->match_blocks[k].y;
-        const int x = sc->match_blocks[k].x;
+        const int by = sc->match_blocks[k].y;
+        const int bx = sc->match_blocks[k].x;
 
         for (int i = 0; i < block_size; i++) {
-            s->get_block_row(src, src_linesize, y + i, x, block_size, bufferh + pblock_size * i);
-            s->get_block_row(ref, ref_linesize, y + i, x, block_size, rbufferh + pblock_size * i);
+            s->get_block_row(src, src_linesize, by + i, bx, block_size, bufferh + pblock_size * i);
+            s->get_block_row(ref, ref_linesize, by + i, bx, block_size, rbufferh + pblock_size * i);
             sc->tx_fn(sc->dctf, bufferh + pblock_size * i, bufferh + pblock_size * i, sizeof(float));
             sc->tx_fn(sc->dctf, rbufferh + pblock_size * i, rbufferh + pblock_size * i, sizeof(float));
         }
@@ -803,13 +803,13 @@ static int config_input(AVFilterLink *inlink)
             return ret;
 
         if (s->group_size > 1) {
-            float iscale = 0.5f / s->group_size;
+            float giscale = 0.5f / s->group_size;
 
             ret = av_tx_init(&sc->gdctf, &sc->tx_fn_g, AV_TX_FLOAT_DCT, 0, s->group_size >> 0, &scale, 0);
             if (ret < 0)
                 return ret;
 
-            ret = av_tx_init(&sc->gdcti, &sc->itx_fn_g, AV_TX_FLOAT_DCT, 1, s->group_size >> 1, &iscale, 0);
+            ret = av_tx_init(&sc->gdcti, &sc->itx_fn_g, AV_TX_FLOAT_DCT, 1, s->group_size >> 1, &giscale, 0);
             if (ret < 0)
                 return ret;
         }
@@ -967,7 +967,7 @@ static int config_output(AVFilterLink *outlink)
     BM3DContext *s = ctx->priv;
     AVFilterLink *src = ctx->inputs[0];
     FilterLink  *srcl = ff_filter_link(src);
-    AVFilterLink *ref;
+    AVFilterLink *ref = NULL;
     FFFrameSyncIn *in;
     int ret;
 

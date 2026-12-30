@@ -142,7 +142,7 @@ static int pnm_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
         const float *g = (const float *)(p->data[0] + p->linesize[0] * (avctx->height - 1));
         const float *b = (const float *)(p->data[1] + p->linesize[1] * (avctx->height - 1));
 
-        for (int i = 0; i < avctx->height; i++) {
+        for (int row = 0; row < avctx->height; row++) {
             for (int j = 0; j < avctx->width; j++) {
                 AV_WN32(bytestream + 0, av_float2int(r[j]));
                 AV_WN32(bytestream + 4, av_float2int(g[j]));
@@ -159,7 +159,7 @@ static int pnm_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
         /* PFM is encoded from bottom to top */
         const float *g = (const float *)(p->data[0] + p->linesize[0] * (avctx->height - 1));
 
-        for (int i = 0; i < avctx->height; i++) {
+        for (int row = 0; row < avctx->height; row++) {
             for (int j = 0; j < avctx->width; j++) {
                 AV_WN32(bytestream, av_float2int(g[j]));
                 bytestream += 4;
@@ -172,7 +172,7 @@ static int pnm_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
         const float *g = (const float *)p->data[0];
         const float *b = (const float *)p->data[1];
 
-        for (int i = 0; i < avctx->height; i++) {
+        for (int row = 0; row < avctx->height; row++) {
             for (int j = 0; j < avctx->width; j++) {
                 AV_WN16(bytestream + 0, float2half(av_float2int(r[j]), &s->f2h_tables));
                 AV_WN16(bytestream + 2, float2half(av_float2int(g[j]), &s->f2h_tables));
@@ -187,7 +187,7 @@ static int pnm_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
     } else if (avctx->pix_fmt == AV_PIX_FMT_GRAYF32 && c == 'h') {
         const float *g = (const float *)p->data[0];
 
-        for (int i = 0; i < avctx->height; i++) {
+        for (int row = 0; row < avctx->height; row++) {
             for (int j = 0; j < avctx->width; j++) {
                 AV_WN16(bytestream, float2half(av_float2int(g[j]), &s->f2h_tables));
                 bytestream += 2;

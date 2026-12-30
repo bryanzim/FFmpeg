@@ -24,6 +24,17 @@
 #include "mem.h"
 #include "side_data.h"
 
+static AVFrameSideData *frame_side_data_get_mut(AVFrameSideData * const *sd,
+                                                int nb_sd,
+                                                enum AVFrameSideDataType type)
+{
+    for (int i = 0; i < nb_sd; i++) {
+        if (sd[i]->type == type)
+            return sd[i];
+    }
+    return NULL;
+}
+
 static const AVSideDataDescriptor sd_props[] = {
     [AV_FRAME_DATA_PANSCAN]                     = { "AVPanScan",                                    AV_SIDE_DATA_PROP_SIZE_DEPENDENT },
     [AV_FRAME_DATA_A53_CC]                      = { "ATSC A53 Part 4 Closed Captions" },
@@ -213,7 +224,7 @@ AVFrameSideData *av_frame_side_data_new(AVFrameSideData ***sd, int *nb_sd,
     if (flags & AV_FRAME_SIDE_DATA_FLAG_UNIQUE)
         av_frame_side_data_remove(sd, nb_sd, type);
     if ((!desc || !(desc->props & AV_SIDE_DATA_PROP_MULTI)) &&
-        (ret = (AVFrameSideData *)av_frame_side_data_get(*sd, *nb_sd, type))) {
+        (ret = frame_side_data_get_mut(*sd, *nb_sd, type))) {
         ret = replace_side_data_from_buf(ret, buf, flags);
         if (!ret)
             av_buffer_unref(&buf);
@@ -240,7 +251,7 @@ AVFrameSideData *av_frame_side_data_add(AVFrameSideData ***sd, int *nb_sd,
     if (flags & AV_FRAME_SIDE_DATA_FLAG_UNIQUE)
         av_frame_side_data_remove(sd, nb_sd, type);
     if ((!desc || !(desc->props & AV_SIDE_DATA_PROP_MULTI)) &&
-        (sd_dst = (AVFrameSideData *)av_frame_side_data_get(*sd, *nb_sd, type))) {
+        (sd_dst = frame_side_data_get_mut(*sd, *nb_sd, type))) {
         sd_dst = replace_side_data_from_buf(sd_dst, buf, flags);
     } else
         sd_dst = ff_frame_side_data_add_from_buf(sd, nb_sd, type, buf);
@@ -267,7 +278,7 @@ int av_frame_side_data_clone(AVFrameSideData ***sd, int *nb_sd,
     if (flags & AV_FRAME_SIDE_DATA_FLAG_UNIQUE)
         av_frame_side_data_remove(sd, nb_sd, src->type);
     if ((!desc || !(desc->props & AV_SIDE_DATA_PROP_MULTI)) &&
-        (sd_dst = (AVFrameSideData *)av_frame_side_data_get(*sd, *nb_sd, src->type))) {
+        (sd_dst = frame_side_data_get_mut(*sd, *nb_sd, src->type))) {
         AVDictionary *dict = NULL;
 
         if (!(flags & AV_FRAME_SIDE_DATA_FLAG_REPLACE))

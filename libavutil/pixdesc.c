@@ -52,7 +52,7 @@ void av_read_image_line2(void *dst,
         if (step > 8) {
             // Assume all channels are packed into a 32bit value
             const uint8_t *byte_p = data[plane] + y * linesize[plane];
-            const uint32_t *p = (uint32_t *)byte_p;
+            const uint32_t *p = (const uint32_t *)byte_p;
 
             while (w--) {
                 int val = AV_RB32(p);
@@ -66,15 +66,15 @@ void av_read_image_line2(void *dst,
         } else {
             int skip = x * step + comp.offset;
             const uint8_t *p = data[plane] + y * linesize[plane] + (skip >> 3);
-            int shift = 8 - depth - (skip & 7);
+            int bitshift = 8 - depth - (skip & 7);
 
             while (w--) {
-                int val = (*p >> shift) & mask;
+                int val = (*p >> bitshift) & mask;
                 if (read_pal_component)
                     val = data[1][4*val + c];
-                shift -= step;
-                p -= shift >> 3;
-                shift &= 7;
+                bitshift -= step;
+                p -= bitshift >> 3;
+                bitshift &= 7;
                 if (dst_element_size == 4) *dst32++ = val;
                 else                       *dst16++ = val;
             }
@@ -133,7 +133,7 @@ void av_write_image_line2(const void *src,
     if (flags & AV_PIX_FMT_FLAG_BITSTREAM) {
         if (step > 8) {
             // Assume all channels are packed into a 32bit value
-            const uint8_t *byte_p = data[plane] + y * linesize[plane];
+            uint8_t *byte_p = data[plane] + y * linesize[plane];
             uint32_t *p = (uint32_t *)byte_p;
             int offset = comp.offset;
             uint32_t mask  = ((1ULL << depth) - 1) << offset;

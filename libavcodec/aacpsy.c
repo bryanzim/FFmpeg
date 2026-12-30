@@ -708,7 +708,7 @@ static void calc_thr_3gpp(const FFPsyWindowInfo *wi, const int num_bands, AacPsy
     }
 }
 
-static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *psy_fir_coeffs)
+static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *fir_coeffs)
 {
     int i, j;
     for (i = 0; i < AAC_BLOCK_SIZE_LONG; i++) {
@@ -716,8 +716,8 @@ static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *psy_
         sum1 = firbuf[i + (PSY_LAME_FIR_LEN - 1) / 2];
         sum2 = 0.0;
         for (j = 0; j < ((PSY_LAME_FIR_LEN - 1) / 2) - 1; j += 2) {
-            sum1 += psy_fir_coeffs[j] * (firbuf[i + j] + firbuf[i + PSY_LAME_FIR_LEN - j]);
-            sum2 += psy_fir_coeffs[j + 1] * (firbuf[i + j + 1] + firbuf[i + PSY_LAME_FIR_LEN - j - 1]);
+            sum1 += fir_coeffs[j] * (firbuf[i + j] + firbuf[i + PSY_LAME_FIR_LEN - j]);
+            sum2 += fir_coeffs[j + 1] * (firbuf[i + j + 1] + firbuf[i + PSY_LAME_FIR_LEN - j - 1]);
         }
         /* NOTE: The LAME psymodel expects it's input in the range -32768 to 32768.
          *       Tuning this for normalized floats would be difficult. */
@@ -734,7 +734,7 @@ static void psy_3gpp_analyze_channel(FFPsyContext *ctx, int channel,
     AacPsyContext *pctx = (AacPsyContext*) ctx->model_priv_data;
     AacPsyChannel *pch  = &pctx->ch[channel];
     int i, w, g;
-    float desired_bits, desired_pe, delta_pe, reduction= NAN, spread_en[128] = {0};
+    float desired_bits, desired_pe, delta_pe = 0.0f, reduction= NAN, spread_en[128] = {0};
     float a = 0.0f, active_lines = 0.0f, norm_fac = 0.0f;
     float pe = pctx->chan_bitrate > 32000 ? 0.0f : FFMAX(50.0f, 100.0f - pctx->chan_bitrate * 100.0f / 32000.0f);
     const int      num_bands   = ctx->num_bands[wi->num_windows == 8];

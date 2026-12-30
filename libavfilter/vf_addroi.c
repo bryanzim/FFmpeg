@@ -66,7 +66,7 @@ static int addroi_config_input(AVFilterLink *inlink)
     vars[VAR_IH] = inlink->h;
 
     for (i = 0; i < NB_PARAMS; i++) {
-        int max_value;
+        int max_value = 0;
         switch (i) {
         case X: max_value = inlink->w;                  break;
         case Y: max_value = inlink->h;                  break;

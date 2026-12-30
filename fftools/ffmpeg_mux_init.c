@@ -1554,16 +1554,16 @@ static int ost_add(Muxer *mux, const OptionsContext *o, enum AVMediaType type,
 
 
     if (ost->enc) {
-        AVCodecContext *enc = ost->enc->enc_ctx;
+        AVCodecContext *enc_ctx = ost->enc->enc_ctx;
         int do_pass = 0;
 
         /* two pass mode */
         opt_match_per_stream_int(ost, &o->pass, oc, st, &do_pass);
         if (do_pass) {
             if (do_pass & 1)
-                enc->flags |= AV_CODEC_FLAG_PASS1;
+                enc_ctx->flags |= AV_CODEC_FLAG_PASS1;
             if (do_pass & 2)
-                enc->flags |= AV_CODEC_FLAG_PASS2;
+                enc_ctx->flags |= AV_CODEC_FLAG_PASS2;
         }
 
         opt_match_per_stream_str(ost, &o->passlogfiles, oc, st, &ost->logfile_prefix);
@@ -1584,18 +1584,18 @@ static int ost_add(Muxer *mux, const OptionsContext *o, enum AVMediaType type,
                      ost->logfile_prefix ? ost->logfile_prefix :
                                            DEFAULT_PASS_LOGFILENAME_PREFIX,
                      ost_idx);
-            if (!strcmp(enc->codec->name, "libx264") || !strcmp(enc->codec->name, "libvvenc")) {
-                if (av_opt_is_set_to_default_by_name(enc, "stats",
+            if (!strcmp(enc_ctx->codec->name, "libx264") || !strcmp(enc_ctx->codec->name, "libvvenc")) {
+                if (av_opt_is_set_to_default_by_name(enc_ctx, "stats",
                                                      AV_OPT_SEARCH_CHILDREN) > 0)
-                    av_opt_set(enc, "stats", logfilename,
+                    av_opt_set(enc_ctx, "stats", logfilename,
                                AV_OPT_SEARCH_CHILDREN);
-            } else if (!strcmp(enc->codec->name, "libx265")) {
-                if (av_opt_is_set_to_default_by_name(enc, "x265-stats",
+            } else if (!strcmp(enc_ctx->codec->name, "libx265")) {
+                if (av_opt_is_set_to_default_by_name(enc_ctx, "x265-stats",
                                                      AV_OPT_SEARCH_CHILDREN) > 0)
-                    av_opt_set(enc, "x265-stats", logfilename,
+                    av_opt_set(enc_ctx, "x265-stats", logfilename,
                                AV_OPT_SEARCH_CHILDREN);
             } else {
-                if (enc->flags & AV_CODEC_FLAG_PASS2) {
+                if (enc_ctx->flags & AV_CODEC_FLAG_PASS2) {
                     char  *logbuffer = read_file_to_string(logfilename);
 
                     if (!logbuffer) {
@@ -1603,9 +1603,9 @@ static int ost_add(Muxer *mux, const OptionsContext *o, enum AVMediaType type,
                                logfilename);
                         return AVERROR(EIO);
                     }
-                    enc->stats_in = logbuffer;
+                    enc_ctx->stats_in = logbuffer;
                 }
-                if (enc->flags & AV_CODEC_FLAG_PASS1) {
+                if (enc_ctx->flags & AV_CODEC_FLAG_PASS1) {
                     f = fopen_utf8(logfilename, "wb");
                     if (!f) {
                         av_log(ost, AV_LOG_FATAL,
@@ -1934,7 +1934,7 @@ static int map_manual(Muxer *mux, const OptionsContext *o, const StreamMap *map)
         return 0;
 
     if (map->linklabel) {
-        FilterGraph *fg;
+        FilterGraph *fg = NULL;
         OutputFilter *ofilter = NULL;
         int j, k;
 
@@ -2018,7 +2018,7 @@ static int of_add_attachments(Muxer *mux, const OptionsContext *o)
 
     for (int i = 0; i < o->nb_attachments; i++) {
         AVIOContext *pb;
-        uint8_t *attachment;
+        uint8_t *attachment = NULL;
         char *attachment_filename;
         const char *p;
         int64_t len;
@@ -3066,7 +3066,7 @@ static int copy_metadata(Muxer *mux, AVFormatContext *ic,
     AVDictionary **meta_in = NULL;
     AVDictionary **meta_out = NULL;
     int i, ret = 0;
-    char type_in, type_out;
+    char type_in = 0, type_out = 0;
     const char *istream_spec = NULL, *ostream_spec = NULL;
     int idx_in = 0, idx_out = 0;
 

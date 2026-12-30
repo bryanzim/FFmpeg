@@ -863,12 +863,12 @@ static int config_filter(AVFilterLink *outlink, int reset)
     case tiltshelf:
     case lowshelf:
         if (s->poles == 1) {
-            double A = ff_exp10(gain / 20);
+            double Ashelf = ff_exp10(gain / 20);
             double ro = -sin(w0 / 2. - M_PI_4) / sin(w0 / 2. + M_PI_4);
-            double n = (A + 1) / (A - 1);
-            double alpha1 = A == 1. ? 0. : n - FFSIGN(n) * sqrt(n * n - 1);
-            double beta0 = ((1 + A) + (1 - A) * alpha1) * 0.5;
-            double beta1 = ((1 - A) + (1 + A) * alpha1) * 0.5;
+            double n = (Ashelf + 1) / (Ashelf - 1);
+            double alpha1 = Ashelf == 1. ? 0. : n - FFSIGN(n) * sqrt(n * n - 1);
+            double beta0 = ((1 + Ashelf) + (1 - Ashelf) * alpha1) * 0.5;
+            double beta1 = ((1 - Ashelf) + (1 + Ashelf) * alpha1) * 0.5;
 
             s->a_double[0] = 1 + ro * alpha1;
             s->a_double[1] = -ro - alpha1;
@@ -890,12 +890,12 @@ static int config_filter(AVFilterLink *outlink, int reset)
         av_fallthrough;
     case highshelf:
         if (s->poles == 1) {
-            double A = ff_exp10(gain / 20);
+            double Ashelf = ff_exp10(gain / 20);
             double ro = sin(w0 / 2. - M_PI_4) / sin(w0 / 2. + M_PI_4);
-            double n = (A + 1) / (A - 1);
-            double alpha1 = A == 1. ? 0. : n - FFSIGN(n) * sqrt(n * n - 1);
-            double beta0 = ((1 + A) + (1 - A) * alpha1) * 0.5;
-            double beta1 = ((1 - A) + (1 + A) * alpha1) * 0.5;
+            double n = (Ashelf + 1) / (Ashelf - 1);
+            double alpha1 = Ashelf == 1. ? 0. : n - FFSIGN(n) * sqrt(n * n - 1);
+            double beta0 = ((1 + Ashelf) + (1 - Ashelf) * alpha1) * 0.5;
+            double beta1 = ((1 - Ashelf) + (1 + Ashelf) * alpha1) * 0.5;
 
             s->a_double[0] = 1 + ro * alpha1;
             s->a_double[1] = ro + alpha1;
@@ -1397,11 +1397,11 @@ static int activate(AVFilterContext *ctx)
 
     if (ff_inlink_acknowledge_status(inlink, &status, &pts)) {
         if (s->block_samples > 0) {
-            AVFrame *in = ff_get_audio_buffer(outlink, s->block_samples);
-            if (!in)
+            AVFrame *silence = ff_get_audio_buffer(outlink, s->block_samples);
+            if (!silence)
                 return AVERROR(ENOMEM);
 
-            ret = filter_frame(inlink, in, 1);
+            ret = filter_frame(inlink, silence, 1);
         }
 
         ff_outlink_set_status(outlink, status, pts);

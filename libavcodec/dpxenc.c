@@ -182,7 +182,7 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                         const AVFrame *frame, int *got_packet)
 {
     DPXContext *s = avctx->priv_data;
-    int size, ret, need_align, len;
+    int size, ret, need_align = 0, len = 0;
     uint8_t *buf;
     int color_trc, color_spec;
 
@@ -291,7 +291,7 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
             }
         } else {
             size = av_image_copy_to_buffer(buf + HEADER_SIZE, pkt->size - HEADER_SIZE,
-                                           (const uint8_t**)frame->data, frame->linesize,
+                                           (const uint8_t * const *)frame->data, frame->linesize,
                                            avctx->pix_fmt,
                                            avctx->width, avctx->height, 1);
         }

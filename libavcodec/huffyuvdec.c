@@ -327,8 +327,8 @@ static av_cold int decode_end(AVCodecContext *avctx)
     HYuvDecContext *s = avctx->priv_data;
     int i;
 
-    for (int i = 0; i < 3; i++)
-        av_freep(&s->temp[i]);
+    for (int t = 0; t < 3; t++)
+        av_freep(&s->temp[t]);
 
     av_freep(&s->bitstream_buffer);
 
@@ -1257,7 +1257,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     const int width  = avctx->width;
     const int height = avctx->height;
     int slice, table_size = 0, ret, nb_slices;
-    unsigned slices_info_offset;
+    unsigned slices_info_offset = 0;
     int slice_height;
 
     if (buf_size < (width * height + 7)/8)

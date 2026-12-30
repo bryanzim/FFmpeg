@@ -49,7 +49,7 @@ const AVOption *av_opt_next(const void *obj, const AVOption *last)
     const AVClass *class;
     if (!obj)
         return NULL;
-    class = *(const AVClass**)obj;
+    class = *(const AVClass * const *)obj;
     if (!last && class && class->option && class->option[0].name)
         return class->option;
     if (last && last[1].name)
@@ -119,9 +119,20 @@ static void *opt_array_pelem(const AVOption *o, void *array, unsigned idx)
     return (uint8_t *)array + idx * opt_type_desc[TYPE_BASE(o->type)].size;
 }
 
-static unsigned *opt_array_pcount(const void *parray)
+static const void *opt_array_cpelem(const AVOption *o, const void *array, unsigned idx)
 {
-    return (unsigned *)((const void * const *)parray + 1);
+    av_assert1(o->type & AV_OPT_TYPE_FLAG_ARRAY);
+    return (const uint8_t *)array + idx * opt_type_desc[TYPE_BASE(o->type)].size;
+}
+
+static unsigned *opt_array_pcount(void *parray)
+{
+    return (unsigned *)((uint8_t *)parray + sizeof(void *));
+}
+
+static const unsigned *opt_array_pcount_c(const void *parray)
+{
+    return (const unsigned *)((const uint8_t *)parray + sizeof(void *));
 }
 
 static void opt_free_elem(enum AVOptionType type, void *ptr)
@@ -235,35 +246,35 @@ static int read_number(const AVOption *o, const void *dst, double *num, int *den
 {
     switch (TYPE_BASE(o->type)) {
     case AV_OPT_TYPE_FLAGS:
-        *intnum = *(unsigned int*)dst;
+        *intnum = *(const unsigned int*)dst;
         return 0;
     case AV_OPT_TYPE_PIXEL_FMT:
-        *intnum = *(enum AVPixelFormat *)dst;
+        *intnum = *(const enum AVPixelFormat *)dst;
         return 0;
     case AV_OPT_TYPE_SAMPLE_FMT:
-        *intnum = *(enum AVSampleFormat *)dst;
+        *intnum = *(const enum AVSampleFormat *)dst;
         return 0;
     case AV_OPT_TYPE_BOOL:
     case AV_OPT_TYPE_INT:
-        *intnum = *(int *)dst;
+        *intnum = *(const int *)dst;
         return 0;
     case AV_OPT_TYPE_UINT:
-        *intnum = *(unsigned int *)dst;
+        *intnum = *(const unsigned int *)dst;
         return 0;
     case AV_OPT_TYPE_DURATION:
     case AV_OPT_TYPE_INT64:
     case AV_OPT_TYPE_UINT64:
-        *intnum = *(int64_t *)dst;
+        *intnum = *(const int64_t *)dst;
         return 0;
     case AV_OPT_TYPE_FLOAT:
-        *num = *(float *)dst;
+        *num = *(const float *)dst;
         return 0;
     case AV_OPT_TYPE_DOUBLE:
-        *num = *(double *)dst;
+        *num = *(const double *)dst;
         return 0;
     case AV_OPT_TYPE_RATIONAL:
-        *intnum = ((AVRational *)dst)->num;
-        *den    = ((AVRational *)dst)->den;
+        *intnum = ((const AVRational *)dst)->num;
+        *den    = ((const AVRational *)dst)->den;
         return 0;
     case AV_OPT_TYPE_CONST:
         *intnum = o->default_val.i64;
@@ -365,7 +376,7 @@ static int hexchar2int(char c) {
 
 static int set_string_binary(void *obj, const AVOption *o, const char *val, uint8_t **dst)
 {
-    int *lendst;
+    int *lendst = NULL;
     uint8_t *bin, *ptr;
     int len;
 
@@ -546,7 +557,7 @@ static int set_string_number(void *obj, void *target_obj, const AVOption *o, con
             }
         }
         if (type == AV_OPT_TYPE_FLAGS && dst) {
-            unsigned int operand;
+            unsigned int operand = 0;
             /* Validate the operand of a '+' or '-' update and let
              * write_number() convert it: casting a double outside the
              * int64_t range (or inf/nan) to int64_t is undefined behaviour,
@@ -1183,39 +1194,39 @@ static int opt_get_elem(const AVOption *o, uint8_t **pbuf, size_t buf_len,
 
     switch (TYPE_BASE(o->type)) {
     case AV_OPT_TYPE_BOOL:
-        ret = snprintf(*pbuf, buf_len, "%s", get_bool_name(*(int *)dst));
+        ret = snprintf(*pbuf, buf_len, "%s", get_bool_name(*(const int *)dst));
         break;
     case AV_OPT_TYPE_FLAGS:
-        ret = snprintf(*pbuf, buf_len, "0x%08X", *(int *)dst);
+        ret = snprintf(*pbuf, buf_len, "0x%08X", *(const int *)dst);
         break;
     case AV_OPT_TYPE_INT:
-        ret = snprintf(*pbuf, buf_len, "%d", *(int *)dst);
+        ret = snprintf(*pbuf, buf_len, "%d", *(const int *)dst);
         break;
     case AV_OPT_TYPE_UINT:
-        ret = snprintf(*pbuf, buf_len, "%u", *(unsigned *)dst);
+        ret = snprintf(*pbuf, buf_len, "%u", *(const unsigned *)dst);
         break;
     case AV_OPT_TYPE_INT64:
-        ret = snprintf(*pbuf, buf_len, "%"PRId64, *(int64_t *)dst);
+        ret = snprintf(*pbuf, buf_len, "%"PRId64, *(const int64_t *)dst);
         break;
     case AV_OPT_TYPE_UINT64:
-        ret = snprintf(*pbuf, buf_len, "%"PRIu64, *(uint64_t *)dst);
+        ret = snprintf(*pbuf, buf_len, "%"PRIu64, *(const uint64_t *)dst);
         break;
     case AV_OPT_TYPE_FLOAT:
-        ret = snprintf(*pbuf, buf_len, "%f", *(float *)dst);
+        ret = snprintf(*pbuf, buf_len, "%f", *(const float *)dst);
         break;
     case AV_OPT_TYPE_DOUBLE:
-        ret = snprintf(*pbuf, buf_len, "%f", *(double *)dst);
+        ret = snprintf(*pbuf, buf_len, "%f", *(const double *)dst);
         break;
     case AV_OPT_TYPE_VIDEO_RATE:
     case AV_OPT_TYPE_RATIONAL:
-        ret = snprintf(*pbuf, buf_len, "%d/%d", ((AVRational *)dst)->num, ((AVRational *)dst)->den);
+        ret = snprintf(*pbuf, buf_len, "%d/%d", ((const AVRational *)dst)->num, ((const AVRational *)dst)->den);
         break;
     case AV_OPT_TYPE_CONST:
         ret = snprintf(*pbuf, buf_len, "%"PRId64, o->default_val.i64);
         break;
     case AV_OPT_TYPE_STRING:
-        if (*(uint8_t **)dst) {
-            *pbuf = av_strdup(*(uint8_t **)dst);
+        if (*(const char * const *)dst) {
+            *pbuf = av_strdup(*(const char * const *)dst);
         } else if (search_flags & AV_OPT_ALLOW_NULL) {
             *pbuf = NULL;
             return 0;
@@ -1227,11 +1238,11 @@ static int opt_get_elem(const AVOption *o, uint8_t **pbuf, size_t buf_len,
         const uint8_t *bin;
         int len;
 
-        if (!*(uint8_t **)dst && (search_flags & AV_OPT_ALLOW_NULL)) {
+        if (!*(const uint8_t * const *)dst && (search_flags & AV_OPT_ALLOW_NULL)) {
             *pbuf = NULL;
             return 0;
         }
-        len = *(int *)(((uint8_t *)dst) + sizeof(uint8_t *));
+        len = *(const int *)(((const uint8_t *)dst) + sizeof(uint8_t *));
         if ((uint64_t)len * 2 + 1 > INT_MAX)
             return AVERROR(EINVAL);
         if (!(*pbuf = av_malloc(len * 2 + 1)))
@@ -1240,40 +1251,40 @@ static int opt_get_elem(const AVOption *o, uint8_t **pbuf, size_t buf_len,
             *pbuf[0] = '\0';
             return 0;
         }
-        bin = *(uint8_t **)dst;
+        bin = *(const uint8_t * const *)dst;
         for (int i = 0; i < len; i++)
             snprintf(*pbuf + i * 2, 3, "%02X", bin[i]);
         return 0;
     }
     case AV_OPT_TYPE_IMAGE_SIZE:
-        ret = snprintf(*pbuf, buf_len, "%dx%d", ((int *)dst)[0], ((int *)dst)[1]);
+        ret = snprintf(*pbuf, buf_len, "%dx%d", ((const int *)dst)[0], ((const int *)dst)[1]);
         break;
     case AV_OPT_TYPE_PIXEL_FMT:
-        ret = snprintf(*pbuf, buf_len, "%s", (char *)av_x_if_null(av_get_pix_fmt_name(*(enum AVPixelFormat *)dst), "none"));
+        ret = snprintf(*pbuf, buf_len, "%s", (const char *)av_x_if_null(av_get_pix_fmt_name(*(const enum AVPixelFormat *)dst), "none"));
         break;
     case AV_OPT_TYPE_SAMPLE_FMT:
-        ret = snprintf(*pbuf, buf_len, "%s", (char *)av_x_if_null(av_get_sample_fmt_name(*(enum AVSampleFormat *)dst), "none"));
+        ret = snprintf(*pbuf, buf_len, "%s", (const char *)av_x_if_null(av_get_sample_fmt_name(*(const enum AVSampleFormat *)dst), "none"));
         break;
     case AV_OPT_TYPE_DURATION: {
-        int64_t i64 = *(int64_t *)dst;
+        int64_t i64 = *(const int64_t *)dst;
         format_duration(*pbuf, buf_len, i64);
         ret = strlen(*pbuf); // no overflow possible, checked by an assert
         break;
     }
     case AV_OPT_TYPE_COLOR:
         ret = snprintf(*pbuf, buf_len, "0x%02x%02x%02x%02x",
-                       (int)((uint8_t *)dst)[0], (int)((uint8_t *)dst)[1],
-                       (int)((uint8_t *)dst)[2], (int)((uint8_t *)dst)[3]);
+                       (int)((const uint8_t *)dst)[0], (int)((const uint8_t *)dst)[1],
+                       (int)((const uint8_t *)dst)[2], (int)((const uint8_t *)dst)[3]);
         break;
     case AV_OPT_TYPE_CHLAYOUT:
         ret = av_channel_layout_describe(dst, *pbuf, buf_len);
         break;
     case AV_OPT_TYPE_DICT:
-        if (!*(AVDictionary **)dst && (search_flags & AV_OPT_ALLOW_NULL)) {
+        if (!*(const AVDictionary * const *)dst && (search_flags & AV_OPT_ALLOW_NULL)) {
             *pbuf = NULL;
             return 0;
         }
-        return av_dict_get_string(*(AVDictionary **)dst, (char **)pbuf, '=', ':');
+        return av_dict_get_string(*(const AVDictionary * const *)dst, (char **)pbuf, '=', ':');
     default:
         return AVERROR(EINVAL);
     }
@@ -2245,7 +2256,7 @@ static int opt_copy_elem(void *logctx, enum AVOptionType type,
 static int opt_copy_array(void *logctx, const AVOption *o,
                           void **pdst, const void * const *psrc)
 {
-    unsigned nb_elems = *opt_array_pcount(psrc);
+    unsigned nb_elems = *opt_array_pcount_c(psrc);
     void         *dst = NULL;
     int ret;
 
@@ -2263,7 +2274,7 @@ static int opt_copy_array(void *logctx, const AVOption *o,
     for (unsigned i = 0; i < nb_elems; i++) {
         ret = opt_copy_elem(logctx, TYPE_BASE(o->type),
                             opt_array_pelem(o, dst, i),
-                            opt_array_pelem(o, *(void**)psrc, i));
+                            opt_array_cpelem(o, *(const void * const *)psrc, i));
         if (ret < 0) {
             opt_free_array(o, &dst, &nb_elems);
             return ret;
@@ -2285,13 +2296,13 @@ int av_opt_copy(void *dst, const void *src)
     if (!src)
         return AVERROR(EINVAL);
 
-    c = *(AVClass **)src;
+    c = *(const AVClass * const *)src;
     if (!c || c != *(AVClass **)dst)
         return AVERROR(EINVAL);
 
     while ((o = av_opt_next(src, o))) {
         void *field_dst = (uint8_t *)dst + o->offset;
-        void *field_src = (uint8_t *)src + o->offset;
+        const void *field_src = (const uint8_t *)src + o->offset;
 
         int err = (o->type & AV_OPT_TYPE_FLAG_ARRAY)                 ?
                   opt_copy_array(dst, o,       field_dst, field_src) :
@@ -2342,14 +2353,14 @@ int av_opt_get_array(void *obj, const char *name, int search_flags,
         return AVERROR(EINVAL);
 
     parray     = (uint8_t *)target_obj + o->offset;
-    array_size = *opt_array_pcount(parray);
+    array_size = *opt_array_pcount_c(parray);
 
     if (start_elem >= array_size ||
         array_size - start_elem < nb_elems)
         return AVERROR(EINVAL);
 
     for (unsigned i = 0; i < nb_elems; i++) {
-        const void *src = opt_array_pelem(o, *(void**)parray, start_elem + i);
+        const void *src = opt_array_cpelem(o, *(const void * const *)parray, start_elem + i);
         void       *dst = (uint8_t*)out_val + i * elem_size_out;
 
         if (out_type == TYPE_BASE(o->type)) {
@@ -2500,7 +2511,7 @@ int av_opt_set_array(void *obj, const char *name, int search_flags,
     // convert/validate each new element
     for (unsigned i = 0; i < nb_elems; i++) {
         void       *dst = opt_array_pelem(o, new_elems, i);
-        const void *src = (uint8_t*)val + i * elem_size_val;
+        const void *src = (const uint8_t*)val + i * elem_size_val;
 
         double     num = 1.0;
         int        den = 1;
@@ -2525,7 +2536,7 @@ int av_opt_set_array(void *obj, const char *name, int search_flags,
                 goto fail;
             }
         } else if (val_type == AV_OPT_TYPE_STRING) {
-            ret = opt_set_elem(obj, target_obj, o, *(const char **)src, dst);
+            ret = opt_set_elem(obj, target_obj, o, *(const char * const *)src, dst);
             if (ret < 0)
                 goto fail;
         } else if (val_type == AV_OPT_TYPE_INT ||
@@ -2535,12 +2546,12 @@ int av_opt_set_array(void *obj, const char *name, int search_flags,
               val_type == AV_OPT_TYPE_RATIONAL) {
 
             switch (val_type) {
-            case AV_OPT_TYPE_INT:       intnum = *(int*)src;                break;
-            case AV_OPT_TYPE_INT64:     intnum = *(int64_t*)src;            break;
-            case AV_OPT_TYPE_FLOAT:     num    = *(float*)src;              break;
-            case AV_OPT_TYPE_DOUBLE:    num    = *(double*)src;             break;
-            case AV_OPT_TYPE_RATIONAL:  intnum = ((AVRational*)src)->num;
-                                        den    = ((AVRational*)src)->den;   break;
+            case AV_OPT_TYPE_INT:       intnum = *(const int*)src;                break;
+            case AV_OPT_TYPE_INT64:     intnum = *(const int64_t*)src;            break;
+            case AV_OPT_TYPE_FLOAT:     num    = *(const float*)src;              break;
+            case AV_OPT_TYPE_DOUBLE:    num    = *(const double*)src;             break;
+            case AV_OPT_TYPE_RATIONAL:  intnum = ((const AVRational*)src)->num;
+                                        den    = ((const AVRational*)src)->den;   break;
             default: av_assert0(0);
             }
 

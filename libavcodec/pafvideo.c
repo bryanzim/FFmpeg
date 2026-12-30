@@ -378,18 +378,18 @@ static int paf_video_decode(AVCodecContext *avctx, AVFrame *rframe,
         bytestream2_skip(&c->gb, 2);
 
         while (dst < end) {
-            int8_t code;
+            int8_t rle;
             int count;
 
             if (bytestream2_get_bytes_left(&c->gb) < 2)
                 return AVERROR_INVALIDDATA;
 
-            code  = bytestream2_get_byteu(&c->gb);
-            count = FFABS(code) + 1;
+            rle   = bytestream2_get_byteu(&c->gb);
+            count = FFABS(rle) + 1;
 
             if (dst + count > end)
                 return AVERROR_INVALIDDATA;
-            if (code < 0)
+            if (rle < 0)
                 memset(dst, bytestream2_get_byteu(&c->gb), count);
             else
                 bytestream2_get_buffer(&c->gb, dst, count);

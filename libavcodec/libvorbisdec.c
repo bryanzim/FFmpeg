@@ -53,8 +53,9 @@ static av_cold int oggvorbis_decode_init(AVCodecContext *avccontext)
 
     if(p[0] == 0 && p[1] == 30) {
         int sizesum = 0;
+        const uint8_t *rp = p;
         for(i = 0; i < 3; i++){
-            hsizes[i] = bytestream_get_be16((const uint8_t **)&p);
+            hsizes[i] = bytestream_get_be16(&rp);
             sizesum += 2 + hsizes[i];
             if (sizesum > avccontext->extradata_size) {
                 av_log(avccontext, AV_LOG_ERROR, "vorbis extradata too small\n");
@@ -62,8 +63,10 @@ static av_cold int oggvorbis_decode_init(AVCodecContext *avccontext)
                 goto error;
             }
 
+            p += 2;
             headers[i] = p;
             p += hsizes[i];
+            rp = p;
         }
     } else if(*p == 2) {
         unsigned int offset = 1;

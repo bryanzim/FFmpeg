@@ -292,7 +292,7 @@ static int64_t parse_chunk(AVFormatContext *s, AVIOContext *pb,
             USMChannel *ch = &usm->ch[ch_type][stream_index];
             int get_extradata = 0;
             uint32_t pkt_size;
-            AVStream *st;
+            AVStream *st = NULL;
 
             if (ch->index < 0) {
                 AVCodecParameters *par;

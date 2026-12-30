@@ -33,6 +33,7 @@
 
 typedef struct RawBitsContext {
     const uint8_t *position;
+    uint8_t *wposition;
     uint32_t bytes;
     uint32_t cachelen;
     uint32_t cacheval;

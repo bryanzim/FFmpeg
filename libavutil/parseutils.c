@@ -385,10 +385,10 @@ int av_parse_color(uint8_t *rgba_color, const char *color_string, int slen,
         rgba_color[3] = rgba;
     } else if (hex_offset ||
                strspn(color_string2, "0123456789ABCDEFabcdef") == len) {
-        char *tail;
-        unsigned int rgba = strtoul(color_string2, &tail, 16);
+        char *endptr;
+        unsigned int rgba = strtoul(color_string2, &endptr, 16);
 
-        if (*tail || (len != 6 && len != 8)) {
+        if (*endptr || (len != 6 && len != 8)) {
             av_log(log_ctx, AV_LOG_ERROR, "Invalid 0xRRGGBB[AA] color string: '%s'\n", color_string2);
             return AVERROR(EINVAL);
         }
@@ -598,7 +598,7 @@ time_t av_timegm(struct tm *tm)
 int av_parse_time(int64_t *timeval, const char *timestr, int duration)
 {
     const char *p, *q;
-    int64_t t, now64;
+    int64_t t = 0, now64;
     time_t now;
     struct tm dt = { 0 }, tmbuf;
     int today = 0, negative = 0, microseconds = 0, suffix = 1000000;

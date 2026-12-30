@@ -1344,25 +1344,25 @@ start:
         av_freep(&content);
 
     if (request) {
-        char buf[MAX_URL_SIZE];
-        char base64buf[AV_BASE64_SIZE(sizeof(buf))];
-        const char* ptr = buf;
+        char reply_buf[MAX_URL_SIZE];
+        char base64buf[AV_BASE64_SIZE(sizeof(reply_buf))];
+        const char* ptr = reply_buf;
 
         if (!strcmp(reply->reason, "OPTIONS") ||
             !strcmp(reply->reason, "GET_PARAMETER")) {
-            snprintf(buf, sizeof(buf), "RTSP/1.0 200 OK\r\n");
+            snprintf(reply_buf, sizeof(reply_buf), "RTSP/1.0 200 OK\r\n");
             if (reply->seq)
-                av_strlcatf(buf, sizeof(buf), "CSeq: %d\r\n", reply->seq);
+                av_strlcatf(reply_buf, sizeof(reply_buf), "CSeq: %d\r\n", reply->seq);
             if (reply->session_id[0])
-                av_strlcatf(buf, sizeof(buf), "Session: %s\r\n",
+                av_strlcatf(reply_buf, sizeof(reply_buf), "Session: %s\r\n",
                                               reply->session_id);
         } else {
-            snprintf(buf, sizeof(buf), "RTSP/1.0 501 Not Implemented\r\n");
+            snprintf(reply_buf, sizeof(reply_buf), "RTSP/1.0 501 Not Implemented\r\n");
         }
-        av_strlcat(buf, "\r\n", sizeof(buf));
+        av_strlcat(reply_buf, "\r\n", sizeof(reply_buf));
 
         if (rt->control_transport == RTSP_MODE_TUNNEL) {
-            av_base64_encode(base64buf, sizeof(base64buf), buf, strlen(buf));
+            av_base64_encode(base64buf, sizeof(base64buf), reply_buf, strlen(reply_buf));
             ptr = base64buf;
         }
         ffurl_write(rt->rtsp_hd_out, ptr, strlen(ptr));
@@ -1794,12 +1794,12 @@ int ff_rtsp_make_setup_request(AVFormatContext *s, const char *host, int port,
         }
 
         if (rt->server_type == RTSP_SERVER_SATIP && reply->stream_id[0]) {
-            char proto[128], host[128], path[512], auth[128];
-            int port;
-            av_url_split(proto, sizeof(proto), auth, sizeof(auth), host, sizeof(host),
-                        &port, path, sizeof(path), rt->control_uri);
-            ff_url_join(rt->control_uri, sizeof(rt->control_uri), proto, NULL, host,
-                        port, "/stream=%s", reply->stream_id);
+            char proto[128], satip_host[128], path[512], auth[128];
+            int satip_port;
+            av_url_split(proto, sizeof(proto), auth, sizeof(auth), satip_host, sizeof(satip_host),
+                        &satip_port, path, sizeof(path), rt->control_uri);
+            ff_url_join(rt->control_uri, sizeof(rt->control_uri), proto, NULL, satip_host,
+                        satip_port, "/stream=%s", reply->stream_id);
         }
 
         /* XXX: same protocol for all streams is required */
@@ -1849,16 +1849,16 @@ int ff_rtsp_make_setup_request(AVFormatContext *s, const char *host, int port,
         case RTSP_LOWER_TRANSPORT_UDP_MULTICAST: {
             char url[MAX_URL_SIZE], namebuf[50], optbuf[20] = "";
             struct sockaddr_storage addr;
-            int port, ttl;
+            int mcast_port, ttl;
             AVDictionary *opts = map_to_opts(rt);
 
             if (reply->transports[0].destination.ss_family) {
                 addr      = reply->transports[0].destination;
-                port      = reply->transports[0].port_min;
+                mcast_port      = reply->transports[0].port_min;
                 ttl       = reply->transports[0].ttl;
             } else {
                 addr      = rtsp_st->sdp_ip;
-                port      = rtsp_st->sdp_port;
+                mcast_port      = rtsp_st->sdp_port;
                 ttl       = rtsp_st->sdp_ttl;
             }
             if (ttl > 0)
@@ -1872,7 +1872,7 @@ int ff_rtsp_make_setup_request(AVFormatContext *s, const char *host, int port,
                 goto fail;
             }
             ff_url_join(url, sizeof(url), "rtp", NULL, namebuf,
-                        port, "%s", optbuf);
+                        mcast_port, "%s", optbuf);
             err = ffurl_open_whitelist(&rtsp_st->rtp_handle, url, AVIO_FLAG_READ_WRITE,
                            &s->interrupt_callback, &opts, s->protocol_whitelist, s->protocol_blacklist, NULL);
             av_dict_free(&opts);

@@ -711,17 +711,17 @@ static int get_dc(SnowEncContext *enc, int mb_x, int mb_y, int plane_index)
             for(x2= FFMAX(x, 0); x2<FFMIN(w, x+block_w); x2++){
                 int col= x2-(block_w*mb_x - block_w/2);
                 int row= y2-(block_h*mb_y - block_h/2);
-                int index= col + row*obmc_stride;
-                int obmc_v= obmc[index];
+                int obmc_idx= col + row*obmc_stride;
+                int obmc_v= obmc[obmc_idx];
                 int d;
-                if(y<0)                              obmc_v += obmc[index + block_h*obmc_stride];
-                if(x<0)                              obmc_v += obmc[index + block_w];
-                if(y+block_h>h  && row-block_h >= 0) obmc_v += obmc[index - block_h*obmc_stride];
-                if(x+block_w>w  && col-block_w >= 0) obmc_v += obmc[index - block_w];
+                if(y<0)                              obmc_v += obmc[obmc_idx + block_h*obmc_stride];
+                if(x<0)                              obmc_v += obmc[obmc_idx + block_w];
+                if(y+block_h>h  && row-block_h >= 0) obmc_v += obmc[obmc_idx - block_h*obmc_stride];
+                if(x+block_w>w  && col-block_w >= 0) obmc_v += obmc[obmc_idx - block_w];
                 //FIXME precalculate this or simplify it somehow else
 
-                d = -dst[index] + (1<<(FRAC_BITS-1));
-                dst[index] = d;
+                d = -dst[obmc_idx] + (1<<(FRAC_BITS-1));
+                dst[obmc_idx] = d;
                 ab += (src[x2 + y2*ref_stride] - (d>>FRAC_BITS)) * obmc_v;
                 aa += obmc_v * obmc_v; //FIXME precalculate this
             }
@@ -1938,15 +1938,15 @@ redo_frame:
         Plane *p= &s->plane[plane_index];
         int w= p->width;
         int h= p->height;
-        int x, y;
+        int x, yy;
 //        int bits= put_bits_count(&s->c.pb);
 
         if (!enc->memc_only) {
             //FIXME optimize
             if(pict->data[plane_index]) //FIXME gray hack
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        s->spatial_idwt_buffer[y*w + x]= pict->data[plane_index][y*pict->linesize[plane_index] + x]<<FRAC_BITS;
+                        s->spatial_idwt_buffer[yy*w + x]= pict->data[plane_index][yy*pict->linesize[plane_index] + x]<<FRAC_BITS;
                     }
                 }
             predict_plane(s, s->spatial_idwt_buffer, plane_index, 0);
@@ -1964,15 +1964,15 @@ redo_frame:
             }
 
             if(s->qlog == LOSSLESS_QLOG){
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        s->spatial_dwt_buffer[y*w + x]= (s->spatial_idwt_buffer[y*w + x] + (1<<(FRAC_BITS-1))-1)>>FRAC_BITS;
+                        s->spatial_dwt_buffer[yy*w + x]= (s->spatial_idwt_buffer[yy*w + x] + (1<<(FRAC_BITS-1))-1)>>FRAC_BITS;
                     }
                 }
             }else{
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        s->spatial_dwt_buffer[y*w + x]= s->spatial_idwt_buffer[y*w + x] * (1 << ENCODER_EXTRA_BITS);
+                        s->spatial_dwt_buffer[yy*w + x]= s->spatial_idwt_buffer[yy*w + x] * (1 << ENCODER_EXTRA_BITS);
                     }
                 }
             }
@@ -2018,9 +2018,9 @@ redo_frame:
 
             ff_spatial_idwt(s->spatial_idwt_buffer, s->temp_idwt_buffer, w, h, w, s->spatial_decomposition_type, s->spatial_decomposition_count);
             if(s->qlog == LOSSLESS_QLOG){
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        s->spatial_idwt_buffer[y*w + x] *= 1 << FRAC_BITS;
+                        s->spatial_idwt_buffer[yy*w + x] *= 1 << FRAC_BITS;
                     }
                 }
             }
@@ -2028,10 +2028,10 @@ redo_frame:
         }else{
             //ME/MC only
             if(pic->pict_type == AV_PICTURE_TYPE_I){
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        s->current_picture->data[plane_index][y*s->current_picture->linesize[plane_index] + x]=
-                            pict->data[plane_index][y*pict->linesize[plane_index] + x];
+                        s->current_picture->data[plane_index][yy*s->current_picture->linesize[plane_index] + x]=
+                            pict->data[plane_index][yy*pict->linesize[plane_index] + x];
                     }
                 }
             }else{
@@ -2043,9 +2043,9 @@ redo_frame:
             int64_t error= 0;
 
             if(pict->data[plane_index]) //FIXME gray hack
-                for(y=0; y<h; y++){
+                for(yy=0; yy<h; yy++){
                     for(x=0; x<w; x++){
-                        int d= s->current_picture->data[plane_index][y*s->current_picture->linesize[plane_index] + x] - pict->data[plane_index][y*pict->linesize[plane_index] + x];
+                        int d= s->current_picture->data[plane_index][yy*s->current_picture->linesize[plane_index] + x] - pict->data[plane_index][yy*pict->linesize[plane_index] + x];
                         error += d*d;
                     }
                 }

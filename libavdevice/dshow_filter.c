@@ -28,32 +28,32 @@ DECLARE_RELEASE(filter, DShowFilter)
 
 long WINAPI ff_dshow_filter_GetClassID(DShowFilter *this, CLSID *id)
 {
-    dshowdebug("ff_dshow_filter_GetClassID(%p)\n", this);
+    dshowdebug("ff_dshow_filter_GetClassID(%p)\n", (void *) this);
     /* I'm not creating a ClassID just for this. */
     return E_FAIL;
 }
 long WINAPI ff_dshow_filter_Stop(DShowFilter *this)
 {
-    dshowdebug("ff_dshow_filter_Stop(%p)\n", this);
+    dshowdebug("ff_dshow_filter_Stop(%p)\n", (void *) this);
     this->state = State_Stopped;
     return S_OK;
 }
 long WINAPI ff_dshow_filter_Pause(DShowFilter *this)
 {
-    dshowdebug("ff_dshow_filter_Pause(%p)\n", this);
+    dshowdebug("ff_dshow_filter_Pause(%p)\n", (void *) this);
     this->state = State_Paused;
     return S_OK;
 }
 long WINAPI ff_dshow_filter_Run(DShowFilter *this, REFERENCE_TIME start)
 {
-    dshowdebug("ff_dshow_filter_Run(%p) %"PRId64"\n", this, start);
+    dshowdebug("ff_dshow_filter_Run(%p) %"PRId64"\n", (void *) this, start);
     this->state = State_Running;
     this->start_time = start;
     return S_OK;
 }
 long WINAPI ff_dshow_filter_GetState(DShowFilter *this, DWORD ms, FILTER_STATE *state)
 {
-    dshowdebug("ff_dshow_filter_GetState(%p)\n", this);
+    dshowdebug("ff_dshow_filter_GetState(%p)\n", (void *) this);
     if (!state)
         return E_POINTER;
     *state = this->state;
@@ -61,7 +61,7 @@ long WINAPI ff_dshow_filter_GetState(DShowFilter *this, DWORD ms, FILTER_STATE *
 }
 long WINAPI ff_dshow_filter_SetSyncSource(DShowFilter *this, IReferenceClock *clock)
 {
-    dshowdebug("ff_dshow_filter_SetSyncSource(%p)\n", this);
+    dshowdebug("ff_dshow_filter_SetSyncSource(%p)\n", (void *) this);
 
     if (this->clock != clock) {
         if (this->clock)
@@ -75,7 +75,7 @@ long WINAPI ff_dshow_filter_SetSyncSource(DShowFilter *this, IReferenceClock *cl
 }
 long WINAPI ff_dshow_filter_GetSyncSource(DShowFilter *this, IReferenceClock **clock)
 {
-    dshowdebug("ff_dshow_filter_GetSyncSource(%p)\n", this);
+    dshowdebug("ff_dshow_filter_GetSyncSource(%p)\n", (void *) this);
 
     if (!clock)
         return E_POINTER;
@@ -88,7 +88,7 @@ long WINAPI ff_dshow_filter_GetSyncSource(DShowFilter *this, IReferenceClock **c
 long WINAPI ff_dshow_filter_EnumPins(DShowFilter *this, IEnumPins **enumpin)
 {
     DShowEnumPins *new;
-    dshowdebug("ff_dshow_filter_EnumPins(%p)\n", this);
+    dshowdebug("ff_dshow_filter_EnumPins(%p)\n", (void *) this);
 
     if (!enumpin)
         return E_POINTER;
@@ -102,7 +102,7 @@ long WINAPI ff_dshow_filter_EnumPins(DShowFilter *this, IEnumPins **enumpin)
 long WINAPI ff_dshow_filter_FindPin(DShowFilter *this, const wchar_t *id, IPin **pin)
 {
     DShowPin *found = NULL;
-    dshowdebug("ff_dshow_filter_FindPin(%p)\n", this);
+    dshowdebug("ff_dshow_filter_FindPin(%p)\n", (void *) this);
 
     if (!id || !pin)
         return E_POINTER;
@@ -118,7 +118,7 @@ long WINAPI ff_dshow_filter_FindPin(DShowFilter *this, const wchar_t *id, IPin *
 }
 long WINAPI ff_dshow_filter_QueryFilterInfo(DShowFilter *this, FILTER_INFO *info)
 {
-    dshowdebug("ff_dshow_filter_QueryFilterInfo(%p)\n", this);
+    dshowdebug("ff_dshow_filter_QueryFilterInfo(%p)\n", (void *) this);
 
     if (!info)
         return E_POINTER;
@@ -131,7 +131,7 @@ long WINAPI ff_dshow_filter_QueryFilterInfo(DShowFilter *this, FILTER_INFO *info
 long WINAPI ff_dshow_filter_JoinFilterGraph(DShowFilter *this, IFilterGraph *graph,
                             const wchar_t *name)
 {
-    dshowdebug("ff_dshow_filter_JoinFilterGraph(%p)\n", this);
+    dshowdebug("ff_dshow_filter_JoinFilterGraph(%p)\n", (void *) this);
 
     this->info.pGraph = graph;
     if (name)
@@ -141,7 +141,7 @@ long WINAPI ff_dshow_filter_JoinFilterGraph(DShowFilter *this, IFilterGraph *gra
 }
 long WINAPI ff_dshow_filter_QueryVendorInfo(DShowFilter *this, wchar_t **info)
 {
-    dshowdebug("ff_dshow_filter_QueryVendorInfo(%p)\n", this);
+    dshowdebug("ff_dshow_filter_QueryVendorInfo(%p)\n", (void *) this);
 
     if (!info)
         return E_POINTER;
@@ -149,7 +149,7 @@ long WINAPI ff_dshow_filter_QueryVendorInfo(DShowFilter *this, wchar_t **info)
 }
 
 static int
-ff_dshow_filter_Setup(DShowFilter *this, void *priv_data, void *callback,
+ff_dshow_filter_Setup(DShowFilter *this, void *priv_data, DShowCaptureCallback *callback,
                   enum dshowDeviceType type)
 {
     IBaseFilterVtbl *vtbl = this->vtbl;
@@ -183,5 +183,5 @@ static int ff_dshow_filter_Cleanup(DShowFilter *this)
     return 1;
 }
 DECLARE_CREATE(filter, DShowFilter, ff_dshow_filter_Setup(this, priv_data, callback, type),
-               void *priv_data, void *callback, enum dshowDeviceType type)
+               void *priv_data, DShowCaptureCallback *callback, enum dshowDeviceType type)
 DECLARE_DESTROY(filter, DShowFilter, ff_dshow_filter_Cleanup)

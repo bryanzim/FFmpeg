@@ -72,7 +72,7 @@ static void x8_setup_spatial_compensation(const uint8_t *restrict src,
     int sum;
     int i;
     int min_pix, max_pix;
-    uint8_t c;
+    uint8_t c = 0;
 
     if ((edges & 3) == 3) {
         *psum  = 0x80 * (8 + 1 + 8 + 2);
@@ -133,9 +133,9 @@ static void x8_setup_spatial_compensation(const uint8_t *restrict src,
         sum += avg * 9;
     } else {
         // the edge pixel, in the top line and left column
-        uint8_t c = *(src - 1 - stride);
-        dst[area3] = c;
-        sum       += c;
+        uint8_t edge = *(src - 1 - stride);
+        dst[area3] = edge;
+        sum       += edge;
         // edge pixel is not part of min/max
     }
     *range = max_pix - min_pix;

@@ -350,7 +350,7 @@ static int try_push_frame(AVFilterContext *ctx, int x)
     AVFilterLink *outlink = ctx->outputs[0];
     const float factor = s->factor;
     int ch, n, i, ret;
-    int start, end;
+    int start = 0, end = 0;
     AVFrame *out;
 
     synth_window(ctx, x);
@@ -416,7 +416,7 @@ static int try_push_frame(AVFilterContext *ctx, int x)
 static int try_push_frames(AVFilterContext *ctx)
 {
     SpectrumSynthContext *s = ctx->priv;
-    int ret, x;
+    int ret = 0, x;
 
     if (!(s->magnitude && s->phase))
         return 0;

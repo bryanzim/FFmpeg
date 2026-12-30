@@ -37,7 +37,7 @@ static void RENAME(v210_enc)(AVCodecContext *avctx,
     const int sample_w    = avctx->width / sample_size;
 
     for (h = 0; h < avctx->height; h++) {
-        uint32_t val;
+        uint32_t val = 0;
         w = sample_w * sample_size;
         s->RENAME(pack_line)(y, u, v, dst, w);
 

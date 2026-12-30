@@ -295,7 +295,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *insamples)
     const int hw = s->hw;
     const int hh = s->hh;
     AVFrame *clone;
-    unsigned x, y;
+    unsigned x = 0, y = 0;
     unsigned prev_x = s->prev_x, prev_y = s->prev_y;
     double zoom = s->zoom;
     int ret;

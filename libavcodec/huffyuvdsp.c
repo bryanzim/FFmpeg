@@ -32,7 +32,7 @@ static void add_int16_c(uint16_t *dst, const uint16_t *src, unsigned mask, int w
     unsigned long pw_lsb = (mask >> 1) * pw_1;
     unsigned long pw_msb = pw_lsb +  pw_1;
     for (i = 0; i <= w - (int)sizeof(long)/2; i += sizeof(long)/2) {
-        long a = *(long*)(src+i);
+        long a = *(const long*)(src+i);
         long b = *(long*)(dst+i);
         *(long*)(dst+i) = ((a&pw_lsb) + (b&pw_lsb)) ^ ((a^b)&pw_msb);
     }

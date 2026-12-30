@@ -1965,7 +1965,7 @@ fail:
 static int matroska_parse_webvtt(MatroskaTrack *track, AVPacket *pkt,
                                  uint8_t *additional, uint64_t additional_id, int additional_size)
 {
-    uint8_t *id, *settings, *text, *buf;
+    uint8_t *id = NULL, *settings = NULL, *text, *buf;
     int id_len = 0, settings_len = 0, text_len;
     uint8_t *p, *q;
     int webm_style = !strncmp(track->info->CodecID, "D_WEBVTT/", 9);

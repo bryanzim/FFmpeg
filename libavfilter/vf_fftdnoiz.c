@@ -222,17 +222,17 @@ static int config_input(AVFilterLink *inlink)
     s->nb_planes = av_pix_fmt_count_planes(inlink->format);
     s->nb_threads = FFMIN(ff_filter_get_nb_threads(ctx), MAX_THREADS);
 
-    for (int i = 0; i < s->nb_threads; i++) {
+    for (int t = 0; t < s->nb_threads; t++) {
         float scale = 1.f, iscale = 1.f;
         int ret;
 
-        if ((ret = av_tx_init(&s->fft[i],    &s->tx_fn,    AV_TX_FLOAT_FFT,
+        if ((ret = av_tx_init(&s->fft[t],    &s->tx_fn,    AV_TX_FLOAT_FFT,
                               0, s->block_size,               &scale,  0)) < 0 ||
-            (ret = av_tx_init(&s->ifft[i],   &s->itx_fn,   AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->ifft[t],   &s->itx_fn,   AV_TX_FLOAT_FFT,
                               1, s->block_size,               &iscale, 0)) < 0 ||
-            (ret = av_tx_init(&s->fft_r[i],  &s->tx_r_fn,  AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->fft_r[t],  &s->tx_r_fn,  AV_TX_FLOAT_FFT,
                               0, 1 + s->nb_prev + s->nb_next, &scale,  0)) < 0 ||
-            (ret = av_tx_init(&s->ifft_r[i], &s->itx_r_fn, AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->ifft_r[t], &s->itx_r_fn, AV_TX_FLOAT_FFT,
                               1, 1 + s->nb_prev + s->nb_next, &iscale, 0)) < 0)
             return ret;
     }
@@ -308,7 +308,7 @@ static void import_block(FFTdnoizContext *s,
     const int hoff = -hoverlap;
     const int rh = FFMIN(block, height - y * size + hoverlap);
     const int rw = FFMIN(block, width  - x * size + hoverlap);
-    AVComplexFloat *ssrc, *ddst, *dst = hdata, *dst_out = hdata_out;
+    AVComplexFloat *ssrc, *ddst = NULL, *dst = hdata, *dst_out = hdata_out;
     float *bdst = buffer;
 
     buffer_linesize /= sizeof(float);
@@ -432,7 +432,7 @@ static void filter_block3d2(FFTdnoizContext *s, int plane, float *pbuffer, float
                 const float re = outbuffer[z].re;
                 const float im = outbuffer[z].im;
                 const float power = re * re + im * im;
-                float factor;
+                float factor = 0.f;
 
                 switch (method) {
                 case 0:
@@ -490,7 +490,7 @@ static void filter_block3d1(FFTdnoizContext *s, int plane, float *pbuffer,
                 const float re = outbuffer[z].re;
                 const float im = outbuffer[z].im;
                 const float power = re * re + im * im;
-                float factor;
+                float factor = 0.f;
 
                 switch (method) {
                 case 0:
@@ -530,7 +530,7 @@ static void filter_block2d(FFTdnoizContext *s, int plane,
 
     for (int i = 0; i < block; i++) {
         for (int j = 0; j < block; j++) {
-            float factor, power, re, im;
+            float factor = 0.f, power, re, im;
 
             re = buff[j * 2    ];
             im = buff[j * 2 + 1];

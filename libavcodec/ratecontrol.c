@@ -563,25 +563,25 @@ av_cold int ff_rate_control_init(MPVMainEncContext *const m)
         rcc->buffer_index = avctx->rc_buffer_size * 3 / 4;
 
     if (avctx->flags & AV_CODEC_FLAG_PASS2) {
-        int i;
+        int n;
         char *p;
 
         /* find number of pics */
-        for (i = 0, p = avctx->stats_in;
-             i < INT_MAX / sizeof(RateControlEntry) && p && (p = strchr(p, ';')); i++)
+        for (n = 0, p = avctx->stats_in;
+             n < INT_MAX / sizeof(RateControlEntry) && p && (p = strchr(p, ';')); n++)
             p++;
-        i += m->max_b_frames;
-        if (i <= 0 || i >= INT_MAX / sizeof(RateControlEntry))
+        n += m->max_b_frames;
+        if (n <= 0 || n >= INT_MAX / sizeof(RateControlEntry))
             return -1;
-        rcc->entry       = av_mallocz(i * sizeof(RateControlEntry));
+        rcc->entry       = av_mallocz(n * sizeof(RateControlEntry));
         if (!rcc->entry)
             return AVERROR(ENOMEM);
-        rcc->num_entries = i;
+        rcc->num_entries = n;
 
         /* init all to skipped P-frames
          * (with B-frames we might have a not encoded frame at the end FIXME) */
-        for (i = 0; i < rcc->num_entries; i++) {
-            RateControlEntry *rce = &rcc->entry[i];
+        for (n = 0; n < rcc->num_entries; n++) {
+            RateControlEntry *rce = &rcc->entry[n];
 
             rce->pict_type  = rce->new_pict_type = AV_PICTURE_TYPE_P;
             rce->qscale     = rce->new_qscale    = FF_QP2LAMBDA * 2;
@@ -591,7 +591,7 @@ av_cold int ff_rate_control_init(MPVMainEncContext *const m)
 
         /* read stats */
         p = avctx->stats_in;
-        for (i = 0; i < rcc->num_entries - m->max_b_frames; i++) {
+        for (n = 0; n < rcc->num_entries - m->max_b_frames; n++) {
             RateControlEntry *rce;
             int picture_number;
             int e;
@@ -605,7 +605,7 @@ av_cold int ff_rate_control_init(MPVMainEncContext *const m)
             e = sscanf(p, " in:%d ", &picture_number);
             if (e != 1 || picture_number < 0 || picture_number >= rcc->num_entries) {
                 av_log(avctx, AV_LOG_ERROR,
-                       "statistics are damaged at line %d, parser out=%d\n", i, e);
+                       "statistics are damaged at line %d, parser out=%d\n", n, e);
                 return -1;
             }
             rce = &rcc->entry[picture_number];
@@ -623,17 +623,17 @@ av_cold int ff_rate_control_init(MPVMainEncContext *const m)
             if (e != 13) {
                 av_log(avctx, AV_LOG_ERROR,
                        "statistics are damaged at line %d, parser out=%d\n",
-                       i, e);
+                       n, e);
                 return -1;
             }
             if (rce->pict_type < AV_PICTURE_TYPE_I || rce->pict_type > AV_PICTURE_TYPE_B) {
                 av_log(avctx, AV_LOG_ERROR, "invalid picture type %d at line %d\n",
-                       rce->pict_type, i);
+                       rce->pict_type, n);
                 return -1;
             }
             if ((unsigned)rce->f_code > MAX_FCODE || (unsigned)rce->b_code > MAX_FCODE) {
                 av_log(avctx, AV_LOG_ERROR, "invalid fcode %d / bcode %d at line %d\n",
-                       rce->f_code, rce->b_code, i);
+                       rce->f_code, rce->b_code, n);
                 return -1;
             }
 

@@ -195,7 +195,7 @@ static int init_segment(AVFilterContext *ctx, AudioFIRSegment *seg, int selir,
     AudioFIRContext *s = ctx->priv;
     const size_t cpu_align = av_cpu_max_align();
     union { double d; float f; } cscale, scale, iscale;
-    enum AVTXType tx_type;
+    enum AVTXType tx_type = 0;
     int ret;
 
     seg->tx  = av_calloc(ctx->inputs[0]->ch_layout.nb_channels, sizeof(*seg->tx));

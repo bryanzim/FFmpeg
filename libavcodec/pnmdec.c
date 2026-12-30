@@ -172,18 +172,18 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
                 ptr+= linesize;
             }
         }else{
-            for (int i = 0; i < avctx->height; i++) {
+            for (int row = 0; row < avctx->height; row++) {
                 if (!upgrade)
                     samplecpy(ptr, s->bytestream, n, s->maxval);
                 else if (upgrade == 1) {
                     unsigned int f = (255 * 128 + s->maxval / 2) / s->maxval;
-                    for (unsigned j = 0; j < n; j++)
-                        ptr[j] = (s->bytestream[j] * f + 64) >> 7;
+                    for (unsigned col = 0; col < n; col++)
+                        ptr[col] = (s->bytestream[col] * f + 64) >> 7;
                 } else if (upgrade == 2) {
                     unsigned int f = (65535 * 32768 + s->maxval / 2) / s->maxval;
-                    for (unsigned j = 0; j < n / 2; j++) {
-                        unsigned v = AV_RB16(s->bytestream + 2*j);
-                        ((uint16_t *)ptr)[j] = (v * f + 16384) >> 15;
+                    for (unsigned col = 0; col < n / 2; col++) {
+                        unsigned v = AV_RB16(s->bytestream + 2*col);
+                        ((uint16_t *)ptr)[col] = (v * f + 16384) >> 15;
                     }
                 }
                 s->bytestream += n;
@@ -227,7 +227,7 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
         {
             uint16_t *ptr1, *ptr2;
             const int f = (65535 * 32768 + s->maxval / 2) / s->maxval;
-            unsigned int j, v;
+            unsigned int col, v;
 
             n        = avctx->width * 2;
             ptr      = p->data[0];
@@ -235,9 +235,9 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
             if (n * avctx->height * 3 / 2 > s->bytestream_end - s->bytestream)
                 return AVERROR_INVALIDDATA;
             for (i = 0; i < avctx->height; i++) {
-                for (j = 0; j < n / 2; j++) {
-                    v = AV_RB16(s->bytestream + 2*j);
-                    ((uint16_t *)ptr)[j] = (v * f + 16384) >> 15;
+                for (col = 0; col < n / 2; col++) {
+                    v = AV_RB16(s->bytestream + 2*col);
+                    ((uint16_t *)ptr)[col] = (v * f + 16384) >> 15;
                 }
                 s->bytestream += n;
                 ptr           += linesize;
@@ -247,15 +247,15 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
             n >>= 1;
             h = avctx->height >> 1;
             for (i = 0; i < h; i++) {
-                for (j = 0; j < n / 2; j++) {
-                    v = AV_RB16(s->bytestream + 2*j);
-                    ptr1[j] = (v * f + 16384) >> 15;
+                for (col = 0; col < n / 2; col++) {
+                    v = AV_RB16(s->bytestream + 2*col);
+                    ptr1[col] = (v * f + 16384) >> 15;
                 }
                 s->bytestream += n;
 
-                for (j = 0; j < n / 2; j++) {
-                    v = AV_RB16(s->bytestream + 2*j);
-                    ptr2[j] = (v * f + 16384) >> 15;
+                for (col = 0; col < n / 2; col++) {
+                    v = AV_RB16(s->bytestream + 2*col);
+                    ptr2[col] = (v * f + 16384) >> 15;
                 }
                 s->bytestream += n;
 
@@ -275,11 +275,11 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
                 r = (float *)p->data[2];
                 g = (float *)p->data[0];
                 b = (float *)p->data[1];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        r[j] = av_int2float(AV_RL32(s->bytestream+0)) * scale;
-                        g[j] = av_int2float(AV_RL32(s->bytestream+4)) * scale;
-                        b[j] = av_int2float(AV_RL32(s->bytestream+8)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        r[col] = av_int2float(AV_RL32(s->bytestream+0)) * scale;
+                        g[col] = av_int2float(AV_RL32(s->bytestream+4)) * scale;
+                        b[col] = av_int2float(AV_RL32(s->bytestream+8)) * scale;
                         s->bytestream += 12;
                     }
 
@@ -293,11 +293,11 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
                 r = (float *)p->data[2];
                 g = (float *)p->data[0];
                 b = (float *)p->data[1];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        r[j] = av_int2float(AV_RB32(s->bytestream+0)) * scale;
-                        g[j] = av_int2float(AV_RB32(s->bytestream+4)) * scale;
-                        b[j] = av_int2float(AV_RB32(s->bytestream+8)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        r[col] = av_int2float(AV_RB32(s->bytestream+0)) * scale;
+                        g[col] = av_int2float(AV_RB32(s->bytestream+4)) * scale;
+                        b[col] = av_int2float(AV_RB32(s->bytestream+8)) * scale;
                         s->bytestream += 12;
                     }
 
@@ -316,11 +316,11 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
                 r = (float *)p->data[2];
                 g = (float *)p->data[0];
                 b = (float *)p->data[1];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        r[j] = av_int2float(half2float(AV_RL16(s->bytestream+0), &s->h2f_tables)) * scale;
-                        g[j] = av_int2float(half2float(AV_RL16(s->bytestream+2), &s->h2f_tables)) * scale;
-                        b[j] = av_int2float(half2float(AV_RL16(s->bytestream+4), &s->h2f_tables)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        r[col] = av_int2float(half2float(AV_RL16(s->bytestream+0), &s->h2f_tables)) * scale;
+                        g[col] = av_int2float(half2float(AV_RL16(s->bytestream+2), &s->h2f_tables)) * scale;
+                        b[col] = av_int2float(half2float(AV_RL16(s->bytestream+4), &s->h2f_tables)) * scale;
                         s->bytestream += 6;
                     }
 
@@ -334,11 +334,11 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
                 r = (float *)p->data[2];
                 g = (float *)p->data[0];
                 b = (float *)p->data[1];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        r[j] = av_int2float(half2float(AV_RB16(s->bytestream+0), &s->h2f_tables)) * scale;
-                        g[j] = av_int2float(half2float(AV_RB16(s->bytestream+2), &s->h2f_tables)) * scale;
-                        b[j] = av_int2float(half2float(AV_RB16(s->bytestream+4), &s->h2f_tables)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        r[col] = av_int2float(half2float(AV_RB16(s->bytestream+0), &s->h2f_tables)) * scale;
+                        g[col] = av_int2float(half2float(AV_RB16(s->bytestream+2), &s->h2f_tables)) * scale;
+                        b[col] = av_int2float(half2float(AV_RB16(s->bytestream+4), &s->h2f_tables)) * scale;
                         s->bytestream += 6;
                     }
 
@@ -363,18 +363,18 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
             scale = 1.f / s->scale;
             if (s->endian) {
                 float *g = (float *)p->data[0];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        g[j] = av_int2float(AV_RL32(s->bytestream)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        g[col] = av_int2float(AV_RL32(s->bytestream)) * scale;
                         s->bytestream += 4;
                     }
                     g += p->linesize[0] / 4;
                 }
             } else {
                 float *g = (float *)p->data[0];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        g[j] = av_int2float(AV_RB32(s->bytestream)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        g[col] = av_int2float(AV_RB32(s->bytestream)) * scale;
                         s->bytestream += 4;
                     }
                     g += p->linesize[0] / 4;
@@ -386,18 +386,18 @@ static int pnm_decode_frame(AVCodecContext *avctx, AVFrame *p,
             scale = 1.f / s->scale;
             if (s->endian) {
                 float *g = (float *)p->data[0];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        g[j] = av_int2float(half2float(AV_RL16(s->bytestream), &s->h2f_tables)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        g[col] = av_int2float(half2float(AV_RL16(s->bytestream), &s->h2f_tables)) * scale;
                         s->bytestream += 2;
                     }
                     g += p->linesize[0] / 4;
                 }
             } else {
                 float *g = (float *)p->data[0];
-                for (int i = 0; i < avctx->height; i++) {
-                    for (int j = 0; j < avctx->width; j++) {
-                        g[j] = av_int2float(half2float(AV_RB16(s->bytestream), &s->h2f_tables)) * scale;
+                for (int row = 0; row < avctx->height; row++) {
+                    for (int col = 0; col < avctx->width; col++) {
+                        g[col] = av_int2float(half2float(AV_RB16(s->bytestream), &s->h2f_tables)) * scale;
                         s->bytestream += 2;
                     }
                     g += p->linesize[0] / 4;

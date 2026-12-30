@@ -62,6 +62,7 @@ typedef struct SwsOpPass {
     size_t tail_blocks;
     uint8_t *tail_buf; /* extra memory for fixing unpadded tails */
     unsigned int tail_buf_size;
+    uint8_t *tail_in[4]; /* writable aliases of exec_tail.in when memcpy_in */
 } SwsOpPass;
 
 static int compile_backend(SwsContext *ctx, const SwsOpBackend *backend,
@@ -113,12 +114,12 @@ int ff_sws_ops_compile(SwsContext *ctx, const SwsOpBackend *backend,
 
     const SwsBackend enabled = ff_sws_enabled_backends(ctx);
     for (int n = 0; ff_sws_op_backends[n]; n++) {
-        const SwsOpBackend *backend = ff_sws_op_backends[n];
-        if (ops->src.hw_format != backend->hw_format ||
-            ops->dst.hw_format != backend->hw_format ||
-            !(enabled & backend->flags))
+        const SwsOpBackend *backend_cur = ff_sws_op_backends[n];
+        if (ops->src.hw_format != backend_cur->hw_format ||
+            ops->dst.hw_format != backend_cur->hw_format ||
+            !(enabled & backend_cur->flags))
             continue;
-        if (compile_backend(ctx, backend, ops, out) < 0)
+        if (compile_backend(ctx, backend_cur, ops, out) < 0)
             continue;
 
         return 0;
@@ -340,6 +341,7 @@ static int op_pass_setup(const SwsFrame *out, const SwsFrame *in,
 
     uint8_t *tail_buf = p->tail_buf;
     for (int i = 0; p->memcpy_in && i < p->planes_in; i++) {
+        p->tail_in[i] = tail_buf;
         tail->in[i] = tail_buf;
         tail_buf += tail->in_stride[i] * in->height;
     }
@@ -358,7 +360,7 @@ static int op_pass_setup(const SwsFrame *out, const SwsFrame *in,
     /* If vertically filtering, we need to copy all lines before processing
      * any slice, because filters may read past the current slice bounds */
     for (int i = 0; p->memcpy_in && p->offsets_y && i < p->planes_in; i++) {
-        copy_lines((uint8_t *) tail->in[i], tail->in_stride[i],
+        copy_lines(p->tail_in[i], tail->in_stride[i],
                    exec->in[i] + p->tail_off_in, exec->in_stride[i],
                    p->lines_in, p->tail_size_in);
     }
@@ -436,7 +438,7 @@ static void op_pass_run(const SwsFrame *out, const SwsFrame *in, const int y,
     for (int i = 0; i < p->planes_in; i++) {
         if (memcpy_in) {
             if (!p->offsets_y) { /* already copied by op_pass_setup() */
-                copy_lines((uint8_t *) tail.in[i], tail.in_stride[i],
+                copy_lines(p->tail_in[i] + y_in * tail.in_stride[i], tail.in_stride[i],
                            exec.in[i], exec.in_stride[i], h, p->tail_size_in);
             }
         } else {

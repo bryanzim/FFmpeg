@@ -346,7 +346,7 @@ static int ac4_parse(AVCodecParserContext *s, AVCodecContext *avctx,
                      const uint8_t *buf, int buf_size)
 {
     AC4ParseContext *pc = s->priv_data;
-    int header_size, payload_size, ret;
+    int header_size = 0, payload_size = 0, ret;
     AC4TOC toc;
     int i = 0;
 

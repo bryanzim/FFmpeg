@@ -191,7 +191,7 @@ static void detect_peak(LoudNormContext *s, int offset, int nb_samples, int chan
 
     for (n = 0; n < nb_samples; n++) {
         for (c = 0; c < channels; c++) {
-            double this, next, max_peak;
+            double this, next, max_peak = 0.;
 
             this = fabs(buf[(index + c) < s->limiter_buf_size ? (index + c) : (index + c - s->limiter_buf_size)]);
             next = fabs(buf[(index + c + channels) < s->limiter_buf_size ? (index + c + channels) : (index + c + channels - s->limiter_buf_size)]);
@@ -448,7 +448,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     ff_ebur128_add_frames_double(s->r128_in, src, in->nb_samples);
 
     if (s->frame_type == FIRST_FRAME && in->nb_samples < frame_size(inlink->sample_rate, 3000)) {
-        double offset, offset_tp, true_peak;
+        double offset, offset_tp, true_peak = 0.;
 
         ff_ebur128_loudness_global(s->r128_in, &global);
         for (c = 0; c < inlink->ch_layout.nb_channels; c++) {
@@ -844,7 +844,7 @@ static av_cold int init(AVFilterContext *ctx)
 static av_cold void uninit(AVFilterContext *ctx)
 {
     LoudNormContext *s = ctx->priv;
-    double i_in, i_out, lra_in, lra_out, thresh_in, thresh_out, tp_in, tp_out;
+    double i_in, i_out, lra_in, lra_out, thresh_in, thresh_out, tp_in = 0., tp_out = 0.;
     int c;
     FILE *stats_file = NULL;
 

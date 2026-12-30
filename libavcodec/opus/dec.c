@@ -201,7 +201,7 @@ static int opus_flush_resample(OpusStreamContext *s, int nb_samples)
 static int opus_init_resample(OpusStreamContext *s)
 {
     static const float delay[16] = { 0.0 };
-    const uint8_t *delayptr[2] = { (uint8_t*)delay, (uint8_t*)delay };
+    const uint8_t *delayptr[2] = { (const uint8_t*)delay, (const uint8_t*)delay };
     int ret;
 
     av_opt_set_int(s->swr, "in_sample_rate", s->silk_samplerate, 0);
@@ -249,7 +249,7 @@ static int opus_decode_frame(OpusStreamContext *s, const uint8_t *data, int size
 {
     int samples    = s->packet.frame_duration;
     int redundancy = 0;
-    int redundancy_size, redundancy_pos;
+    int redundancy_size = 0, redundancy_pos = 0;
     int ret, i, consumed;
     int delayed_samples = s->delayed_samples;
 
@@ -275,7 +275,7 @@ static int opus_decode_frame(OpusStreamContext *s, const uint8_t *data, int size
         }
         samples = swr_convert(s->swr,
                               (uint8_t**)s->cur_out, s->packet.frame_duration,
-                              (const uint8_t**)s->silk_output, samples);
+                              (const uint8_t * const *)s->silk_output, samples);
         if (samples < 0) {
             av_log(s->avctx, AV_LOG_ERROR, "Error resampling SILK data.\n");
             return samples;
@@ -673,8 +673,8 @@ static int opus_decode_packet(AVCodecContext *avctx, AVFrame *frame,
         return AVERROR_INVALIDDATA;
 
     /* calculate the number of delayed samples */
-    for (int i = 0; i < c->p.nb_streams; i++) {
-        OpusStreamContext *s = &c->streams[i];
+    for (int sidx = 0; sidx < c->p.nb_streams; sidx++) {
+        OpusStreamContext *s = &c->streams[sidx];
         s->out[0] =
         s->out[1] = NULL;
         int fifo_samples = av_audio_fifo_size(s->sync_buffer);
@@ -716,8 +716,8 @@ static int opus_decode_packet(AVCodecContext *avctx, AVFrame *frame,
     }
 
     /* read the data from the sync buffers */
-    for (int i = 0; i < c->p.nb_streams; i++) {
-        OpusStreamContext *s = &c->streams[i];
+    for (int sidx = 0; sidx < c->p.nb_streams; sidx++) {
+        OpusStreamContext *s = &c->streams[sidx];
         float          **out = s->out;
         int sync_size = av_audio_fifo_size(s->sync_buffer);
 
@@ -748,25 +748,25 @@ static int opus_decode_packet(AVCodecContext *avctx, AVFrame *frame,
     }
 
     /* decode each sub-packet */
-    for (int i = 0; i < c->p.nb_streams; i++) {
-        OpusStreamContext *s = &c->streams[i];
+    for (int sidx = 0; sidx < c->p.nb_streams; sidx++) {
+        OpusStreamContext *s = &c->streams[sidx];
 
-        if (i && buf) {
-            ret = ff_opus_parse_packet(&s->packet, buf, buf_size, i != c->p.nb_streams - 1);
+        if (sidx && buf) {
+            ret = ff_opus_parse_packet(&s->packet, buf, buf_size, sidx != c->p.nb_streams - 1);
             if (ret < 0) {
                 av_log(avctx, AV_LOG_ERROR, "Error parsing the packet header.\n");
                 return ret;
             }
             if (coded_samples != s->packet.frame_count * s->packet.frame_duration) {
                 av_log(avctx, AV_LOG_ERROR,
-                       "Mismatching coded sample count in substream %d.\n", i);
+                       "Mismatching coded sample count in substream %d.\n", sidx);
                 return AVERROR_INVALIDDATA;
             }
 
             s->silk_samplerate = get_silk_samplerate(s->packet.config);
         }
 
-        ret = opus_decode_subpacket(&c->streams[i], buf);
+        ret = opus_decode_subpacket(&c->streams[sidx], buf);
         if (ret >= 0 && buf && opus_packet_ends_sequence(avpkt))
             ret = opus_drain_subpacket(s, ret);
         if (ret < 0)
@@ -782,15 +782,15 @@ static int opus_decode_packet(AVCodecContext *avctx, AVFrame *frame,
     }
 
     /* buffer the extra samples */
-    for (int i = 0; i < c->p.nb_streams; i++) {
-        OpusStreamContext *s = &c->streams[i];
+    for (int sidx = 0; sidx < c->p.nb_streams; sidx++) {
+        OpusStreamContext *s = &c->streams[sidx];
         int   buffer_samples = s->decoded_samples - decoded_samples;
         if (buffer_samples) {
-            float *buf[2] = { s->out[0] ? s->out[0] : (float*)frame->extended_data[0],
+            float *sync_buf[2] = { s->out[0] ? s->out[0] : (float*)frame->extended_data[0],
                               s->out[1] ? s->out[1] : (float*)frame->extended_data[0] };
-            buf[0] += decoded_samples;
-            buf[1] += decoded_samples;
-            ret = av_audio_fifo_write(s->sync_buffer, (void**)buf, buffer_samples);
+            sync_buf[0] += decoded_samples;
+            sync_buf[1] += decoded_samples;
+            ret = av_audio_fifo_write(s->sync_buffer, (void**)sync_buf, buffer_samples);
             if (ret < 0)
                 return ret;
         }

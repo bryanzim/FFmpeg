@@ -761,7 +761,7 @@ static void check_yuv2packed1(void)
 
     declare_func_emms(AV_CPU_FLAG_MMX | AV_CPU_FLAG_MMXEXT,
                       void, SwsInternal *c, const int16_t *lumSrc,
-                      const int16_t *chrUSrc[2], const int16_t *chrVSrc[2],
+                      const int16_t * const chrUSrc[2], const int16_t * const chrVSrc[2],
                       const int16_t *alpSrc, uint8_t *dest,
                       int dstW, int uvalpha, int y);
 
@@ -840,9 +840,9 @@ static void check_yuv2packed2(void)
     static const int alpha_values[] = {0, 2048, 4096};
 
     declare_func_emms(AV_CPU_FLAG_MMX | AV_CPU_FLAG_MMXEXT,
-                      void, SwsInternal *c, const int16_t *lumSrc[2],
-                      const int16_t *chrUSrc[2], const int16_t *chrVSrc[2],
-                      const int16_t *alpSrc[2], uint8_t *dest,
+                      void, SwsInternal *c, const int16_t * const lumSrc[2],
+                      const int16_t * const chrUSrc[2], const int16_t * const chrVSrc[2],
+                      const int16_t * const alpSrc[2], uint8_t *dest,
                       int dstW, int yalpha, int uvalpha, int y);
 
     const int16_t *luma[2];
@@ -923,10 +923,10 @@ static void check_yuv2packedX(void)
 
     declare_func_emms(AV_CPU_FLAG_MMX | AV_CPU_FLAG_MMXEXT,
                       void, SwsInternal *c, const int16_t *lumFilter,
-                      const int16_t **lumSrcx, int lumFilterSize,
-                      const int16_t *chrFilter, const int16_t **chrUSrcx,
-                      const int16_t **chrVSrcx, int chrFilterSize,
-                      const int16_t **alpSrcx, uint8_t *dest,
+                      const int16_t * const *lumSrcx, int lumFilterSize,
+                      const int16_t *chrFilter, const int16_t * const *chrUSrcx,
+                      const int16_t * const *chrVSrcx, int chrFilterSize,
+                      const int16_t * const *alpSrcx, uint8_t *dest,
                       int dstW, int y);
 
     const int16_t *luma[LARGEST_FILTER];

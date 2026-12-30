@@ -671,7 +671,7 @@ static inline double section_process(FoSection *S, double in)
 
 static double process_sample(FoSection *s1, double in)
 {
-    double p0 = in, p1;
+    double p0 = in, p1 = 0;
     int i;
 
     for (i = 0; i < FILTER_ORDER / 2; i++) {

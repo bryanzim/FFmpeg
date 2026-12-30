@@ -500,12 +500,12 @@ static av_always_inline void blend_plane_##depth##_##nbits##bits(AVFilterContext
         int k = kmin;                                                                                      \
         const T  *s = (const T *)sp + k;                                                                   \
         const T  *a = (const T *)ap + (k << hsub);                                                         \
-        const T *da = main_straight ? (T *)dap + ((xp + k) << hsub) : NULL;                                \
+        const T *da = main_straight ? (const T *)dap + ((xp + k) << hsub) : NULL;                          \
         T *d  = (T *)(dp + (xp + k) * dst_step);                                                           \
                                                                                                            \
         if (nbits == 8 && ((vsub && j+1 < src_hp) || !vsub) && octx->blend_row[i]) {                       \
-            int c = octx->blend_row[i]((uint8_t*)d, (uint8_t*)da, (uint8_t*)s,                             \
-                    (uint8_t*)a, kmax - k, src->linesize[3]);                                              \
+            int c = octx->blend_row[i]((uint8_t*)d, (const uint8_t*)da, (const uint8_t*)s,                \
+                    (const uint8_t*)a, kmax - k, src->linesize[3]);                                              \
                                                                                                            \
             s += c;                                                                                        \
             d  = PTR_ADD(T, d, dst_step * c);                                                              \

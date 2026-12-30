@@ -1047,8 +1047,8 @@ static int svq3_decode_slice_header(AVCodecContext *avctx)
         }
 
         if (s->watermark_key) {
-            uint32_t header = AV_RL32(&s->slice_buf[1]);
-            AV_WL32(&s->slice_buf[1], header ^ s->watermark_key);
+            uint32_t wm_header = AV_RL32(&s->slice_buf[1]);
+            AV_WL32(&s->slice_buf[1], wm_header ^ s->watermark_key);
         }
         init_get_bits(&s->gb_slice, s->slice_buf, slice_bits);
 
@@ -1133,7 +1133,7 @@ static av_cold int svq3_decode_extradata(AVCodecContext *avctx, SVQ3Context *s,
 
     /* 'frame size code' and optional 'width, height' */
     int frame_size_code = get_bits(&gb, 3);
-    int w, h;
+    int w = 0, h = 0;
     switch (frame_size_code) {
     case 0:
         w = 160;
@@ -1493,13 +1493,13 @@ static int svq3_decode_frame(AVCodecContext *avctx, AVFrame *rframe,
     }
 
     for (m = 0; m < 2; m++) {
-        int i;
-        for (i = 0; i < 4; i++) {
+        int ii;
+        for (ii = 0; ii < 4; ii++) {
             int j;
             for (j = -1; j < 4; j++)
-                s->ref_cache[m][scan8[0] + 8 * i + j] = 1;
-            if (i < 3)
-                s->ref_cache[m][scan8[0] + 8 * i + j] = PART_NOT_AVAILABLE;
+                s->ref_cache[m][scan8[0] + 8 * ii + j] = 1;
+            if (ii < 3)
+                s->ref_cache[m][scan8[0] + 8 * ii + j] = PART_NOT_AVAILABLE;
         }
     }
 

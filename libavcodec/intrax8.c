@@ -64,17 +64,17 @@ static av_cold void x8_vlc_init(void)
     int i;
 
 // set ac tables
-    for (int i = 0; i < 2; i++)
+    for (int q = 0; q < 2; q++)
         for (int j = 0; j < 2; j++)
             for (int k = 0; k < 8; k++)
-                j_ac_vlc[i][j][k] = x8_init_vlc(&state, AC_VLC_BITS, 77,
-                                                x8_ac_quant_table[i][j][k]);
+                j_ac_vlc[q][j][k] = x8_init_vlc(&state, AC_VLC_BITS, 77,
+                                                x8_ac_quant_table[q][j][k]);
 
 // set dc tables
-    for (int i = 0; i < 2; i++)
+    for (int d = 0; d < 2; d++)
         for (int j = 0; j < 8; j++)
-            j_dc_vlc[i][j] = x8_init_vlc(&state, DC_VLC_BITS, 34,
-                                         x8_dc_quant_table[i][j]);
+            j_dc_vlc[d][j] = x8_init_vlc(&state, DC_VLC_BITS, 34,
+                                         x8_dc_quant_table[d][j]);
 
 // set orient tables
     for (i = 0; i < 2; i++)

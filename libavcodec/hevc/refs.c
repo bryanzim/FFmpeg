@@ -274,7 +274,7 @@ int ff_hevc_output_frames(HEVCContext *s,
         int nb_output = 0;
         int min_poc   = INT_MAX;
         int min_layer = -1;
-        int min_idx, ret = 0;
+        int min_idx = 0, ret = 0;
 
         for (int layer = 0; layer < FF_ARRAY_ELEMS(s->layers); layer++) {
             HEVCLayerContext *l = &s->layers[layer];

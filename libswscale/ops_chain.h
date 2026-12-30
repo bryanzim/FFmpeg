@@ -97,7 +97,7 @@ int ff_sws_op_chain_append(SwsOpChain *chain, SwsFuncPtr func, const void *ref,
  * Note: This does not initialize *out. The caller is responsible for
  * assigning out->func.
  */
-void ff_sws_op_chain_attach(const SwsOpChain *chain, SwsCompiledOp *out);
+void ff_sws_op_chain_attach(SwsOpChain *chain, SwsCompiledOp *out);
 
 typedef struct SwsImplParams {
     const SwsUOpTable *table;
@@ -151,7 +151,7 @@ static inline void ff_sws_op_priv_pack_refptr(SwsImplResult *out, const void *da
 struct SwsUOpTable {
     unsigned cpu_flags;   /* required CPU flags for this table */
     int block_size;       /* fixed block size of this table */
-    const SwsUOpEntry *entries[]; /* terminated by NULL */
+    const SwsUOpEntry *const *entries; /* terminated by NULL */
 };
 
 /**

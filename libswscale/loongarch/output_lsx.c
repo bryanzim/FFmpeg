@@ -41,10 +41,10 @@
 
 static void
 yuv2rgb_X_template_lsx(SwsInternal *c, const int16_t *lumFilter,
-                       const int16_t **lumSrc, int lumFilterSize,
-                       const int16_t *chrFilter, const int16_t **chrUSrc,
-                       const int16_t **chrVSrc, int chrFilterSize,
-                       const int16_t **alpSrc, uint8_t *dest, int dstW,
+                       const int16_t * const *lumSrc, int lumFilterSize,
+                       const int16_t *chrFilter, const int16_t * const *chrUSrc,
+                       const int16_t * const *chrVSrc, int chrFilterSize,
+                       const int16_t * const *alpSrc, uint8_t *dest, int dstW,
                        int y, enum AVPixelFormat target, int hasAlpha)
 {
     const int clip_inputs = 1;
@@ -371,9 +371,9 @@ yuv2rgb_X_template_lsx(SwsInternal *c, const int16_t *lumFilter,
 }
 
 static void
-yuv2rgb_2_template_lsx(SwsInternal *c, const int16_t *buf[2],
-                       const int16_t *ubuf[2], const int16_t *vbuf[2],
-                       const int16_t *abuf[2], uint8_t *dest, int dstW,
+yuv2rgb_2_template_lsx(SwsInternal *c, const int16_t * const buf[2],
+                       const int16_t * const ubuf[2], const int16_t * const vbuf[2],
+                       const int16_t * const abuf[2], uint8_t *dest, int dstW,
                        int yalpha, int uvalpha, int y,
                        enum AVPixelFormat target, int hasAlpha)
 {
@@ -480,7 +480,7 @@ yuv2rgb_2_template_lsx(SwsInternal *c, const int16_t *buf[2],
 
 static void
 yuv2rgb_1_template_lsx(SwsInternal *c, const int16_t *buf0,
-                       const int16_t *ubuf[2], const int16_t *vbuf[2],
+                       const int16_t * const ubuf[2], const int16_t * const vbuf[2],
                        const int16_t *abuf0, uint8_t *dest, int dstW,
                        int uvalpha, int y, enum AVPixelFormat target,
                        int hasAlpha)
@@ -616,10 +616,10 @@ yuv2rgb_1_template_lsx(SwsInternal *c, const int16_t *buf0,
 
 #define YUV2RGBWRAPPERX(name, base, ext, fmt, hasAlpha)                               \
 static void name ## ext ## _X_lsx(SwsInternal *c, const int16_t *lumFilter,           \
-                                  const int16_t **lumSrc, int lumFilterSize,          \
-                                  const int16_t *chrFilter, const int16_t **chrUSrc,  \
-                                  const int16_t **chrVSrc, int chrFilterSize,         \
-                                  const int16_t **alpSrc, uint8_t *dest, int dstW,    \
+                                  const int16_t * const *lumSrc, int lumFilterSize,          \
+                                  const int16_t *chrFilter, const int16_t * const *chrUSrc,  \
+                                  const int16_t * const *chrVSrc, int chrFilterSize,         \
+                                  const int16_t * const *alpSrc, uint8_t *dest, int dstW,    \
                                   int y)                                              \
 {                                                                                     \
     name ## base ## _X_template_lsx(c, lumFilter, lumSrc, lumFilterSize,              \
@@ -629,9 +629,9 @@ static void name ## ext ## _X_lsx(SwsInternal *c, const int16_t *lumFilter,     
 
 #define YUV2RGBWRAPPERX2(name, base, ext, fmt, hasAlpha)                              \
 YUV2RGBWRAPPERX(name, base, ext, fmt, hasAlpha)                                       \
-static void name ## ext ## _2_lsx(SwsInternal *c, const int16_t *buf[2],              \
-                                  const int16_t *ubuf[2], const int16_t *vbuf[2],     \
-                                  const int16_t *abuf[2], uint8_t *dest, int dstW,    \
+static void name ## ext ## _2_lsx(SwsInternal *c, const int16_t * const buf[2],              \
+                                  const int16_t * const ubuf[2], const int16_t * const vbuf[2],     \
+                                  const int16_t * const abuf[2], uint8_t *dest, int dstW,    \
                                   int yalpha, int uvalpha, int y)                     \
 {                                                                                     \
     name ## base ## _2_template_lsx(c, buf, ubuf, vbuf, abuf, dest,                   \
@@ -641,7 +641,7 @@ static void name ## ext ## _2_lsx(SwsInternal *c, const int16_t *buf[2],        
 #define YUV2RGBWRAPPER(name, base, ext, fmt, hasAlpha)                                \
 YUV2RGBWRAPPERX2(name, base, ext, fmt, hasAlpha)                                      \
 static void name ## ext ## _1_lsx(SwsInternal *c, const int16_t *buf0,                \
-                                  const int16_t *ubuf[2], const int16_t *vbuf[2],     \
+                                  const int16_t * const ubuf[2], const int16_t * const vbuf[2],     \
                                   const int16_t *abuf0, uint8_t *dest, int dstW,      \
                                   int uvalpha, int y)                                 \
 {                                                                                     \
@@ -847,10 +847,10 @@ static av_always_inline void yuv2rgb_write_full(SwsInternal *c,
 
 static void
 yuv2rgb_full_X_template_lsx(SwsInternal *c, const int16_t *lumFilter,
-                            const int16_t **lumSrc, int lumFilterSize,
-                            const int16_t *chrFilter, const int16_t **chrUSrc,
-                            const int16_t **chrVSrc, int chrFilterSize,
-                            const int16_t **alpSrc, uint8_t *dest,
+                            const int16_t * const *lumSrc, int lumFilterSize,
+                            const int16_t *chrFilter, const int16_t * const *chrUSrc,
+                            const int16_t * const *chrVSrc, int chrFilterSize,
+                            const int16_t * const *alpSrc, uint8_t *dest,
                             int dstW, int y, enum AVPixelFormat target,
                             int hasAlpha)
 {
@@ -1025,9 +1025,9 @@ yuv2rgb_full_X_template_lsx(SwsInternal *c, const int16_t *lumFilter,
 }
 
 static void
-yuv2rgb_full_2_template_lsx(SwsInternal *c, const int16_t *buf[2],
-                            const int16_t *ubuf[2], const int16_t *vbuf[2],
-                            const int16_t *abuf[2], uint8_t *dest, int dstW,
+yuv2rgb_full_2_template_lsx(SwsInternal *c, const int16_t * const buf[2],
+                            const int16_t * const ubuf[2], const int16_t * const vbuf[2],
+                            const int16_t * const abuf[2], uint8_t *dest, int dstW,
                             int yalpha, int uvalpha, int y,
                             enum AVPixelFormat target, int hasAlpha)
 {
@@ -1215,7 +1215,7 @@ yuv2rgb_full_2_template_lsx(SwsInternal *c, const int16_t *buf[2],
 
 static void
 yuv2rgb_full_1_template_lsx(SwsInternal *c, const int16_t *buf0,
-                            const int16_t *ubuf[2], const int16_t *vbuf[2],
+                            const int16_t * const ubuf[2], const int16_t * const vbuf[2],
                             const int16_t *abuf0, uint8_t *dest, int dstW,
                             int uvalpha, int y, enum AVPixelFormat target,
                             int hasAlpha)

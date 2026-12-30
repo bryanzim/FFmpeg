@@ -300,9 +300,9 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *frame,
                    c->decomp_size - mthread_outlen - ret);
             len = c->decomp_size;
         } else {
-            int ret = zlib_decomp(avctx, buf, len, 0, c->decomp_size);
-            if (ret < 0) return ret;
-            len = ret;
+            int zret = zlib_decomp(avctx, buf, len, 0, c->decomp_size);
+            if (zret < 0) return zret;
+            len = zret;
         }
         encoded = c->decomp_buf;
         break;

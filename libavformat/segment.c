@@ -888,7 +888,7 @@ static int seg_write_packet(AVFormatContext *s, AVPacket *pkt)
 {
     SegmentContext *seg = s->priv_data;
     AVStream *st = s->streams[pkt->stream_index];
-    int64_t end_pts = INT64_MAX, offset, pkt_pts_avtb;
+    int64_t end_pts = INT64_MAX, offset, pkt_pts_avtb = 0;
     int start_frame = INT_MAX;
     int ret;
     struct tm ti;

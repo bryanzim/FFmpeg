@@ -203,7 +203,7 @@ static int hxvs_build_index(AVFormatContext *s)
     avio_skip(pb, 4);
 
     FFStream *const sti = ffstream(st);
-    uint32_t prev_time;
+    uint32_t prev_time = 0;
     for (int i = 0; i < HXFI_TABLE_COUNT; i++) {
         uint32_t offset = avio_rl32(pb);
         // pts = first_frame_pts + time

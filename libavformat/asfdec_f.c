@@ -897,7 +897,7 @@ static int asf_get_packet(AVFormatContext *s, AVIOContext *pb)
     ASFContext *asf = s->priv_data;
     uint32_t packet_length, padsize;
     int rsize = 8;
-    int c, d, e, off;
+    int c, d = 0, e = 0, off;
 
     if (asf->uses_std_ecc > 0) {
         // if we do not know packet size, allow skipping up to 32 kB

@@ -590,7 +590,7 @@ static int clamp_size(URLContext *h, int size, int64_t pos, int64_t filesize)
 static int shared_read(URLContext *h, unsigned char *buf, int size)
 {
     SharedContext *s = h->priv_data;
-    uint8_t *tmp;
+    uint8_t *tmp = NULL;
     int ret;
     if (!s->spacemap)
         return AVERROR(EIO);

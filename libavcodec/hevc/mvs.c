@@ -616,8 +616,8 @@ void ff_hevc_luma_mv_mvp_mode(HEVCLocalContext *lc, const HEVCPPS *pps,
     int is_available_b2;
 
     Mv mvpcand_list[2] = { { 0 } };
-    Mv mxA;
-    Mv mxB;
+    Mv mxA = { 0 };
+    Mv mxB = { 0 };
     int ref_idx_curr;
     int ref_idx = 0;
     int pred_flag_index_l0;

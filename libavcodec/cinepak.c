@@ -110,8 +110,8 @@ static void cinepak_decode_codebook (cvid_codebook *codebook,
             }
             if (n == 6) {
                 int r, g, b, u, v;
-                u = *(int8_t *)data++;
-                v = *(int8_t *)data++;
+                u = *(const int8_t *)data++;
+                v = *(const int8_t *)data++;
                 p -= 12;
                 for(k=0; k<4; ++k) {
                     r = *p++ + v*2;

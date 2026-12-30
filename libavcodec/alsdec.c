@@ -833,7 +833,7 @@ static int read_var_block_data(ALSDecContext *ctx, ALSBlockData *bd)
     // read all residuals
     if (sconf->bgmc) {
         int          delta[8];
-        unsigned int k    [8];
+        unsigned int rice_k[8];
         unsigned int b = av_clip((av_ceil_log2(bd->block_length) - 3) >> 1, 0, 5);
 
         // read most significant bits
@@ -850,10 +850,10 @@ static int read_var_block_data(ALSDecContext *ctx, ALSBlockData *bd)
         for (sb = 0; sb < sub_blocks; sb++) {
             unsigned int sb_len  = sb_length - (sb ? 0 : start);
 
-            k    [sb] = s[sb] > b ? s[sb] - b : 0;
-            delta[sb] = 5 - s[sb] + k[sb];
+            rice_k[sb] = s[sb] > b ? s[sb] - b : 0;
+            delta[sb] = 5 - s[sb] + rice_k[sb];
 
-            if (k[sb] >= 32)
+            if (rice_k[sb] >= 32)
                 return AVERROR_INVALIDDATA;
 
             ff_bgmc_decode(gb, sb_len, current_res,
@@ -870,7 +870,7 @@ static int read_var_block_data(ALSDecContext *ctx, ALSBlockData *bd)
 
         for (sb = 0; sb < sub_blocks; sb++, start = 0) {
             unsigned int cur_tail_code = tail_code[sx[sb]][delta[sb]];
-            unsigned int cur_k         = k[sb];
+            unsigned int cur_k         = rice_k[sb];
             unsigned int cur_s         = s[sb];
 
             for (; start < sb_length; start++) {
@@ -1359,8 +1359,10 @@ static int revert_channel_correlation(ALSDecContext *ctx, ALSBlockData *bd,
                 FFMAX(end   + 1,   end + 1 + t) > ctx->raw_buffer + channels * channel_size - master) {
                 av_log(ctx->avctx, AV_LOG_ERROR,
                        "sample pointer range [%p, %p] not contained in raw_buffer [%p, %p].\n",
-                       master + FFMIN(begin - 1, begin - 1 + t), master + FFMAX(end + 1,   end + 1 + t),
-                       ctx->raw_buffer, ctx->raw_buffer + channels * channel_size);
+                       (void *) (master + FFMIN(begin - 1, begin - 1 + t)),
+                       (void *) (master + FFMAX(end + 1,   end + 1 + t)),
+                       (void *) ctx->raw_buffer,
+                       (void *) (ctx->raw_buffer + channels * channel_size));
                 return AVERROR_INVALIDDATA;
             }
 
@@ -1381,8 +1383,9 @@ static int revert_channel_correlation(ALSDecContext *ctx, ALSBlockData *bd,
                 end   + 1 > ctx->raw_buffer + channels * channel_size - master) {
                 av_log(ctx->avctx, AV_LOG_ERROR,
                        "sample pointer range [%p, %p] not contained in raw_buffer [%p, %p].\n",
-                       master + begin - 1, master + end + 1,
-                       ctx->raw_buffer, ctx->raw_buffer + channels * channel_size);
+                       (void *) (master + begin - 1), (void *) (master + end + 1),
+                       (void *) ctx->raw_buffer,
+                       (void *) (ctx->raw_buffer + channels * channel_size));
                 return AVERROR_INVALIDDATA;
             }
 
@@ -1717,7 +1720,7 @@ static int read_frame_data(ALSDecContext *ctx, unsigned int ra_frame)
         }
     } else { // multi-channel coding
         ALSBlockData   bd = { 0 };
-        int            b, ret;
+        int            b, mc_ret;
         int            *reverted_channels = ctx->reverted_channels;
         unsigned int   offset             = 0;
 
@@ -1756,17 +1759,17 @@ static int read_frame_data(ALSDecContext *ctx, unsigned int ra_frame)
                 bd.raw_samples = ctx->raw_samples[c] + offset;
                 bd.raw_other   = NULL;
 
-                if ((ret = read_block(ctx, &bd)) < 0)
-                    return ret;
-                if ((ret = read_channel_data(ctx, ctx->chan_data[c], c)) < 0)
-                    return ret;
+                if ((mc_ret = read_block(ctx, &bd)) < 0)
+                    return mc_ret;
+                if ((mc_ret = read_channel_data(ctx, ctx->chan_data[c], c)) < 0)
+                    return mc_ret;
             }
 
             for (c = 0; c < channels; c++) {
-                ret = revert_channel_correlation(ctx, &bd, ctx->chan_data,
+                mc_ret = revert_channel_correlation(ctx, &bd, ctx->chan_data,
                                                  reverted_channels, offset, c);
-                if (ret < 0)
-                    return ret;
+                if (mc_ret < 0)
+                    return mc_ret;
             }
             for (c = 0; c < channels; c++) {
                 bd.const_block = ctx->const_block + c;
@@ -1780,8 +1783,8 @@ static int read_frame_data(ALSDecContext *ctx, unsigned int ra_frame)
                 bd.quant_cof   = ctx->quant_cof[c];
                 bd.raw_samples = ctx->raw_samples[c] + offset;
 
-                if ((ret = decode_block(ctx, &bd)) < 0)
-                    return ret;
+                if ((mc_ret = decode_block(ctx, &bd)) < 0)
+                    return mc_ret;
 
                 ctx->highest_decoded_channel = FFMAX(ctx->highest_decoded_channel, c);
             }

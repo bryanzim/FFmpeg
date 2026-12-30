@@ -1181,12 +1181,12 @@ static void reconstruct(RV60Context * s, const CUContext * cu, int size)
         mv_pos = cu->blk_pos;
         count = pu_type_num_parts(cu->pu_type);
         for (int part_no = 0; part_no < count; part_no++) {
-            MVInfo mv;
+            MVInfo part_mv;
             get_mv_dimensions(&dim, cu->pu_type, part_no, size);
-            predict_mv(s, &mv, mv_x, mv_y, dim.w, &cu->mv[part_no]);
+            predict_mv(s, &part_mv, mv_x, mv_y, dim.w, &cu->mv[part_no]);
             for (int y = 0; y < dim.h; y++)
                 for (int x = 0; x < dim.w; x++)
-                    s->blk_info[mv_pos + y*s->blk_stride + x].mv = mv;
+                    s->blk_info[mv_pos + y*s->blk_stride + x].mv = part_mv;
             get_next_mv(s, &dim, cu->pu_type, part_no, &mv_pos, &mv_x, &mv_y);
         }
         break;
@@ -1853,9 +1853,9 @@ static int decode_cu_r(RV60Context * s, AVFrame * frame, ThreadContext * thread,
                 int yoff = (i & 2) << 1;
                 if (split_i4x4) {
                     int off = (ypos + yoff) * frame->linesize[0] + xpos + xoff;
-                    int imode = s->blk_info[cu.blk_pos + (i >> 1) * s->blk_stride + (i & 1)].imode;
+                    int blk_imode = s->blk_info[cu.blk_pos + (i >> 1) * s->blk_stride + (i & 1)].imode;
                     populate_ipred(s, &cu, frame->data[0], frame->linesize[0], xoff, yoff, 4, 1);
-                    if (pred_angle(&cu.ipred, frame->data[0] + off, frame->linesize[0], 4, imode, 1) < 0)
+                    if (pred_angle(&cu.ipred, frame->data[0] + off, frame->linesize[0], 4, blk_imode, 1) < 0)
                         return AVERROR_INVALIDDATA;
                 }
                 if ((cbp8 >> i) & 1) {
@@ -2175,7 +2175,7 @@ static void deblock(const RV60Context * s, AVFrame * frame, int xpos, int ypos, 
 
 static void deblock_cu_r(RV60Context * s, AVFrame * frame, ThreadContext * thread, int xpos, int ypos, int log_size, int qp)
 {
-    int pu_pos, tsize, ntiles;
+    int pu_pos, tsize = 3, ntiles;
     enum CUType cu_type;
 
     if (xpos >= s->awidth || ypos >= s->aheight)

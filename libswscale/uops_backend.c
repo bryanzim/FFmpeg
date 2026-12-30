@@ -60,50 +60,52 @@
 
 /* Expanded as new uop types are implemented in the C/template backend */
 #define REF_ALL_UOPS(TYPE)                                  \
-    SWS_FOR(TYPE, READ_PLANAR,    REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_PLANAR_FV, REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_PLANAR_FH, REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_PACKED,    REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_NIBBLE,    REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_BIT,       REF_ENTRY)                \
-    SWS_FOR(TYPE, READ_PALETTE,   REF_ENTRY)                \
-    SWS_FOR(TYPE, PERMUTE,        REF_ENTRY)                \
-    SWS_FOR(TYPE, COPY,           REF_ENTRY)                \
-    SWS_FOR(TYPE, WRITE_PLANAR,   REF_ENTRY)                \
-    SWS_FOR(TYPE, WRITE_PACKED,   REF_ENTRY)                \
-    SWS_FOR(TYPE, WRITE_NIBBLE,   REF_ENTRY)                \
-    SWS_FOR(TYPE, WRITE_BIT,      REF_ENTRY)                \
-    SWS_FOR(TYPE, SWAP_BYTES,     REF_ENTRY)                \
-    SWS_FOR(TYPE, EXPAND_BIT,     REF_ENTRY)                \
-    SWS_FOR(TYPE, EXPAND_PAIR,    REF_ENTRY)                \
-    SWS_FOR(TYPE, EXPAND_QUAD,    REF_ENTRY)                \
-    SWS_FOR(TYPE, TO_U8,          REF_ENTRY)                \
-    SWS_FOR(TYPE, TO_U16,         REF_ENTRY)                \
-    SWS_FOR(TYPE, TO_U32,         REF_ENTRY)                \
-    SWS_FOR(TYPE, TO_F32,         REF_ENTRY)                \
-    SWS_FOR(TYPE, SCALE,          REF_ENTRY)                \
-    SWS_FOR(TYPE, ADD,            REF_ENTRY)                \
-    SWS_FOR(TYPE, MIN,            REF_ENTRY)                \
-    SWS_FOR(TYPE, MAX,            REF_ENTRY)                \
-    SWS_FOR(TYPE, UNPACK,         REF_ENTRY)                \
-    SWS_FOR(TYPE, PACK,           REF_ENTRY)                \
-    SWS_FOR(TYPE, LSHIFT,         REF_ENTRY)                \
-    SWS_FOR(TYPE, RSHIFT,         REF_ENTRY)                \
-    SWS_FOR(TYPE, CLEAR,          REF_ENTRY)                \
-    SWS_FOR(TYPE, LINEAR,         REF_ENTRY)                \
-    SWS_FOR(TYPE, DITHER,         REF_ENTRY)                \
-    SWS_FOR(TYPE, LUT_3D,         REF_ENTRY)                \
+    SWS_FOR(TYPE, READ_PLANAR,    REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_PLANAR_FV, REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_PLANAR_FH, REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_PACKED,    REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_NIBBLE,    REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_BIT,       REF_ENTRY, )                \
+    SWS_FOR(TYPE, READ_PALETTE,   REF_ENTRY, )                \
+    SWS_FOR(TYPE, PERMUTE,        REF_ENTRY, )                \
+    SWS_FOR(TYPE, COPY,           REF_ENTRY, )                \
+    SWS_FOR(TYPE, WRITE_PLANAR,   REF_ENTRY, )                \
+    SWS_FOR(TYPE, WRITE_PACKED,   REF_ENTRY, )                \
+    SWS_FOR(TYPE, WRITE_NIBBLE,   REF_ENTRY, )                \
+    SWS_FOR(TYPE, WRITE_BIT,      REF_ENTRY, )                \
+    SWS_FOR(TYPE, SWAP_BYTES,     REF_ENTRY, )                \
+    SWS_FOR(TYPE, EXPAND_BIT,     REF_ENTRY, )                \
+    SWS_FOR(TYPE, EXPAND_PAIR,    REF_ENTRY, )                \
+    SWS_FOR(TYPE, EXPAND_QUAD,    REF_ENTRY, )                \
+    SWS_FOR(TYPE, TO_U8,          REF_ENTRY, )                \
+    SWS_FOR(TYPE, TO_U16,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, TO_U32,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, TO_F32,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, SCALE,          REF_ENTRY, )                \
+    SWS_FOR(TYPE, ADD,            REF_ENTRY, )                \
+    SWS_FOR(TYPE, MIN,            REF_ENTRY, )                \
+    SWS_FOR(TYPE, MAX,            REF_ENTRY, )                \
+    SWS_FOR(TYPE, UNPACK,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, PACK,           REF_ENTRY, )                \
+    SWS_FOR(TYPE, LSHIFT,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, RSHIFT,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, CLEAR,          REF_ENTRY, )                \
+    SWS_FOR(TYPE, LINEAR,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, DITHER,         REF_ENTRY, )                \
+    SWS_FOR(TYPE, LUT_3D,         REF_ENTRY, )                \
     /* end of macro */
+
+static const SwsUOpEntry *const uop_table_entries[] = {
+    REF_ALL_UOPS(U8)
+    REF_ALL_UOPS(U16)
+    REF_ALL_UOPS(U32)
+    REF_ALL_UOPS(F32)
+    NULL
+};
 
 static const SwsUOpTable uop_table = {
     .block_size = SWS_BLOCK_SIZE,
-    .entries = {
-        REF_ALL_UOPS(U8)
-        REF_ALL_UOPS(U16)
-        REF_ALL_UOPS(U32)
-        REF_ALL_UOPS(F32)
-        NULL
-    },
+    .entries = uop_table_entries,
 };
 
 static void process_c(const SwsOpExec *exec, const void *priv,

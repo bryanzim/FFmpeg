@@ -723,7 +723,7 @@ static int config_output(AVFilterLink *outlink)
     AVFilterContext *ctx = outlink->src;
     PreMultiplyContext *s = ctx->priv;
     AVFilterLink *base = ctx->inputs[0];
-    AVFilterLink *alpha;
+    AVFilterLink *alpha = NULL;
     FilterLink *il = ff_filter_link(base);
     FilterLink *ol = ff_filter_link(outlink);
     FFFrameSyncIn *in;

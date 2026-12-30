@@ -64,10 +64,10 @@ int ff_sws_op_chain_append(SwsOpChain *chain, SwsFuncPtr func, const void *ref,
     return 0;
 }
 
-void ff_sws_op_chain_attach(const SwsOpChain *chain, SwsCompiledOp *out)
+void ff_sws_op_chain_attach(SwsOpChain *chain, SwsCompiledOp *out)
 {
     av_assert0(!out->priv);
-    out->priv = (void *) chain;
+    out->priv = chain;
     out->free = ff_sws_op_chain_free_cb;
     out->cpu_flags = chain->cpu_flags;
     memcpy(out->over_read,  chain->over_read,  sizeof(out->over_read));

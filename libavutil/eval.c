@@ -465,9 +465,9 @@ static int parse_primary(AVExpr **e, Parser *p)
     }
     p->s++; // ")"
 
-    for (int i = 0; i<3; i++)
-        if (d->param[i])
-            d->depth = FFMAX(d->depth, d->param[i]->depth+1);
+    for (int n = 0; n<3; n++)
+        if (d->param[n])
+            d->depth = FFMAX(d->depth, d->param[n]->depth+1);
     if (d->depth > MAX_DEPTH) {
         av_expr_free(d);
         return AVERROR(EINVAL);

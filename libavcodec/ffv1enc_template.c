@@ -148,7 +148,7 @@ static void RENAME(load_rgb_frame)(FFV1Context *f, FFV1SliceContext *sc,
 
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
-            int b, g, r, av_uninit(a);
+            int b, g, r, a = 0;
 
             if (sizeof(TYPE) == 4 || transparency) {
                 g = *((const uint16_t *)(src[0] + x*2 + stride[0]*y));
@@ -189,8 +189,8 @@ static int RENAME(encode_rgb_frame)(FFV1Context *f, FFV1SliceContext *sc,
 
     sc->run_index = 0;
 
-    for (int p = 0; p < MAX_PLANES; ++p)
-        sample[p][2] = RENAME(sc->sample_buffer);
+    for (int plane = 0; plane < MAX_PLANES; ++plane)
+        sample[plane][2] = RENAME(sc->sample_buffer);
 
     memset(RENAME(sc->sample_buffer), 0, ring_size * MAX_PLANES *
            (w + 6) * sizeof(*RENAME(sc->sample_buffer)));
@@ -201,7 +201,7 @@ static int RENAME(encode_rgb_frame)(FFV1Context *f, FFV1SliceContext *sc,
                 sample[p][i]= RENAME(sc->sample_buffer) + p*ring_size*(w+6) + ((h+i-y)%ring_size)*(w+6) + 3;
 
         for (x = 0; x < w; x++) {
-            int b, g, r, av_uninit(a);
+            int b, g, r, a = 0;
             if (lbd) {
                 unsigned v = *((const uint32_t*)(src[0] + x*4 + stride[0]*y));
                 b =  v        & 0xFF;
@@ -209,12 +209,12 @@ static int RENAME(encode_rgb_frame)(FFV1Context *f, FFV1SliceContext *sc,
                 r = (v >> 16) & 0xFF;
                 a =  v >> 24;
             } else if (packed) {
-                const uint16_t *p = ((const uint16_t*)(src[0] + x*packed_size + stride[0]*y));
-                r = p[0];
-                g = p[1];
-                b = p[2];
+                const uint16_t *pix = ((const uint16_t*)(src[0] + x*packed_size + stride[0]*y));
+                r = pix[0];
+                g = pix[1];
+                b = pix[2];
                 if (transparency)
-                  a = p[3];
+                  a = pix[3];
             } else if (sizeof(TYPE) == 4 || transparency) {
                 g = *((const uint16_t *)(src[0] + x*2 + stride[0]*y));
                 b = *((const uint16_t *)(src[1] + x*2 + stride[1]*y));

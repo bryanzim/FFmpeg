@@ -555,8 +555,8 @@ static void encode_sigpass(Jpeg2000T1Context *t1, int width, int height, int ban
                     ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, bit);
                     if (bit){
                         int xorbit;
-                        int ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
-                        ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
+                        int sgn_ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
+                        ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + sgn_ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
                         *nmsedec += getnmsedec_sig(t1->data[(y) * t1->stride + x], bpno + NMSEDEC_FRACBITS);
                         ff_jpeg2000_set_significance(t1, x, y, t1->flags[(y+1) * t1->stride + x+1] >> 15);
                     }
@@ -607,9 +607,9 @@ static void encode_clnpass(Jpeg2000T1Context *t1, int width, int height, int ban
                             ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, t1->data[(y) * t1->stride + x] & mask ? 1:0);
                         if (t1->data[(y) * t1->stride + x] & mask){ // newly significant
                             int xorbit;
-                            int ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
+                            int sgn_ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
                             *nmsedec += getnmsedec_sig(t1->data[(y) * t1->stride + x], bpno + NMSEDEC_FRACBITS);
-                            ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
+                            ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + sgn_ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
                             ff_jpeg2000_set_significance(t1, x, y, t1->flags[(y+1) * t1->stride + x+1] >> 15);
                         }
                     }
@@ -622,9 +622,9 @@ static void encode_clnpass(Jpeg2000T1Context *t1, int width, int height, int ban
                         ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, t1->data[(y) * t1->stride + x] & mask ? 1:0);
                         if (t1->data[(y) * t1->stride + x] & mask){ // newly significant
                             int xorbit;
-                            int ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
+                            int sgn_ctxno = ff_jpeg2000_getsgnctxno(t1->flags[(y+1) * t1->stride + x+1], &xorbit);
                             *nmsedec += getnmsedec_sig(t1->data[(y) * t1->stride + x], bpno + NMSEDEC_FRACBITS);
-                            ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
+                            ff_mqc_encode(&t1->mqc, t1->mqc.cx_states + sgn_ctxno, (t1->flags[(y+1) * t1->stride + x+1] >> 15) ^ xorbit);
                             ff_jpeg2000_set_significance(t1, x, y, t1->flags[(y+1) * t1->stride + x+1] >> 15);
                         }
                     }
@@ -1210,7 +1210,7 @@ static void makelayers(Jpeg2000EncoderContext *s, Jpeg2000Tile *tile)
     int i;
     double min = DBL_MAX;
     double max = 0;
-    double thresh;
+    double thresh = 0.0;
 
     Jpeg2000CodingStyle *codsty = &s->codsty;
 
@@ -1472,7 +1472,7 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
 {
     int tileno, ret;
     Jpeg2000EncoderContext *s = avctx->priv_data;
-    uint8_t *chunkstart, *jp2cstart, *jp2hstart;
+    uint8_t *chunkstart, *jp2cstart = NULL, *jp2hstart;
     const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(avctx->pix_fmt);
 
     if ((ret = ff_alloc_packet(avctx, pkt, avctx->width*avctx->height*9 + FF_INPUT_BUFFER_MIN_SIZE)) < 0)

@@ -93,7 +93,7 @@ static av_always_inline tpixel FUNC(alf_clip)(pixel curr, pixel v0, pixel v1, tp
 static void FUNC(alf_filter_luma)(uint8_t *_dst, ptrdiff_t dst_stride, const uint8_t *_src, ptrdiff_t src_stride,
     const int width, const int height, const int16_t *filter, const int16_t *_clip, const int vb_pos)
 {
-    const pixel *src    = (pixel *)_src;
+    const pixel *src    = (const pixel *)_src;
     const tpixel *clip  = (const tpixel *)_clip;
     const int shift     = 7;
     const int offset    = 1 << ( shift - 1 );
@@ -188,7 +188,7 @@ static void FUNC(alf_filter_luma)(uint8_t *_dst, ptrdiff_t dst_stride, const uin
 static void FUNC(alf_filter_chroma)(uint8_t* _dst, ptrdiff_t dst_stride, const uint8_t* _src, ptrdiff_t src_stride,
     const int width, const int height, const int16_t *filter, const int16_t *_clip, const int vb_pos)
 {
-    const pixel *src   = (pixel *)_src;
+    const pixel *src   = (const pixel *)_src;
     const tpixel *clip = (const tpixel *)_clip;
     const int shift    = 7;
     const int offset   = 1 << ( shift - 1 );
@@ -846,7 +846,7 @@ static void FUNC(vvc_v_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride,
 
 static int FUNC(vvc_loop_ladf_level)(const uint8_t *_pix, const ptrdiff_t _xstride, const ptrdiff_t _ystride)
 {
-    const pixel *pix        = (pixel *)_pix;
+    const pixel *pix        = (const pixel *)_pix;
     const ptrdiff_t xstride = _xstride / sizeof(pixel);
     const ptrdiff_t ystride = _ystride / sizeof(pixel);
     return (P0 + TP0 + Q0 + TQ0) >> 2;

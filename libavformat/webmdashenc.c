@@ -383,12 +383,12 @@ static int write_adaptation_set(AVFormatContext *s, int as_index)
     }
 
     for (i = 0; i < as->nb_streams; i++) {
-        char buf[25], *representation_id = buf, *underscore_pos, *period_pos;
-        AVStream *st = s->streams[as->streams[i]];
+        char buf[25], *representation_id = buf, *underscore_pos, *period_pos = NULL;
+        AVStream *representation = s->streams[as->streams[i]];
         int ret;
         if (w->is_live) {
             AVDictionaryEntry *filename =
-                av_dict_get(w->escaped_metadata[st->index], FILENAME, NULL, 0);
+                av_dict_get(w->escaped_metadata[representation->index], FILENAME, NULL, 0);
             if (!filename)
                 return AVERROR(EINVAL);
             ret = split_filename(filename->value, &underscore_pos, &period_pos);
@@ -399,7 +399,7 @@ static int write_adaptation_set(AVFormatContext *s, int as_index)
         } else {
             snprintf(buf, sizeof(buf), "%d", w->representation_id++);
         }
-        ret = write_representation(s, st, representation_id, !width_in_as,
+        ret = write_representation(s, representation, representation_id, !width_in_as,
                                    !height_in_as, !sample_rate_in_as);
         if (ret) return ret;
         if (w->is_live)
@@ -484,8 +484,8 @@ static int webm_dash_manifest_write_header(AVFormatContext *s)
     int ret;
     WebMDashMuxContext *w = s->priv_data;
 
-    for (unsigned i = 0; i < s->nb_streams; i++) {
-        enum AVCodecID codec_id = s->streams[i]->codecpar->codec_id;
+    for (unsigned stream = 0; stream < s->nb_streams; stream++) {
+        enum AVCodecID codec_id = s->streams[stream]->codecpar->codec_id;
         if (codec_id != AV_CODEC_ID_VP8    && codec_id != AV_CODEC_ID_VP9 &&
             codec_id != AV_CODEC_ID_AV1    && codec_id != AV_CODEC_ID_VORBIS &&
             codec_id != AV_CODEC_ID_OPUS)

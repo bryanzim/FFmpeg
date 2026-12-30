@@ -66,15 +66,15 @@ static float filter(float b, float r, float u, float v, float size)
 
 #define PROCESS()                            \
     const int cx = x >> subw;                \
-    float y = yptr[x] * imax;                \
+    float luma = yptr[x] * imax;             \
     float u = uptr[cx] * imax - .5f;         \
     float v = vptr[cx] * imax - .5f;         \
     float tt, t, ny;                         \
                                              \
     ny = filter(b, r, u, v, size);           \
-    tt = envelope(y);                        \
+    tt = envelope(luma);                     \
     t = tt + (1.f - tt) * ihigh;             \
-    ny = (1.f - t) * y + t * ny * y;
+    ny = (1.f - t) * luma + t * ny * luma;
 
 static int monochrome_slice8(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
 {

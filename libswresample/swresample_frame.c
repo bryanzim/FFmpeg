@@ -96,7 +96,7 @@ static inline int convert_frame(SwrContext *s,
 {
     int ret;
     uint8_t **out_data = NULL;
-    const uint8_t **in_data = NULL;
+    const uint8_t * const *in_data = NULL;
     int out_nb_samples = 0, in_nb_samples = 0;
 
     if (out) {
@@ -105,7 +105,7 @@ static inline int convert_frame(SwrContext *s,
     }
 
     if (in) {
-        in_data       = (const uint8_t **)in->extended_data;
+        in_data       = (const uint8_t * const *)in->extended_data;
         in_nb_samples = in->nb_samples;
     }
 

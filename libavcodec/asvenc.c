@@ -270,7 +270,7 @@ static void handle_partial_mb(ASVEncContext *a, const uint8_t *const data[3],
         int16_t *block = a->block[i];
 
         for (int h = 0;; block += 8, src += linesize) {
-            int16_t last;
+            int16_t last = 0;
             for (int w = 0; w < width_avail; ++w)
                 last = block[w] = src[w];
             for (int w = width_avail; w < 8; ++w)

@@ -287,19 +287,19 @@ static int bmp_decode_frame(AVCodecContext *avctx, AVFrame *p,
         switch (depth) {
         case 1:
             for (i = 0; i < avctx->height; i++) {
-                int j;
-                for (j = 0; j < avctx->width >> 3; j++) {
-                    ptr[j*8+0] =  buf[j] >> 7;
-                    ptr[j*8+1] = (buf[j] >> 6) & 1;
-                    ptr[j*8+2] = (buf[j] >> 5) & 1;
-                    ptr[j*8+3] = (buf[j] >> 4) & 1;
-                    ptr[j*8+4] = (buf[j] >> 3) & 1;
-                    ptr[j*8+5] = (buf[j] >> 2) & 1;
-                    ptr[j*8+6] = (buf[j] >> 1) & 1;
-                    ptr[j*8+7] =  buf[j]       & 1;
+                int x;
+                for (x = 0; x < avctx->width >> 3; x++) {
+                    ptr[x*8+0] =  buf[x] >> 7;
+                    ptr[x*8+1] = (buf[x] >> 6) & 1;
+                    ptr[x*8+2] = (buf[x] >> 5) & 1;
+                    ptr[x*8+3] = (buf[x] >> 4) & 1;
+                    ptr[x*8+4] = (buf[x] >> 3) & 1;
+                    ptr[x*8+5] = (buf[x] >> 2) & 1;
+                    ptr[x*8+6] = (buf[x] >> 1) & 1;
+                    ptr[x*8+7] =  buf[x]       & 1;
                 }
-                for (j = 0; j < (avctx->width & 7); j++) {
-                    ptr[avctx->width - (avctx->width & 7) + j] = buf[avctx->width >> 3] >> (7 - j) & 1;
+                for (x = 0; x < (avctx->width & 7); x++) {
+                    ptr[avctx->width - (avctx->width & 7) + x] = buf[avctx->width >> 3] >> (7 - x) & 1;
                 }
                 buf += n;
                 ptr += linesize;
@@ -316,10 +316,10 @@ static int bmp_decode_frame(AVCodecContext *avctx, AVFrame *p,
             break;
         case 4:
             for (i = 0; i < avctx->height; i++) {
-                int j;
-                for (j = 0; j < n; j++) {
-                    ptr[j*2+0] = (buf[j] >> 4) & 0xF;
-                    ptr[j*2+1] = buf[j] & 0xF;
+                int x;
+                for (x = 0; x < n; x++) {
+                    ptr[x*2+0] = (buf[x] >> 4) & 0xF;
+                    ptr[x*2+1] = buf[x] & 0xF;
                 }
                 buf += n;
                 ptr += linesize;
@@ -346,13 +346,13 @@ static int bmp_decode_frame(AVCodecContext *avctx, AVFrame *p,
     }
     if (avctx->pix_fmt == AV_PIX_FMT_BGRA) {
         for (i = 0; i < avctx->height; i++) {
-            int j;
-            uint8_t *ptr = p->data[0] + p->linesize[0]*i + 3;
-            for (j = 0; j < avctx->width; j++) {
-                if (ptr[4*j])
+            int x;
+            uint8_t *aptr = p->data[0] + p->linesize[0]*i + 3;
+            for (x = 0; x < avctx->width; x++) {
+                if (aptr[4*x])
                     break;
             }
-            if (j < avctx->width)
+            if (x < avctx->width)
                 break;
         }
         if (i == avctx->height)

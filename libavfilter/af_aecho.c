@@ -164,7 +164,7 @@ static void echo_samples_## name ##p(AudioEchoContext *ctx,                 \
     const double in_gain = ctx->in_gain;                                    \
     const int nb_echoes = ctx->nb_echoes;                                   \
     const int max_samples = ctx->max_samples;                               \
-    int i, j, chan, av_uninit(index);                                       \
+    int i, j, chan, index = ctx->delay_index;                               \
                                                                             \
     av_assert1(channels > 0); /* would corrupt delay_index */               \
                                                                             \

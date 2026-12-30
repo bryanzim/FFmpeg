@@ -54,8 +54,8 @@
 #define marker_bit() \
         bit("marker_bit", 1)
 #define bit(string, value) do { \
-        av_unused uint32_t bit = value; \
-        xuia(1, string, bit, value, value, 0, ); \
+        av_unused uint32_t bit_val = value; \
+        xuia(1, string, bit_val, value, value, 0, ); \
     } while (0)
 
 

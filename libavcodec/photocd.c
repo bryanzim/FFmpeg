@@ -148,14 +148,14 @@ static av_noinline void interp_lines(uint8_t *ptr, int linesize,
     int x;
 
     for (int y = 0; y < height - 2; y += 2) {
-        const uint8_t *src1 = ptr;
-        uint8_t *dst = ptr + linesize;
-        const uint8_t *src2 = dst + linesize;
+        const uint8_t *src1_line = ptr;
+        uint8_t *dst_line = ptr + linesize;
+        const uint8_t *src2 = dst_line + linesize;
         for (x = 0; x < width - 2; x += 2) {
-            dst[x]     = (src1[x] + src2[x] + 1) >> 1;
-            dst[x + 1] = (src1[x] + src2[x] + src1[x + 2] + src2[x + 2] + 2) >> 2;
+            dst_line[x]     = (src1_line[x] + src2[x] + 1) >> 1;
+            dst_line[x + 1] = (src1_line[x] + src2[x] + src1_line[x + 2] + src2[x + 2] + 2) >> 2;
         }
-        dst[x] = dst[x + 1] = (src1[x] + src2[x] + 1) >> 1;
+        dst_line[x] = dst_line[x + 1] = (src1_line[x] + src2[x] + 1) >> 1;
 
         ptr += linesize << 1;
     }

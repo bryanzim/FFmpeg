@@ -433,7 +433,7 @@ static int ipvideo_decode_block_opcode_0xA(IpvideoContext *s, AVFrame *frame)
     } else {
         // vertical split?
         int vert;
-        uint64_t flags = bytestream2_get_le64(&s->stream_ptr);
+        uint64_t flags64 = bytestream2_get_le64(&s->stream_ptr);
 
         bytestream2_get_buffer(&s->stream_ptr, P + 4, 4);
         vert = P[4] <= P[5];
@@ -442,8 +442,8 @@ static int ipvideo_decode_block_opcode_0xA(IpvideoContext *s, AVFrame *frame)
          * halves */
 
         for (y = 0; y < 16; y++) {
-            for (x = 0; x < 4; x++, flags >>= 2)
-                *s->pixel_ptr++ = P[flags & 0x03];
+            for (x = 0; x < 4; x++, flags64 >>= 2)
+                *s->pixel_ptr++ = P[flags64 & 0x03];
 
             if (vert) {
                 s->pixel_ptr += s->stride - 4;
@@ -454,7 +454,7 @@ static int ipvideo_decode_block_opcode_0xA(IpvideoContext *s, AVFrame *frame)
             // load values for second half
             if (y == 7) {
                 memcpy(P, P + 4, 4);
-                flags = bytestream2_get_le64(&s->stream_ptr);
+                flags64 = bytestream2_get_le64(&s->stream_ptr);
             }
         }
     }
@@ -786,7 +786,7 @@ static int ipvideo_decode_block_opcode_0xA_16(IpvideoContext *s, AVFrame *frame)
     } else {
         // vertical split?
         int vert;
-        uint64_t flags = bytestream2_get_le64(&s->stream_ptr);
+        uint64_t flags64 = bytestream2_get_le64(&s->stream_ptr);
 
         for (x = 4; x < 8; x++)
             P[x] = bytestream2_get_le16(&s->stream_ptr);
@@ -796,8 +796,8 @@ static int ipvideo_decode_block_opcode_0xA_16(IpvideoContext *s, AVFrame *frame)
          * halves */
 
         for (y = 0; y < 16; y++) {
-            for (x = 0; x < 4; x++, flags >>= 2)
-                *pixel_ptr++ = P[flags & 0x03];
+            for (x = 0; x < 4; x++, flags64 >>= 2)
+                *pixel_ptr++ = P[flags64 & 0x03];
 
             if (vert) {
                 pixel_ptr += s->stride - 4;
@@ -808,7 +808,7 @@ static int ipvideo_decode_block_opcode_0xA_16(IpvideoContext *s, AVFrame *frame)
             // load values for second half
             if (y == 7) {
                 memcpy(P, P + 4, 8);
-                flags = bytestream2_get_le64(&s->stream_ptr);
+                flags64 = bytestream2_get_le64(&s->stream_ptr);
             }
         }
     }

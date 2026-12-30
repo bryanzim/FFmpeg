@@ -154,7 +154,7 @@ typedef void (*yuv2planar1_fn)(const int16_t *src, uint8_t *dest, int dstW,
  * @param offset        Dither offset
  */
 typedef void (*yuv2planarX_fn)(const int16_t *filter, int filterSize,
-                               const int16_t **src, uint8_t *dest, int dstW,
+                               const int16_t * const *src, uint8_t *dest, int dstW,
                                const uint8_t *dither, int offset);
 
 /**
@@ -177,8 +177,8 @@ typedef void (*yuv2interleavedX_fn)(enum AVPixelFormat dstFormat,
                                     const uint8_t *chrDither,
                                     const int16_t *chrFilter,
                                     int chrFilterSize,
-                                    const int16_t **chrUSrc,
-                                    const int16_t **chrVSrc,
+                                    const int16_t * const *chrUSrc,
+                                    const int16_t * const *chrVSrc,
                                     uint8_t *dest, int dstW);
 
 /**
@@ -211,8 +211,8 @@ typedef void (*yuv2interleavedX_fn)(enum AVPixelFormat dstFormat,
  *                for some output formats.
  */
 typedef void (*yuv2packed1_fn)(SwsInternal *c, const int16_t *lumSrc,
-                               const int16_t *chrUSrc[2],
-                               const int16_t *chrVSrc[2],
+                               const int16_t * const chrUSrc[2],
+                               const int16_t * const chrVSrc[2],
                                const int16_t *alpSrc, uint8_t *dest,
                                int dstW, int uvalpha, int y);
 /**
@@ -243,10 +243,10 @@ typedef void (*yuv2packed1_fn)(SwsInternal *c, const int16_t *lumSrc,
  *                but can be used to generate comfort noise using dithering
  *                for some output formats.
  */
-typedef void (*yuv2packed2_fn)(SwsInternal *c, const int16_t *lumSrc[2],
-                               const int16_t *chrUSrc[2],
-                               const int16_t *chrVSrc[2],
-                               const int16_t *alpSrc[2],
+typedef void (*yuv2packed2_fn)(SwsInternal *c, const int16_t * const lumSrc[2],
+                               const int16_t * const chrUSrc[2],
+                               const int16_t * const chrVSrc[2],
+                               const int16_t * const alpSrc[2],
                                uint8_t *dest,
                                int dstW, int yalpha, int uvalpha, int y);
 /**
@@ -276,11 +276,11 @@ typedef void (*yuv2packed2_fn)(SwsInternal *c, const int16_t *lumSrc[2],
  *                      or some output formats.
  */
 typedef void (*yuv2packedX_fn)(SwsInternal *c, const int16_t *lumFilter,
-                               const int16_t **lumSrc, int lumFilterSize,
+                               const int16_t * const *lumSrc, int lumFilterSize,
                                const int16_t *chrFilter,
-                               const int16_t **chrUSrc,
-                               const int16_t **chrVSrc, int chrFilterSize,
-                               const int16_t **alpSrc, uint8_t *dest,
+                               const int16_t * const *chrUSrc,
+                               const int16_t * const *chrVSrc, int chrFilterSize,
+                               const int16_t * const *alpSrc, uint8_t *dest,
                                int dstW, int y);
 
 /**
@@ -310,11 +310,11 @@ typedef void (*yuv2packedX_fn)(SwsInternal *c, const int16_t *lumFilter,
  *                      or some output formats.
  */
 typedef void (*yuv2anyX_fn)(SwsInternal *c, const int16_t *lumFilter,
-                            const int16_t **lumSrc, int lumFilterSize,
+                            const int16_t * const *lumSrc, int lumFilterSize,
                             const int16_t *chrFilter,
-                            const int16_t **chrUSrc,
-                            const int16_t **chrVSrc, int chrFilterSize,
-                            const int16_t **alpSrc, uint8_t **dest,
+                            const int16_t * const *chrUSrc,
+                            const int16_t * const *chrVSrc, int chrFilterSize,
+                            const int16_t * const *alpSrc, uint8_t **dest,
                             int dstW, int y);
 
 /**

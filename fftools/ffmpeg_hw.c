@@ -100,7 +100,7 @@ int hw_device_init_from_string(const char *arg, HWDevice **dev_out)
     // "type@name"
     // -> av_hwdevice_ctx_create_derived()
 
-    AVDictionary *options = NULL;
+    AVDictionary *dict_opts = NULL;
     const char *type_name = NULL, *name = NULL, *device = NULL;
     enum AVHWDeviceType type;
     HWDevice *dev, *src;
@@ -164,7 +164,7 @@ int hw_device_init_from_string(const char *arg, HWDevice **dev_out)
                     goto fail;
                 }
             }
-            err = av_dict_parse_string(&options, q + 1, "=", ",", 0);
+            err = av_dict_parse_string(&dict_opts, q + 1, "=", ",", 0);
             if (err < 0) {
                 errmsg = "failed to parse options";
                 goto invalid;
@@ -173,7 +173,7 @@ int hw_device_init_from_string(const char *arg, HWDevice **dev_out)
 
         err = av_hwdevice_ctx_create(&device_ref, type,
                                      q ? device : p[0] ? p : NULL,
-                                     options, 0);
+                                     dict_opts, 0);
         if (err < 0)
             goto fail;
 
@@ -191,7 +191,7 @@ int hw_device_init_from_string(const char *arg, HWDevice **dev_out)
         if (err < 0)
             goto fail;
     } else if (*p == ',') {
-        err = av_dict_parse_string(&options, p + 1, "=", ",", 0);
+        err = av_dict_parse_string(&dict_opts, p + 1, "=", ",", 0);
 
         if (err < 0) {
             errmsg = "failed to parse options";
@@ -199,7 +199,7 @@ int hw_device_init_from_string(const char *arg, HWDevice **dev_out)
         }
 
         err = av_hwdevice_ctx_create(&device_ref, type,
-                                     NULL, options, 0);
+                                     NULL, dict_opts, 0);
         if (err < 0)
             goto fail;
     } else {
@@ -226,7 +226,7 @@ done:
     av_freep(&type_name);
     av_freep(&name);
     av_freep(&device);
-    av_dict_free(&options);
+    av_dict_free(&dict_opts);
     return err;
 invalid:
     av_log(NULL, AV_LOG_ERROR,

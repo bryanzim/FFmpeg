@@ -165,7 +165,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     dst = (double *)out->data[0];
 
     for (n = 0; n < in->nb_samples; n++, src += 2, dst += 2) {
-        double mid, side[2], side_l, side_r;
+        double mid = 0, side[2], side_l, side_r;
         uint32_t s0_ptr, s1_ptr;
 
         switch (s->par_m_source) {

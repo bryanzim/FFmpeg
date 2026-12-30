@@ -46,7 +46,7 @@ AVFILTER_DEFINE_CLASS(crystalizer);
 typedef struct ThreadData {
     void **d;
     void **p;
-    const void **s;
+    const void * const *s;
     int nb_samples;
     int channels;
     float mult;
@@ -60,7 +60,7 @@ static int filter_## inverse ##_## fmt ##_## clp(AVFilterContext *ctx, \
     ThreadData *td = arg;                                              \
     void **d = td->d;                                                  \
     void **p = td->p;                                                  \
-    const void **s = td->s;                                            \
+    const void * const *s = td->s;                                            \
     const int nb_samples = td->nb_samples;                             \
     const int channels = td->channels;                                 \
     const type mult = td->mult;                                        \
@@ -203,7 +203,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     }
 
     td.d = (void **)out->extended_data;
-    td.s = (const void **)in->extended_data;
+    td.s = (const void * const *)in->extended_data;
     td.p = (void **)s->prev->extended_data;
     td.nb_samples = in->nb_samples;
     td.channels = in->ch_layout.nb_channels;

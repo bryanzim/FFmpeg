@@ -314,8 +314,8 @@ static int write_packet(AVFormatContext *s, AVPacket *pkt)
         goto fail;
 
     for (i = 0; i < 4 && tmp[i]; i++) {
-        int ret = ff_rename(tmp[i], target[i], s);
-        if (ret < 0)
+        int rename_ret = ff_rename(tmp[i], target[i], s);
+        if (rename_ret < 0)
             goto fail;
         av_freep(&tmp[i]);
         av_freep(&target[i]);

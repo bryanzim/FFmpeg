@@ -335,9 +335,9 @@ static int mxpeg_decode_frame(AVCodecContext *avctx, AVFrame *rframe,
 
 the_end:
     if (jpg->got_picture && scan_decoded) {
-        int ret = av_frame_ref(rframe, jpg->picture_ptr);
-        if (ret < 0)
-            return ret;
+        int frame_ret = av_frame_ref(rframe, jpg->picture_ptr);
+        if (frame_ret < 0)
+            return frame_ret;
         *got_frame = 1;
 
         s->picture_index ^= 1;

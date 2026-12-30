@@ -27,7 +27,7 @@ void ff_hscale_8_to_15_neon(enum AVPixelFormat src_format, int16_t *dst, int dst
                             const int32_t *filterPos, int filterSize);
 
 void ff_yuv2planeX_8_neon(const int16_t *filter, int filterSize,
-                          const int16_t **src, uint8_t *dest, int dstW,
+                          const int16_t * const *src, uint8_t *dest, int dstW,
                           const uint8_t *dither, int offset);
 
 av_cold void ff_sws_hscale_dsp_init_arm(SwsHScaleDSP *dsp, int src_bits, int dst_bits,

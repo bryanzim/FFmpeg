@@ -523,11 +523,11 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
         high_stride = s->plane[plane].band[0][0].a_width;
 
         if (avctx->pix_fmt != AV_PIX_FMT_YUV422P10) {
-            int16_t *buf = s->plane[plane].l_h[4];
+            int16_t *lh_buf = s->plane[plane].l_h[4];
             for (int i = 0; i < height * 2; i++) {
                 for (int j = 0; j < width * 2; j++)
-                    buf[j] /= 4;
-                buf += a_width * 2;
+                    lh_buf[j] /= 4;
+                lh_buf += a_width * 2;
             }
         }
 
@@ -671,10 +671,10 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
         }
 
         for (int l = 0; l < 3; l++) {
-            int a_width = s->plane[p].band[l][0].a_width;
-            int width = s->plane[p].band[l][0].width;
-            int stride = FFALIGN(width, 8);
-            int height = s->plane[p].band[l][0].height;
+            int hp_a_width = s->plane[p].band[l][0].a_width;
+            int hp_width = s->plane[p].band[l][0].width;
+            int stride = FFALIGN(hp_width, 8);
+            int hp_height = s->plane[p].band[l][0].height;
 
             bytestream2_put_be16(pby, BitstreamMarker);
             bytestream2_put_be16(pby, HighPassSegment);
@@ -692,10 +692,10 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
             bytestream2_put_be16(pby, 4);
 
             bytestream2_put_be16(pby, HighpassWidth);
-            bytestream2_put_be16(pby, width);
+            bytestream2_put_be16(pby, hp_width);
 
             bytestream2_put_be16(pby, HighpassHeight);
-            bytestream2_put_be16(pby, height);
+            bytestream2_put_be16(pby, hp_height);
 
             bytestream2_put_be16(pby, LowpassBorder);
             bytestream2_put_be16(pby, 0);
@@ -710,7 +710,7 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
             bytestream2_put_be16(pby, 1);
 
             for (int i = 0; i < 3; i++) {
-                int16_t *data = s->plane[p].subband[1 + l * 3 + i];
+                int16_t *hp_data = s->plane[p].subband[1 + l * 3 + i];
                 int count = 0, padd = 0;
 
                 bytestream2_put_be16(pby, BitstreamMarker);
@@ -723,10 +723,10 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                 bytestream2_put_be16(pby, 1);
 
                 bytestream2_put_be16(pby, BandWidth);
-                bytestream2_put_be16(pby, width);
+                bytestream2_put_be16(pby, hp_width);
 
                 bytestream2_put_be16(pby, BandHeight);
-                bytestream2_put_be16(pby, height);
+                bytestream2_put_be16(pby, hp_height);
 
                 bytestream2_put_be16(pby, SubbandBand);
                 bytestream2_put_be16(pby, 1 + l * 3 + i);
@@ -743,14 +743,14 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                 bytestream2_put_be16(pby, BandHeader);
                 bytestream2_put_be16(pby, 0);
 
-                quantize_band(data, width, a_width, height,
+                quantize_band(hp_data, hp_width, hp_a_width, hp_height,
                               s->plane[p].quantization[1 + l * 3 + i]);
 
                 init_put_bits(pb, pkt->data + bytestream2_tell_p(pby), bytestream2_get_bytes_left_p(pby));
 
-                for (int m = 0; m < height; m++) {
+                for (int m = 0; m < hp_height; m++) {
                     for (int j = 0; j < stride; j++) {
-                        int16_t index = j >= width ? 0 : FFSIGN(data[j]) * lut[FFABS(data[j])];
+                        int16_t index = j >= hp_width ? 0 : FFSIGN(hp_data[j]) * lut[FFABS(hp_data[j])];
 
                         if (index < 0)
                             index += 512;
@@ -763,7 +763,7 @@ static int cfhd_encode_frame(AVCodecContext *avctx, AVPacket *pkt,
                         put_bits(pb, cb[index].size, cb[index].bits);
                     }
 
-                    data += a_width;
+                    hp_data += hp_a_width;
                 }
 
                 if (count > 0) {

@@ -341,8 +341,8 @@ static int config_video_output(AVFilterLink *outlink)
         return AVERROR(ENOMEM);
 
     /* black background */
-    for (int y = 0; y < ebur128->h; y++)
-        memset(outpicref->data[0] + y * outpicref->linesize[0], 0, ebur128->w * 3);
+    for (int row = 0; row < ebur128->h; row++)
+        memset(outpicref->data[0] + row * outpicref->linesize[0], 0, ebur128->w * 3);
 
     /* draw LU legends */
     drawtext(outpicref, PAD, PAD+16, FONT8, font_colors+3, " LU");
@@ -690,16 +690,16 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *insamples)
 #if CONFIG_SWRESAMPLE
     if (ebur128->peak_mode & PEAK_MODE_TRUE_PEAKS && ebur128->idx_insample == 0) {
         const double *swr_samples = ebur128->swr_buf;
-        int ret = swr_convert(ebur128->swr_ctx, (uint8_t**)&ebur128->swr_buf, 19200,
-                              (const uint8_t **)insamples->data, nb_samples);
-        if (ret < 0)
-            return ret;
+        int swr_ret = swr_convert(ebur128->swr_ctx, (uint8_t**)&ebur128->swr_buf, 19200,
+                                  (const uint8_t * const *)insamples->data, nb_samples);
+        if (swr_ret < 0)
+            return swr_ret;
 
         memset(ebur128->true_peaks_per_frame, 0,
                nb_channels * sizeof(*ebur128->true_peaks_per_frame));
 
         double peak = dsp->find_peak(ebur128->true_peaks_per_frame, nb_channels,
-                                     swr_samples, ret);
+                                     swr_samples, swr_ret);
 
         for (int ch = 0; ch < nb_channels; ch++) {
             peak = FFMAX(peak, ebur128->true_peaks[ch]);

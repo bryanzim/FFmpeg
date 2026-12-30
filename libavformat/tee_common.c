@@ -44,7 +44,7 @@ int ff_tee_parse_slave_options(void *log, char *slave,
     }
     p = slave + 1;
     if (strspn(p, slave_opt_close)) {
-        *filename = (char *)p + 1;
+        *filename = slave + (p + 1 - slave);
         return 0;
     }
     while (1) {
@@ -66,7 +66,7 @@ int ff_tee_parse_slave_options(void *log, char *slave,
         }
         p++;
     }
-    *filename = (char *)p + 1;
+    *filename = slave + (p + 1 - slave);
     return 0;
 
 fail:

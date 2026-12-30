@@ -155,7 +155,7 @@ static void mpeg1_encode_sequence_header(MPEG12EncContext *mpeg12)
     uint64_t time_code;
     int64_t best_aspect_error = INT64_MAX;
     AVRational aspect_ratio = s->c.avctx->sample_aspect_ratio;
-    int aspect_ratio_info;
+    int aspect_ratio_info = 1;
 
     put_bits_assume_flushed(&s->pb);
 
@@ -1233,9 +1233,9 @@ FF_ENABLE_DEPRECATION_WARNINGS
 
     if (mpeg12->tc_opt_str) {
         AVRational rate = ff_mpeg12_frame_rate_tab[mpeg12->frame_rate_index];
-        int ret = av_timecode_init_from_string(&mpeg12->tc, rate, mpeg12->tc_opt_str, avctx);
-        if (ret < 0)
-            return ret;
+        int tc_ret = av_timecode_init_from_string(&mpeg12->tc, rate, mpeg12->tc_opt_str, avctx);
+        if (tc_ret < 0)
+            return tc_ret;
         mpeg12->drop_frame_timecode  = !!(mpeg12->tc.flags & AV_TIMECODE_FLAG_DROPFRAME);
         mpeg12->timecode_frame_start = mpeg12->tc.start;
     } else {

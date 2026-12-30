@@ -842,7 +842,7 @@ static FmtInfo fmt_info_irregular(enum AVPixelFormat fmt)
     /* Bitstream formats */
     case AV_PIX_FMT_MONOWHITE:
     case AV_PIX_FMT_MONOBLACK:
-        return BITSTREAM_FMT(RGBA, 3, SWS_RW_PLANAR);
+        return BITSTREAM_FMT(RGBA, 3, SWS_RW_PLANAR, );
     case AV_PIX_FMT_RGB4: return BITSTREAM_FMT(RGBA, 1, SWS_RW_PACKED, .pack = {{ 1, 2, 1 }});
     case AV_PIX_FMT_BGR4: return BITSTREAM_FMT(BGRA, 1, SWS_RW_PACKED, .pack = {{ 1, 2, 1 }});
 
@@ -887,17 +887,17 @@ static FmtInfo fmt_info_irregular(enum AVPixelFormat fmt)
         return SUBPACKED_FMT(VYUA, 10, 10, 10, 2);
 
     /* 3-component formats with extra padding */
-    case AV_PIX_FMT_RGB0:   return PACKED_FMT(RGBA, 4);
-    case AV_PIX_FMT_BGR0:   return PACKED_FMT(BGRA, 4);
-    case AV_PIX_FMT_0RGB:   return PACKED_FMT(ARGB, 4);
-    case AV_PIX_FMT_0BGR:   return PACKED_FMT(ABGR, 4);
-    case AV_PIX_FMT_VUYX:   return PACKED_FMT(VUYA, 4);
+    case AV_PIX_FMT_RGB0:   return PACKED_FMT(RGBA, 4, );
+    case AV_PIX_FMT_BGR0:   return PACKED_FMT(BGRA, 4, );
+    case AV_PIX_FMT_0RGB:   return PACKED_FMT(ARGB, 4, );
+    case AV_PIX_FMT_0BGR:   return PACKED_FMT(ABGR, 4, );
+    case AV_PIX_FMT_VUYX:   return PACKED_FMT(VUYA, 4, );
     case AV_PIX_FMT_XV36LE:
     case AV_PIX_FMT_XV36BE:
         return PACKED_FMT(UYVA, 4, .shift = 4);
     case AV_PIX_FMT_XV48LE:
     case AV_PIX_FMT_XV48BE:
-        return PACKED_FMT(UYVA, 4);
+        return PACKED_FMT(UYVA, 4, );
 
     /* Miscellaneous irregular formats */
     case AV_PIX_FMT_PAL8:

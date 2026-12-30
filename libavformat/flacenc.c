@@ -204,7 +204,7 @@ static int flac_finish_header(struct AVFormatContext *s)
 
 static int flac_init(struct AVFormatContext *s)
 {
-    AVCodecParameters *par;
+    AVCodecParameters *par = NULL;
     FlacMuxerContext *c = s->priv_data;
     int i;
 

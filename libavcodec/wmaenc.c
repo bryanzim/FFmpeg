@@ -454,7 +454,7 @@ static int encode_superframe(AVCodecContext *avctx, AVPacket *avpkt,
 {
     WMACodecContext *s = avctx->priv_data;
     AVPacket scratch = { 0 };
-    int total_gain, ret, error, priming;
+    int total_gain, ret, error = 0, priming;
 
     if (s->encode_error)
         return s->encode_error;

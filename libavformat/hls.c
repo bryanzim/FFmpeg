@@ -1414,10 +1414,10 @@ fail:
         c->variants[0]->playlists[0]->type == PLS_TYPE_EVENT &&
         !c->variants[0]->playlists[0]->finished) {
         struct playlist *p = c->variants[0]->playlists[0];
-        int64_t duration = 0;
+        int64_t playlist_duration = 0;
         for (int i = 0; i < p->n_segments; i++)
-            duration += p->segments[i]->duration;
-        c->ctx->duration = duration;
+            playlist_duration += p->segments[i]->duration;
+        c->ctx->duration = playlist_duration;
     }
 
     return ret;
@@ -2885,8 +2885,8 @@ static int hls_read_header(AVFormatContext *s)
         seg = current_segment(pls);
         if (seg && seg->key_type == KEY_SAMPLE_AES && pls->n_renditions > 0 &&
             pls->renditions[0]->type == AVMEDIA_TYPE_AUDIO) {
-            uint8_t buf[HLS_MAX_ID3_TAGS_DATA_LEN];
-            if ((ret = avio_read(&pls->pb.pub, buf, HLS_MAX_ID3_TAGS_DATA_LEN)) < 0) {
+            uint8_t id3_tag[HLS_MAX_ID3_TAGS_DATA_LEN];
+            if ((ret = avio_read(&pls->pb.pub, id3_tag, HLS_MAX_ID3_TAGS_DATA_LEN)) < 0) {
                 /* Fail if error was not end of file */
                 if (ret != AVERROR_EOF) {
                     avformat_free_context(pls->ctx);
@@ -3384,13 +3384,13 @@ retry:
             ist->event_flags & AVSTREAM_EVENT_FLAG_METADATA_UPDATED) {
             ist->event_flags &= ~AVSTREAM_EVENT_FLAG_METADATA_UPDATED;
             if (metadata_has_changed(pls->timed_id3_metadata, ist->metadata)) {
-                int ret = av_dict_copy(&st->metadata, ist->metadata, 0);
-                if (ret < 0)
-                    return ret;
+                int copy_ret = av_dict_copy(&st->metadata, ist->metadata, 0);
+                if (copy_ret < 0)
+                    return copy_ret;
                 av_dict_free(&pls->timed_id3_metadata);
-                ret = av_dict_copy(&pls->timed_id3_metadata, ist->metadata, 0);
-                if (ret < 0)
-                    return ret;
+                copy_ret = av_dict_copy(&pls->timed_id3_metadata, ist->metadata, 0);
+                if (copy_ret < 0)
+                    return copy_ret;
                 st->event_flags |= AVSTREAM_EVENT_FLAG_METADATA_UPDATED;
             }
         }
@@ -3425,7 +3425,7 @@ static int hls_read_seek(AVFormatContext *s, int stream_index,
     HLSContext *c = s->priv_data;
     struct playlist *seek_pls = NULL;
     int i, j;
-    int stream_subdemuxer_index;
+    int stream_subdemuxer_index = 0;
     int64_t first_timestamp, seek_timestamp, duration;
     int64_t seq_no, seg_start_ts;
     int snapped_to_segment = 0;

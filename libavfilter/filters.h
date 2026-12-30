@@ -687,9 +687,9 @@ static inline void ff_outlink_set_status(AVFilterLink *link, int status, int64_t
  * will return immediately.
  */
 #define FF_FILTER_FORWARD_STATUS_BACK(outlink, inlink) do { \
-    int ret = ff_outlink_get_status(outlink); \
-    if (ret) { \
-        ff_inlink_set_status(inlink, ret); \
+    int fwd_status = ff_outlink_get_status(outlink); \
+    if (fwd_status) { \
+        ff_inlink_set_status(inlink, fwd_status); \
         return 0; \
     } \
 } while (0)
@@ -700,11 +700,11 @@ static inline void ff_outlink_set_status(AVFilterLink *link, int status, int64_t
  * will return immediately.
  */
 #define FF_FILTER_FORWARD_STATUS_BACK_ALL(outlink, filter) do { \
-    int ret = ff_outlink_get_status(outlink); \
-    if (ret) { \
-        unsigned i; \
-        for (i = 0; i < filter->nb_inputs; i++) \
-            ff_inlink_set_status(filter->inputs[i], ret); \
+    int fwd_status = ff_outlink_get_status(outlink); \
+    if (fwd_status) { \
+        unsigned fwd_i; \
+        for (fwd_i = 0; fwd_i < filter->nb_inputs; fwd_i++) \
+            ff_inlink_set_status(filter->inputs[fwd_i], fwd_status); \
         return 0; \
     } \
 } while (0)

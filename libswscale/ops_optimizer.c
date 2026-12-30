@@ -1007,9 +1007,9 @@ static int solve_shuffle(const SwsUOpList *const uops, SwsUOp *out)
                 .mask = SWS_COMP_ELEMS(1), /* single plane for now */
             };
 
-            SwsShuffleUOp *par = &out->par.shuffle;
+            SwsShuffleUOp *shuffle_par = &out->par.shuffle;
             SwsShuffleMask *data = &out->data.shuffle;
-            *par = (SwsShuffleUOp) {
+            *shuffle_par = (SwsShuffleUOp) {
                 .read_size   = read_elems * read_size,
                 .write_size  = write_elems * write_size,
                 .clear_value = clear_val >= 0 ? clear_val : 0,
@@ -1030,8 +1030,8 @@ static int solve_shuffle(const SwsUOpList *const uops, SwsUOp *out)
             if (num_groups < 0)
                 return num_groups;
             memcpy(data->mask, tmp, sizeof(tmp));
-            par->read_size  *= num_groups;
-            par->write_size *= num_groups;
+            shuffle_par->read_size  *= num_groups;
+            shuffle_par->write_size *= num_groups;
             data->pixels = num_groups;
             return 0;
         }

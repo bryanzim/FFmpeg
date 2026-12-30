@@ -132,7 +132,7 @@ static int sunrast_decode_frame(AVCodecContext *avctx, AVFrame *p,
         av_log(avctx, AV_LOG_WARNING, "useless colormap found or file is corrupted, trying to recover\n");
 
     } else if (maplength) {
-        unsigned int len = maplength / 3;
+        unsigned int pal_len = maplength / 3;
 
         if (maplength % 3) {
             av_log(avctx, AV_LOG_WARNING, "invalid colormap length\n");
@@ -140,8 +140,8 @@ static int sunrast_decode_frame(AVCodecContext *avctx, AVFrame *p,
         }
 
         ptr = p->data[1];
-        for (x = 0; x < len; x++, ptr += 4)
-            *(uint32_t *)ptr = (0xFFU<<24) + (buf[x]<<16) + (buf[len+x]<<8) + buf[len+len+x];
+        for (x = 0; x < pal_len; x++, ptr += 4)
+            *(uint32_t *)ptr = (0xFFU<<24) + (buf[x]<<16) + (buf[pal_len+x]<<8) + buf[pal_len+pal_len+x];
     }
 
     buf += maplength;

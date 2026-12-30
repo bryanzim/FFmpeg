@@ -428,7 +428,7 @@ static void   myvsnprintf_int(char **pdest,char *de,int width,int zero,
 static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) {
   // s,d,x,u,ll
   char            *de = dest + dsize - 1;
-  int            state = 0, width, zero, neg, ll;
+  int            state = 0, width = 0, zero = 0, neg = 0, ll = 0;
 
   if (dsize <= 1) {
     if (dsize > 0)
@@ -456,12 +456,14 @@ static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) 
         if (*fmt == '0')
           zero = 1;
         state = 2;
+        av_fallthrough;
       case 2:
         if (*fmt >= '0' && *fmt <= '9') {
           width = width * 10 + *fmt++ - '0';
           break;
         }
         state = 3;
+        av_fallthrough;
       case 3:
         if (*fmt == 'l') {
           ++ll;
@@ -469,6 +471,7 @@ static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) 
           break;
         }
         state = 4;
+        av_fallthrough;
       case 4:
         switch (*fmt) {
           case 's':
@@ -1088,6 +1091,84 @@ static void readLangCC(MatroskaFile *mf, ulonglong len, char lcc[4]) {
 
 #define        ENDFOR(f) ENDFOR1(f) ENDFOR2()
 
+#define        FOREACH2_NEST(f,tl,clid) \
+  { \
+    ulonglong        ntmplen = (tl); \
+    { \
+      ulonglong   nstart = filepos(f); \
+      ulonglong   ncur,nlen; \
+      int              nid; \
+      for (;;) { \
+        ncur = filepos(mf); \
+        if (ntmplen != MAXU64 && ncur == nstart + ntmplen) \
+          break; \
+        nid = readID(f); \
+        if (nid==EOF) \
+          errorjmp(mf,"Unexpected EOF while reading EBML container"); \
+        nlen = nid == clid ? readSizeUnspec(mf) : readSize(mf); \
+        switch (nid) {
+
+#define FOREACH_NEST(f,tl) FOREACH2_NEST(f,tl,EOF)
+
+#define        ENDFOR1_NEST(f) \
+        default: \
+          skipbytes(f,nlen); \
+          break; \
+        }
+#define        ENDFOR_NEST(f) ENDFOR1_NEST(f) ENDFOR2()
+
+#define        FOREACH2_NEST2(f,tl,clid) \
+  { \
+    ulonglong        nntmplen = (tl); \
+    { \
+      ulonglong   nnstart = filepos(f); \
+      ulonglong   nncur,nnlen; \
+      int              nnid; \
+      for (;;) { \
+        nncur = filepos(mf); \
+        if (nntmplen != MAXU64 && nncur == nnstart + nntmplen) \
+          break; \
+        nnid = readID(f); \
+        if (nnid==EOF) \
+          errorjmp(mf,"Unexpected EOF while reading EBML container"); \
+        nnlen = nnid == clid ? readSizeUnspec(mf) : readSize(mf); \
+        switch (nnid) {
+
+#define FOREACH_NEST2(f,tl) FOREACH2_NEST2(f,tl,EOF)
+
+#define        ENDFOR1_NEST2(f) \
+        default: \
+          skipbytes(f,nnlen); \
+          break; \
+        }
+#define        ENDFOR_NEST2(f) ENDFOR1_NEST2(f) ENDFOR2()
+
+#define        FOREACH2_NEST3(f,tl,clid) \
+  { \
+    ulonglong        nnntmplen = (tl); \
+    { \
+      ulonglong   nnnstart = filepos(f); \
+      ulonglong   nnncur,nnnlen; \
+      int              nnnid; \
+      for (;;) { \
+        nnncur = filepos(mf); \
+        if (nnntmplen != MAXU64 && nnncur == nnnstart + nnntmplen) \
+          break; \
+        nnnid = readID(f); \
+        if (nnnid==EOF) \
+          errorjmp(mf,"Unexpected EOF while reading EBML container"); \
+        nnnlen = nnnid == clid ? readSizeUnspec(mf) : readSize(mf); \
+        switch (nnnid) {
+
+#define FOREACH_NEST3(f,tl) FOREACH2_NEST3(f,tl,EOF)
+
+#define        ENDFOR1_NEST3(f) \
+        default: \
+          skipbytes(f,nnnlen); \
+          break; \
+        }
+#define        ENDFOR_NEST3(f) ENDFOR1_NEST3(f) ENDFOR2()
+
 #define        myalloca(f,c) alloca(c)
 #define        STRGETF(f,v,len,func) \
   { \
@@ -1311,7 +1392,7 @@ out:
         goto out;
       break;
     case 0xa0: // BlockGroup
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0xa1: // Block
           readVLUInt(mf); // track number
           tc = readSInt(mf,2);
@@ -1322,7 +1403,8 @@ out:
 
           if (seenTimecode)
             goto out;
-      ENDFOR(mf);
+          av_fallthrough;
+      ENDFOR_NEST(mf);
       break;
     case 0x1f43b675:
       return;
@@ -1371,38 +1453,38 @@ static void parseVideoColourInfo(MatroskaFile *mf,ulonglong toplen,struct TrackI
       ti->AV.Video.Colour.MaxFALL = readUInt(mf,(unsigned)len);
       break;
     case 0x55d0:
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x55d1:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryRChromaticityX = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryRChromaticityX = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d2:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryRChromaticityY = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryRChromaticityY = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d3:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryGChromaticityX = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryGChromaticityX = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d4:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryGChromaticityY = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryGChromaticityY = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d5:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryBChromaticityX = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryBChromaticityX = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d6:
-          ti->AV.Video.Colour.MasteringMetadata.PrimaryBChromaticityY = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.PrimaryBChromaticityY = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d7:
-          ti->AV.Video.Colour.MasteringMetadata.WhitePointChromaticityX = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.WhitePointChromaticityX = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d8:
-          ti->AV.Video.Colour.MasteringMetadata.WhitePointChromaticityY = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.WhitePointChromaticityY = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55d9:
-          ti->AV.Video.Colour.MasteringMetadata.LuminanceMax = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.LuminanceMax = readFloat(mf,(unsigned)nlen);
           break;
         case 0x55da:
-          ti->AV.Video.Colour.MasteringMetadata.LuminanceMin = readFloat(mf,(unsigned)len);
+          ti->AV.Video.Colour.MasteringMetadata.LuminanceMin = readFloat(mf,(unsigned)nlen);
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       break;
   ENDFOR(mf);
 }
@@ -1609,7 +1691,7 @@ static void parseTrackEntry(MatroskaFile *mf,ulonglong toplen) {
   ulonglong            v;
   char                    *cp = NULL, *cs = NULL;
   size_t            cplen = 0, cslen = 0, cpadd = 0;
-  unsigned            CompScope, num_comp = 0;
+  unsigned            CompScope = 0, num_comp = 0;
 
   if (mf->nTracks >= MAX_TRACKS) {
     //errorjmp(mf,"Too many tracks.");
@@ -1753,7 +1835,7 @@ static void parseTrackEntry(MatroskaFile *mf,ulonglong toplen) {
       parseAudioInfo(mf,len,&t);
       break;
     case 0x6d80: // ContentEncodings
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x6240: // ContentEncoding
           // fill in defaults
           t.CompEnabled = 1;
@@ -1761,21 +1843,21 @@ static void parseTrackEntry(MatroskaFile *mf,ulonglong toplen) {
           CompScope = 1;
           if (++num_comp > 1)
             return; // only one compression layer supported
-          FOREACH(mf,len)
+          FOREACH_NEST2(mf,nlen)
             case 0x5031: // ContentEncodingOrder
-              readUInt(mf,(unsigned)len);
+              readUInt(mf,(unsigned)nnlen);
               break;
             case 0x5032: // ContentEncodingScope
-              CompScope = (unsigned)readUInt(mf,(unsigned)len);
+              CompScope = (unsigned)readUInt(mf,(unsigned)nnlen);
               break;
             case 0x5033: // ContentEncodingType
-              if (readUInt(mf,(unsigned)len) != 0)
+              if (readUInt(mf,(unsigned)nnlen) != 0)
                 return; // encryption is not supported
               break;
             case 0x5034: // ContentCompression
-              FOREACH(mf,len)
+              FOREACH_NEST3(mf,nnlen)
                 case 0x4254: // ContentCompAlgo
-                  v = readUInt(mf,(unsigned)len);
+                  v = readUInt(mf,(unsigned)nnnlen);
                   t.CompEnabled = 1;
                   switch (v) {
                     case 0: // Zlib
@@ -1789,18 +1871,18 @@ static void parseTrackEntry(MatroskaFile *mf,ulonglong toplen) {
                   }
                   break;
                 case 0x4255: // ContentCompSettings
-                  if (len > 256)
+                  if (nnnlen > 256)
                     return;
-                  cslen = (unsigned)len;
+                  cslen = (unsigned)nnnlen;
                   cs = alloca(cslen);
                   readbytes(mf, cs, (int)cslen);
                   break;
-              ENDFOR(mf);
+              ENDFOR_NEST3(mf);
               break;
               // TODO Implement Encryption/Signatures
-          ENDFOR(mf);
+          ENDFOR_NEST2(mf);
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       break;
     case 0x41E4: // BlockAdditionalMapping
       parseBlockAdditionalMapping(mf,len,&t);
@@ -1993,9 +2075,9 @@ static void parseCues(MatroskaFile *mf,ulonglong toplen) {
   FOREACH(mf,toplen)
     case 0xbb: // CuePoint
       startCue = mf->nCues;
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0xb3: // CueTime
-          cc.Time = readUInt(mf,(unsigned)len);
+          cc.Time = readUInt(mf,(unsigned)nlen);
           break;
         case 0xb7: // CueTrackPositions
 
@@ -2006,45 +2088,45 @@ static void parseCues(MatroskaFile *mf,ulonglong toplen) {
           cc.RelativePosition = 0;
           cc.Track = 0;
 
-          FOREACH(mf,len)
+          FOREACH_NEST2(mf,nlen)
             case 0xf7: // CueTrack
-              v = readUInt(mf,(unsigned)len);
+              v = readUInt(mf,(unsigned)nnlen);
               if (v>255)
                 errorjmp(mf,"CueTrack points to an invalid track: %d",(int)v);
               cc.Track = (unsigned char)v;
               break;
             case 0xb2: // CueDuration
-              cc.Duration = readUInt(mf,(unsigned)len);
+              cc.Duration = readUInt(mf,(unsigned)nnlen);
               break;
             case 0xf1: // CueClusterPosition
-              cc.Position = readUInt(mf,(unsigned)len);
+              cc.Position = readUInt(mf,(unsigned)nnlen);
               break;
             case 0xf0: // CueRelativePosition
-              cc.RelativePosition = readUInt(mf,(unsigned)len);
+              cc.RelativePosition = readUInt(mf,(unsigned)nnlen);
               break;
             case 0x5378: // CueBlockNumber
-              cc.Block = readUInt(mf,(unsigned)len);
+              cc.Block = readUInt(mf,(unsigned)nnlen);
               break;
             case 0xea: // CodecState
-              readUInt(mf,(unsigned)len);
+              readUInt(mf,(unsigned)nnlen);
               break;
             case 0xdb: // CueReference
-              FOREACH(mf,len)
+              FOREACH_NEST3(mf,nnlen)
                 case 0x96: // CueRefTime
-                  readUInt(mf,(unsigned)len);
+                  readUInt(mf,(unsigned)nnnlen);
                   break;
                 case 0x97: // CueRefCluster
-                  readUInt(mf,(unsigned)len);
+                  readUInt(mf,(unsigned)nnnlen);
                   break;
                 case 0x535f: // CueRefNumber
-                  readUInt(mf,(unsigned)len);
+                  readUInt(mf,(unsigned)nnnlen);
                   break;
                 case 0xeb: // CueRefCodecState
-                  readUInt(mf,(unsigned)len);
+                  readUInt(mf,(unsigned)nnnlen);
                   break;
-              ENDFOR(mf);
+              ENDFOR_NEST3(mf);
               break;
-          ENDFOR(mf);
+          ENDFOR_NEST2(mf);
 
           if (mf->nCues == 0 && mf->pCluster - mf->pSegment != cc.Position) {
             addCue(mf,mf->pCluster - mf->pSegment,mf->firstTimecode);
@@ -2053,7 +2135,7 @@ static void parseCues(MatroskaFile *mf,ulonglong toplen) {
 
           memcpy(AGET(mf,Cues),&cc,sizeof(cc));
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
 
       // Update time after parsing all CueTrackPositions
       // The time may not have been available before
@@ -2160,41 +2242,41 @@ static void parseChapter(MatroskaFile *mf,ulonglong toplen,struct Chapter *paren
       ch->Enabled = readUInt(mf,(unsigned)len)!=0;
       break;
     case 0x8f: // ChapterTrack
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x89: // ChapterTrackNumber
-          *(ulonglong*)(ASGET(mf,ch,Tracks)) = readUInt(mf,(unsigned)len);
+          *(ulonglong*)(ASGET(mf,ch,Tracks)) = readUInt(mf,(unsigned)nlen);
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       break;
     case 0x80: // ChapterDisplay
       disp = NULL;
 
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x85: // ChapterString
           if (disp==NULL) {
             disp = ASGET(mf,ch,Display);
             memset(disp, 0, sizeof(*disp));
           }
           if (disp->String)
-            skipbytes(mf,len); // Ignore duplicate string
+            skipbytes(mf,nlen); // Ignore duplicate string
           else
-            STRGETM(mf,disp->String,len);
+            STRGETM(mf,disp->String,nlen);
           break;
         case 0x437c: // ChapterLanguage
           if (disp==NULL) {
             disp = ASGET(mf,ch,Display);
             memset(disp, 0, sizeof(*disp));
           }
-          readLangCC(mf, len, disp->Language);
+          readLangCC(mf, nlen, disp->Language);
           break;
         case 0x437e: // ChapterCountry
           if (disp==NULL) {
             disp = ASGET(mf,ch,Display);
             memset(disp, 0, sizeof(*disp));
           }
-          readLangCC(mf, len, disp->Country);
+          readLangCC(mf, nlen, disp->Country);
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
 
       if (disp && !disp->String)
         --ch->nDisplay;
@@ -2202,13 +2284,13 @@ static void parseChapter(MatroskaFile *mf,ulonglong toplen,struct Chapter *paren
     case 0x6944: // ChapProcess
       proc = NULL;
 
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x6955: // ChapProcessCodecID
           if (proc == NULL) {
             proc = ASGET(mf, ch, Process);
             memset(proc, 0, sizeof(*proc));
           }
-          proc->CodecID = (unsigned)readUInt(mf,(unsigned)len);
+          proc->CodecID = (unsigned)readUInt(mf,(unsigned)nlen);
           break;
         case 0x450d: // ChapProcessPrivate
           if (proc == NULL) {
@@ -2216,10 +2298,10 @@ static void parseChapter(MatroskaFile *mf,ulonglong toplen,struct Chapter *paren
             memset(proc, 0, sizeof(*proc));
           }
           if (proc->CodecPrivate)
-            skipbytes(mf, len);
+            skipbytes(mf, nlen);
           else {
-            proc->CodecPrivateLength = (unsigned)len;
-            STRGETM(mf,proc->CodecPrivate,len);
+            proc->CodecPrivateLength = (unsigned)nlen;
+            STRGETM(mf,proc->CodecPrivate,nlen);
           }
           break;
         case 0x6911: // ChapProcessCommand
@@ -2230,13 +2312,13 @@ static void parseChapter(MatroskaFile *mf,ulonglong toplen,struct Chapter *paren
 
           cmd = NULL;
 
-          FOREACH(mf,len)
+          FOREACH_NEST2(mf,nlen)
             case 0x6922: // ChapterCommandTime
               if (cmd == NULL) {
                 cmd = ASGET(mf,proc,Commands);
                 memset(cmd, 0, sizeof(*cmd));
               }
-              cmd->Time = (unsigned)readUInt(mf,(unsigned)len);
+              cmd->Time = (unsigned)readUInt(mf,(unsigned)nnlen);
               break;
             case 0x6933: // ChapterCommandString
               if (cmd == NULL) {
@@ -2244,18 +2326,18 @@ static void parseChapter(MatroskaFile *mf,ulonglong toplen,struct Chapter *paren
                 memset(cmd, 0, sizeof(*cmd));
               }
               if (cmd->Command)
-                skipbytes(mf,len);
+                skipbytes(mf,nnlen);
               else {
-                cmd->CommandLength = (unsigned)len;
-                STRGETM(mf,cmd->Command,len);
+                cmd->CommandLength = (unsigned)nnlen;
+                STRGETM(mf,cmd->Command,nnlen);
               }
               break;
-          ENDFOR(mf);
+          ENDFOR_NEST2(mf);
 
           if (cmd && !cmd->Command)
             --proc->nCommands;
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
 
       if (proc && !proc->nCommands)
         --ch->nProcess;
@@ -2279,23 +2361,23 @@ static void parseChapters(MatroskaFile *mf,ulonglong toplen) {
     case 0x45b9: // EditionEntry
         ch = AGET(mf,Chapters);
         memset(ch, 0, sizeof(*ch));
-         FOREACH(mf,len)
+         FOREACH_NEST(mf,len)
           case 0x45bc: // EditionUID
-            ch->UID = readUInt(mf,(unsigned)len);
+            ch->UID = readUInt(mf,(unsigned)nlen);
             break;
           case 0x45bd: // EditionFlagHidden
-            ch->Hidden = readUInt(mf,(unsigned)len)!=0;
+            ch->Hidden = readUInt(mf,(unsigned)nlen)!=0;
             break;
           case 0x45db: // EditionFlagDefault
-            ch->Default = readUInt(mf,(unsigned)len)!=0;
+            ch->Default = readUInt(mf,(unsigned)nlen)!=0;
             break;
           case 0x45dd: // EditionFlagOrdered
-            ch->Ordered = readUInt(mf,(unsigned)len)!=0;
+            ch->Ordered = readUInt(mf,(unsigned)nlen)!=0;
             break;
           case 0xb6: // ChapterAtom
-            parseChapter(mf,len,ch);
+            parseChapter(mf,nlen,ch);
             break;
-        ENDFOR(mf);
+        ENDFOR_NEST(mf);
       break;
   ENDFOR(mf);
 }
@@ -2312,55 +2394,55 @@ static void parseTags(MatroskaFile *mf,ulonglong toplen) {
       tag = AGET(mf,Tags);
       memset(tag,0,sizeof(*tag));
 
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x63c0: // Targets
-          FOREACH(mf,len)
+          FOREACH_NEST2(mf,nlen)
             case 0x63c5: // TrackUID
               target = ASGET(mf,tag,Targets);
-              target->UID = readUInt(mf,(unsigned)len);
+              target->UID = readUInt(mf,(unsigned)nnlen);
               target->Type = TARGET_TRACK;
               break;
             case 0x63c4: // ChapterUID
               target = ASGET(mf,tag,Targets);
-              target->UID = readUInt(mf,(unsigned)len);
+              target->UID = readUInt(mf,(unsigned)nnlen);
               target->Type = TARGET_CHAPTER;
               break;
             case 0x63c6: // AttachmentUID
               target = ASGET(mf,tag,Targets);
-              target->UID = readUInt(mf,(unsigned)len);
+              target->UID = readUInt(mf,(unsigned)nnlen);
               target->Type = TARGET_ATTACHMENT;
               break;
             case 0x63c9: // EditionUID
               target = ASGET(mf,tag,Targets);
-              target->UID = readUInt(mf,(unsigned)len);
+              target->UID = readUInt(mf,(unsigned)nnlen);
               target->Type = TARGET_EDITION;
               break;
-          ENDFOR(mf);
+          ENDFOR_NEST2(mf);
           break;
         case 0x67c8: // SimpleTag
           st = ASGET(mf,tag,SimpleTags);
           memset(st,0,sizeof(*st));
 
-          FOREACH(mf,len)
+          FOREACH_NEST2(mf,nlen)
             case 0x45a3: // TagName
               if (st->Name)
-                skipbytes(mf,len);
+                skipbytes(mf,nnlen);
               else
-                STRGETM(mf,st->Name,len);
+                STRGETM(mf,st->Name,nnlen);
               break;
             case 0x4487: // TagString
               if (st->Value)
-                skipbytes(mf,len);
+                skipbytes(mf,nnlen);
               else
-                STRGETM(mf,st->Value,len);
+                STRGETM(mf,st->Value,nnlen);
               break;
             case 0x447a: // TagLanguage
-              readLangCC(mf, len, st->Language);
+              readLangCC(mf, nnlen, st->Language);
               break;
             case 0x4484: // TagDefault
-              st->Default = readUInt(mf,(unsigned)len)!=0;
+              st->Default = readUInt(mf,(unsigned)nnlen)!=0;
               break;
-          ENDFOR(mf);
+          ENDFOR_NEST2(mf);
 
           if (!st->Name || !st->Value) {
             mf->cache->memfree(mf->cache,st->Name);
@@ -2368,7 +2450,7 @@ static void parseTags(MatroskaFile *mf,ulonglong toplen) {
             --tag->nSimpleTags;
           }
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       break;
   ENDFOR(mf);
 }
@@ -2520,7 +2602,7 @@ static void parseSegment(MatroskaFile *mf,ulonglong toplen) {
 }
 
 static void parseBlockAdditions(MatroskaFile *mf, ulonglong toplen, struct QueueEntry *qe) {
-  ulonglong        add_id = 1, add_len;
+  ulonglong        add_id = 1, add_len = 0;
   unsigned char        have_add;
   void *add_data;
 
@@ -2528,20 +2610,20 @@ static void parseBlockAdditions(MatroskaFile *mf, ulonglong toplen, struct Queue
     case 0xa6: // BlockMore
       have_add = 0;
       add_data = NULL;
-      FOREACH(mf, len)
+      FOREACH_NEST(mf, len)
         case 0xee: // BlockAddId
-          add_id = readUInt(mf, (unsigned)len);
+          add_id = readUInt(mf, (unsigned)nlen);
           break;
         case 0xa5: // BlockAddition
           if (add_data == NULL) {
-            add_len = len;
+            add_len = nlen;
             add_data = mf->cache->memrealloc(mf->cache,add_data,add_len);
-            readbytes(mf, add_data, len);
+            readbytes(mf, add_data, nlen);
           } else
-              skipbytes(mf,len);
+              skipbytes(mf,nlen);
           ++have_add;
           break;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       if (have_add == 1 && qe->DataAdditional == NULL) {
         qe->AdditionalID = add_id;
         qe->DataAdditional = add_data;
@@ -2581,6 +2663,7 @@ static void parseBlockGroup(MatroskaFile *mf,ulonglong toplen,ulonglong timecode
 blockex:
       cur = start = filepos(mf);
       len = tmplen = toplen;
+      av_fallthrough;
     case 0xa1: // Block
       have_block = 1;
 
@@ -2877,19 +2960,11 @@ static int  readMoreBlocks(MatroskaFile *mf) {
           readUInt(mf,(unsigned)len);
           break;
         case 0x5854: { // SilentTracks
-          ulonglong stmask = 0;
-          unsigned  i, trk;
-          FOREACH(mf, len)
+          FOREACH_NEST(mf, len)
             case 0x58d7: // SilentTrackNumber
-              trk = (unsigned)readUInt(mf, (unsigned)len);
-              for (i = 0; i < mf->nTracks; ++i)
-                if (mf->Tracks[i]->Number == trk) {
-                  stmask |= ULL(1) << i;
-                  break;
-                }
+              readUInt(mf, (unsigned)nlen);
               break;
-          ENDFOR(mf);
-          // TODO pass stmask to reading app
+          ENDFOR_NEST(mf);
           break; }
         case 0xa0: // BlockGroup
           if (!have_timecode)
@@ -3235,50 +3310,50 @@ segment:
 }
 
 static void parseFileSparse(MatroskaFile *mf) {
-  ulonglong len = filepos(mf);
-  int id = readID(mf);
+  ulonglong seg_len = filepos(mf);
+  int elem_id = readID(mf);
 
-  if (id==EOF)
+  if (elem_id==EOF)
     errorjmp(mf,"Unexpected EOF at start of file");
 
   // files with multiple concatenated segments can have only
   // one EBML prolog
-  if (len > 0 && id == 0x18538067)
+  if (seg_len > 0 && elem_id == 0x18538067)
     goto segment;
 
-  if (id!=0x1a45dfa3)
+  if (elem_id!=0x1a45dfa3)
     errorjmp(mf,"First element in file is not EBML");
 
   parseEBML(mf,readSize(mf));
 
   // next we need to find the first segment
   for (;;) {
-    id = readID(mf);
-    if (id==EOF)
+    elem_id = readID(mf);
+    if (elem_id==EOF)
       errorjmp(mf,"No segments found in the file");
 segment:
-    len = readSizeUnspec(mf);
-    if (id == 0x18538067) // Segment
+    seg_len = readSizeUnspec(mf);
+    if (elem_id == 0x18538067) // Segment
       break;
-    if (len == MAXU64)
+    if (seg_len == MAXU64)
       errorjmp(mf,"No segments found in the file");
-    skipbytes(mf,len);
+    skipbytes(mf,seg_len);
   }
 
   // found it
   mf->pSegment = filepos(mf);
 
   // we want to read data until we find a seekhead or a trackinfo
-  FOREACH2(mf,len,0x1f43b675)
+  FOREACH2(mf,seg_len,0x1f43b675)
     case 0x1549a966: // SegmentInfo
       mf->pSegmentInfo = cur;
-      FOREACH(mf,len)
+      FOREACH_NEST(mf,len)
         case 0x73a4: // SegmentUID
-          if (len != sizeof(mf->Seg.UID))
+          if (nlen != sizeof(mf->Seg.UID))
             errorjmp(mf,"SegmentUID size is not %d bytes",mf->Seg.UID);
           readbytes(mf,mf->Seg.UID,sizeof(mf->Seg.UID));
           return;
-      ENDFOR(mf);
+      ENDFOR_NEST(mf);
       break;
   ENDFOR1(mf);
     // if we found our segment info
@@ -3832,25 +3907,25 @@ again:;
           }
 
         if (z == mf->nTracks) {
-          for (int i = 0; i < mf->nTracks; ++i) {
-            if (subPreQueues[i].head) { // if the subPreQueues are not empty
+          for (int ntrk = 0; ntrk < mf->nTracks; ++ntrk) {
+            if (subPreQueues[ntrk].head) { // if the subPreQueues are not empty
               ulonglong fp = filepos(mf);
               struct QueueEntry *qe;
               struct Queue tmpQ = { .head = NULL, .tail = NULL };
 
               // remove any subtitles from queues that are duplicates of stuff in subPreQueues
-              if (mf->Tracks[i]->Type == TT_SUB)
-                while (mf->Queues[i].head && mf->Queues[i].head->Start <= timecode)
-                  QFree(mf, QGet(&mf->Queues[i]));
+              if (mf->Tracks[ntrk]->Type == TT_SUB)
+                while (mf->Queues[ntrk].head && mf->Queues[ntrk].head->Start <= timecode)
+                  QFree(mf, QGet(&mf->Queues[ntrk]));
 
               // from subPreQueues, filter out any subtitle blocks that we'll see later on in the file
               // (prevents the occasional case of having a subtitle displayed twice)
-              while (qe = subPreQueues[i].head)
+              while (qe = subPreQueues[ntrk].head)
                   if (qe->Position < fp)
-                      QPut(&tmpQ, QGet(&subPreQueues[i]));
+                      QPut(&tmpQ, QGet(&subPreQueues[ntrk]));
                   else
-                      QFree(mf, QGet(&subPreQueues[i]));
-              subPreQueues[i] = tmpQ;
+                      QFree(mf, QGet(&subPreQueues[ntrk]));
+              subPreQueues[ntrk] = tmpQ;
             }
           }
           QsDumpHead(mf->Queues, subPreQueues, mf->nTracks); // add pre-existing subtitles to the queues

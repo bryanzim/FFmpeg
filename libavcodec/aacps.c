@@ -426,10 +426,10 @@ static void decorrelation(PSContext *ps, INTFLOAT (*out)[32][2],
     }
 
     for (k = 0; k < NR_BANDS[is34]; k++) {
-        int i = k_to_i[k];
+        int qi = k_to_i[k];
         memcpy(delay[k], delay[k] + slots, PS_MAX_DELAY * sizeof(delay[k][0]));
         memcpy(delay[k] + PS_MAX_DELAY, s[k], sizeof(s[k]));
-        ps->dsp.add_squares(power[i], s[k], PS_QMF_TIME_SLOTS);
+        ps->dsp.add_squares(power[qi], s[k], PS_QMF_TIME_SLOTS);
     }
 
     //Transient detection
@@ -498,16 +498,16 @@ static void decorrelation(PSContext *ps, INTFLOAT (*out)[32][2],
                             transient_gain[b], g_decay_slope, PS_QMF_TIME_SLOTS);
     }
     for (; k < SHORT_DELAY_BAND[is34]; k++) {
-        int i = k_to_i[k];
+        int qi = k_to_i[k];
         //H = delay 14
         ps->dsp.mul_pair_single(out[k], delay[k] + PS_MAX_DELAY - 14,
-                                transient_gain[i], PS_QMF_TIME_SLOTS);
+                                transient_gain[qi], PS_QMF_TIME_SLOTS);
     }
     for (; k < NR_BANDS[is34]; k++) {
-        int i = k_to_i[k];
+        int qi = k_to_i[k];
         //H = delay 1
         ps->dsp.mul_pair_single(out[k], delay[k] + PS_MAX_DELAY - 1,
-                                transient_gain[i], PS_QMF_TIME_SLOTS);
+                                transient_gain[qi], PS_QMF_TIME_SLOTS);
     }
 }
 

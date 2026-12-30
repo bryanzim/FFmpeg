@@ -194,7 +194,7 @@ av_cold int ff_wma_init(AVCodecContext *avctx, int flags2)
 
     /* compute the scale factor band sizes for each MDCT block size */
     {
-        int a, b, pos, lpos, k, block_len, i, j, n;
+        int a, b, pos, lpos, k, block_len, bi, j, n;
         const uint8_t *table;
 
         if (s->version == 1)
@@ -206,20 +206,20 @@ av_cold int ff_wma_init(AVCodecContext *avctx, int flags2)
 
             if (s->version == 1) {
                 lpos = 0;
-                for (i = 0; i < 25; i++) {
-                    a   = ff_wma_critical_freqs[i];
+                for (bi = 0; bi < 25; bi++) {
+                    a   = ff_wma_critical_freqs[bi];
                     b   = avctx->sample_rate;
                     pos = ((block_len * 2 * a) + (b >> 1)) / b;
                     if (pos > block_len)
                         pos = block_len;
-                    s->exponent_bands[0][i] = pos - lpos;
+                    s->exponent_bands[0][bi] = pos - lpos;
                     if (pos >= block_len) {
-                        i++;
+                        bi++;
                         break;
                     }
                     lpos = pos;
                 }
-                s->exponent_sizes[0] = i;
+                s->exponent_sizes[0] = bi;
             } else {
                 /* hardcoded tables */
                 table = NULL;
@@ -234,14 +234,14 @@ av_cold int ff_wma_init(AVCodecContext *avctx, int flags2)
                 }
                 if (table) {
                     n = *table++;
-                    for (i = 0; i < n; i++)
-                        s->exponent_bands[k][i] = table[i];
+                    for (bi = 0; bi < n; bi++)
+                        s->exponent_bands[k][bi] = table[bi];
                     s->exponent_sizes[k] = n;
                 } else {
                     j    = 0;
                     lpos = 0;
-                    for (i = 0; i < 25; i++) {
-                        a     = ff_wma_critical_freqs[i];
+                    for (bi = 0; bi < 25; bi++) {
+                        a     = ff_wma_critical_freqs[bi];
                         b     = avctx->sample_rate;
                         pos   = ((block_len * 2 * a) + (b << 1)) / (4 * b);
                         pos <<= 2;
@@ -265,10 +265,10 @@ av_cold int ff_wma_init(AVCodecContext *avctx, int flags2)
             n   = s->exponent_sizes[k];
             j   = 0;
             pos = 0;
-            for (i = 0; i < n; i++) {
+            for (bi = 0; bi < n; bi++) {
                 int start, end;
                 start = pos;
-                pos  += s->exponent_bands[k][i];
+                pos  += s->exponent_bands[k][bi];
                 end   = pos;
                 if (start < s->high_band_start[k])
                     start = s->high_band_start[k];

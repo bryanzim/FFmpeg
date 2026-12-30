@@ -69,20 +69,20 @@ static av_cold void rv40_init_tables(void)
             rv40_init_table(&state, AIC_MODE1_BITS,
                             AIC_MODE1_SIZE, aic_mode1_vlc_tabs[i]);
     }
-    for (unsigned i = 0; i < AIC_MODE2_NUM; i++){
+    for (unsigned mode = 0; mode < AIC_MODE2_NUM; mode++){
         uint16_t syms[AIC_MODE2_SIZE];
 
         for (int j = 0; j < AIC_MODE2_SIZE; j++) {
-            int first  = aic_mode2_vlc_syms[i][j] >> 4;
-            int second = aic_mode2_vlc_syms[i][j] & 0xF;
+            int first  = aic_mode2_vlc_syms[mode][j] >> 4;
+            int second = aic_mode2_vlc_syms[mode][j] & 0xF;
             if (HAVE_BIGENDIAN)
                 syms[j] = (first << 8) | second;
             else
                 syms[j] = first | (second << 8);
         }
-        aic_mode2_vlc[i] =
+        aic_mode2_vlc[mode] =
             ff_vlc_init_tables_from_lengths(&state, AIC_MODE2_BITS, AIC_MODE2_SIZE,
-                                            aic_mode2_vlc_bits[i], 1,
+                                            aic_mode2_vlc_bits[mode], 1,
                                             syms, 2, 2, 0, 0);
     }
     for(i = 0; i < NUM_PTYPE_VLCS; i++){
@@ -369,10 +369,10 @@ static void rv40_loop_filter(RV34DecContext *r, int row)
 
     mb_pos = row * s->mb_stride;
     for(mb_x = 0; mb_x < s->mb_width; mb_x++, mb_pos++){
-        int mbtype = s->cur_pic.mb_type[mb_pos];
-        if(IS_INTRA(mbtype) || IS_SEPARATE_DC(mbtype))
+        int cur_mbtype = s->cur_pic.mb_type[mb_pos];
+        if(IS_INTRA(cur_mbtype) || IS_SEPARATE_DC(cur_mbtype))
             r->cbp_luma  [mb_pos] = r->deblock_coefs[mb_pos] = 0xFFFF;
-        if(IS_INTRA(mbtype))
+        if(IS_INTRA(cur_mbtype))
             r->cbp_chroma[mb_pos] = 0xFF;
     }
     mb_pos = row * s->mb_stride;

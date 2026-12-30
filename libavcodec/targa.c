@@ -123,7 +123,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     int idlen, pal, compr, y, w, h, bpp, flags, ret;
     int first_clr, colors, csize;
     int interleave;
-    size_t img_size;
+    size_t img_size = 0;
 
     bytestream2_init(&s->gb, avpkt->data, avpkt->size);
 
@@ -228,7 +228,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
             bytestream2_skip(&s->gb, pal_size);
         else {
             int t;
-            uint32_t *pal = ((uint32_t *)p->data[1]) + first_clr;
+            uint32_t *pal_ptr = ((uint32_t *)p->data[1]) + first_clr;
 
             if (bytestream2_get_bytes_left(&s->gb) < pal_size) {
                 av_log(avctx, AV_LOG_ERROR,
@@ -238,12 +238,12 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
             switch (pal_sample_size) {
             case 4:
                 for (t = 0; t < colors; t++)
-                    *pal++ = bytestream2_get_le32u(&s->gb);
+                    *pal_ptr++ = bytestream2_get_le32u(&s->gb);
                 break;
             case 3:
                 /* RGB24 */
                 for (t = 0; t < colors; t++)
-                    *pal++ = (0xffU<<24) | bytestream2_get_le24u(&s->gb);
+                    *pal_ptr++ = (0xffU<<24) | bytestream2_get_le24u(&s->gb);
                 break;
             case 2:
                 /* RGB555 */
@@ -254,7 +254,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
                         ((v & 0x001F) <<  3);
                     /* left bit replication */
                     v |= (v & 0xE0E0E0U) >> 5;
-                    *pal++ = (0xffU<<24) | v;
+                    *pal_ptr++ = (0xffU<<24) | v;
                 }
                 break;
             }
@@ -282,8 +282,8 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     }
 
     if (flags & TGA_RIGHTTOLEFT) { // right-to-left, needs horizontal flip
-        for (int y = 0; y < h; y++) {
-            void *line = &p->data[0][y * p->linesize[0]];
+        for (int row = 0; row < h; row++) {
+            void *line = &p->data[0][row * p->linesize[0]];
             for (int x = 0; x < w >> 1; x++) {
                 switch (bpp) {
                 case 32:

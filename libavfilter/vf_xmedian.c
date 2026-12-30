@@ -251,9 +251,9 @@ static int config_output(AVFilterLink *outlink)
     FFFrameSyncIn *in;
     int i, ret;
 
-    for (int i = 1; i < s->nb_inputs && s->xmedian; i++) {
-        if (ctx->inputs[i]->h != height || ctx->inputs[i]->w != width) {
-            av_log(ctx, AV_LOG_ERROR, "Input %d size (%dx%d) does not match input %d size (%dx%d).\n", i, ctx->inputs[i]->w, ctx->inputs[i]->h, 0, width, height);
+    for (int in_i = 1; in_i < s->nb_inputs && s->xmedian; in_i++) {
+        if (ctx->inputs[in_i]->h != height || ctx->inputs[in_i]->w != width) {
+            av_log(ctx, AV_LOG_ERROR, "Input %d size (%dx%d) does not match input %d size (%dx%d).\n", in_i, ctx->inputs[in_i]->w, ctx->inputs[in_i]->h, 0, width, height);
             return AVERROR(EINVAL);
         }
     }
@@ -303,9 +303,9 @@ static int config_output(AVFilterLink *outlink)
     s->fs.on_event = process_frame;
 
     for (i = 0; i < s->nb_inputs; i++) {
-        AVFilterLink *inlink = ctx->inputs[i];
+        AVFilterLink *input_link = ctx->inputs[i];
 
-        in[i].time_base = inlink->time_base;
+        in[i].time_base = input_link->time_base;
         in[i].sync   = 1;
         in[i].before = EXT_STOP;
         in[i].after  = EXT_INFINITY;

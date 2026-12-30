@@ -165,7 +165,7 @@ void av_bprint_append_data(AVBPrint *buf, const char *data, unsigned size)
 void av_bprint_strftime(AVBPrint *buf, const char *fmt, const struct tm *tm)
 {
     unsigned room;
-    size_t l;
+    size_t l = 0;
     size_t fmt_len = strlen(fmt);
 
     if (!*fmt)

@@ -239,7 +239,7 @@ AVEncryptionInitInfo *av_encryption_init_info_get_side_data(
     const uint8_t *side_data, size_t side_data_size)
 {
     // |ret| tracks the front of the list, |info| tracks the back.
-    AVEncryptionInitInfo *ret = NULL, *info, *temp_info;
+    AVEncryptionInitInfo *ret = NULL, *info = NULL, *temp_info;
     uint64_t system_id_size, num_key_ids, key_id_size, data_size, i, j;
     uint64_t init_info_count;
 

@@ -419,10 +419,10 @@ static int parse_fragment(AVFormatContext *s, const char *filename, int64_t *sta
     if (avio_rl32(in) != MKTAG('t','r','a','f'))
         goto fail;
     while (avio_tell(in) < *moof_size) {
-        uint32_t len = avio_rb32(in);
+        uint32_t box_len = avio_rb32(in);
         uint32_t tag = avio_rl32(in);
-        int64_t end = avio_tell(in) + len - 8;
-        if (len < 8 || len >= *moof_size)
+        int64_t end = avio_tell(in) + box_len - 8;
+        if (box_len < 8 || box_len >= *moof_size)
             goto fail;
         if (tag == MKTAG('u','u','i','d')) {
             static const AVUUID tfxd = {
@@ -431,7 +431,7 @@ static int parse_fragment(AVFormatContext *s, const char *filename, int64_t *sta
             };
             AVUUID uuid;
             avio_read(in, uuid, 16);
-            if (av_uuid_equal(uuid, tfxd) && len >= 8 + 16 + 4 + 16) {
+            if (av_uuid_equal(uuid, tfxd) && box_len >= 8 + 16 + 4 + 16) {
                 avio_seek(in, 4, SEEK_CUR);
                 *start_ts = avio_rb64(in);
                 *duration = avio_rb64(in);

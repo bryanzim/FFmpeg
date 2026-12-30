@@ -1095,8 +1095,8 @@ tongue_outline(uint16_t* const pixels,
 {
     const uint16_t rgbcolor[4] = { maxval, maxval, maxval, maxval };
     int wavelength;
-    int lx, ly;
-    int fx, fy;
+    int lx = 0, ly = 0;
+    int fx = 0, fy = 0;
 
     for (wavelength = 360; wavelength <= 830; wavelength++) {
         int icx, icy;
@@ -1332,7 +1332,7 @@ static void filter_xyz(AVFilterContext *ctx, const uint8_t *ptr,
                        float *cx, float *cy, int x, int y)
 {
     CiescopeContext *s = ctx->priv;
-    const uint16_t* src = (uint16_t *)(ptr + linesize * y + x * 6);
+    const uint16_t* src = (const uint16_t *)(ptr + linesize * y + x * 6);
     float lx = s->log2lin[src[0]];
     float ly = s->log2lin[src[1]];
     float lz = s->log2lin[src[2]];

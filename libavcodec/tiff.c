@@ -1947,7 +1947,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *p,
     TiffContext *const s = avctx->priv_data;
     unsigned off, last_off = 0;
     int le, ret, plane, planes;
-    int i, j, entries, stride;
+    int i, j, entries, stride = 0;
     unsigned soff, ssize;
     GetByteContext stripsizes;
     GetByteContext stripdata;

@@ -463,7 +463,7 @@ typedef struct CodedBitstreamAV1Context {
 
     int     seen_frame_header;
     AVBufferRef *frame_header_ref;
-    uint8_t     *frame_header;
+    const uint8_t *frame_header;
     size_t       frame_header_size;
 
     int temporal_id;

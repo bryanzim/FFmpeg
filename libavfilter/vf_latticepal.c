@@ -655,8 +655,8 @@ static int refine_full(LatticePalContext *s, AVFrame *out, const AVFrame *in)
                 const uint8_t *val = s->idx2val;
                 int bd = INT_MAX;
 
-                for (int k = 0; k < s->nb_alive; k++) {
-                    const PalEntry *o = &s->list[s->alive_arr[k]];
+                for (int alive_idx = 0; alive_idx < s->nb_alive; alive_idx++) {
+                    const PalEntry *o = &s->list[s->alive_arr[alive_idx]];
                     int d2, dv;
 
                     dv = val[o->ci[0]] - val[f[0]]; d2  = dv * dv;

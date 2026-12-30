@@ -393,7 +393,7 @@ static int encode_four_color_block(const uint8_t *min_color, const uint8_t *max_
     const int x_size = FFMIN(4, bi->image_width  - bi->col * 4);
     uint8_t color4[4][3];
     uint16_t rounded_max, rounded_min;
-    int idx;
+    int idx = 0;
 
     // round min and max wider
     rounded_min = rgb24_to_rgb555(min_color);

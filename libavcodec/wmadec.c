@@ -572,24 +572,24 @@ static int wma_decode_block(WMACodecContext *s, int *coded, int *has_coefs)
     if (s->use_noise_coding) {
         for (int ch = 0; ch < channels; ch++) {
             if (s->channel_coded[ch]) {
-                int n;
-                n = s->exponent_high_sizes[bsize];
-                for (int i = 0; i < n; i++) {
-                    const unsigned a          = get_bits1(&s->gb);
-                    s->high_band_coded[ch][i] = a;
+                int hn;
+                hn = s->exponent_high_sizes[bsize];
+                for (int i = 0; i < hn; i++) {
+                    const unsigned bit         = get_bits1(&s->gb);
+                    s->high_band_coded[ch][i] = bit;
                     /* if noise coding, the coefficients are not transmitted */
-                    if (a)
+                    if (bit)
                         nb_coefs[ch] -= s->exponent_high_bands[bsize][i];
                 }
             }
         }
         for (int ch = 0; ch < channels; ch++) {
             if (s->channel_coded[ch]) {
-                int n, val;
+                int hn, val;
 
-                n   = s->exponent_high_sizes[bsize];
+                hn  = s->exponent_high_sizes[bsize];
                 val = (int) 0x80000000;
-                for (int i = 0; i < n; i++) {
+                for (int i = 0; i < hn; i++) {
                     if (s->high_band_coded[ch][i]) {
                         if (val == (int) 0x80000000) {
                             val = get_bits(&s->gb, 7) - 19;
@@ -661,7 +661,7 @@ static int wma_decode_block(WMACodecContext *s, int *coded, int *has_coefs)
         if (s->channel_coded[ch]) {
             WMACoef *coefs1;
             float *coefs, *exponents, mult, mult1, noise;
-            int n, n1, last_high_band, esize;
+            int hn, n1, last_high_band, esize;
             float exp_power[HIGH_BAND_MAX_SIZE];
 
             coefs1    = s->coefs1[ch];
@@ -687,29 +687,29 @@ static int wma_decode_block(WMACodecContext *s, int *coded, int *has_coefs)
                             (s->high_band_start[bsize] << bsize >> esize);
                 last_high_band = 0; /* avoid warning */
                 for (int j = 0; j < n1; j++) {
-                    n = s->exponent_high_bands[s->frame_len_bits -
+                    hn = s->exponent_high_bands[s->frame_len_bits -
                                                s->block_len_bits][j];
                     if (s->high_band_coded[ch][j]) {
-                        float e2, v;
+                        float e2, samp;
                         e2 = 0;
-                        for (int i = 0; i < n; i++) {
-                            v   = exponents[i << bsize >> esize];
-                            e2 += v * v;
+                        for (int i = 0; i < hn; i++) {
+                            samp   = exponents[i << bsize >> esize];
+                            e2 += samp * samp;
                         }
-                        exp_power[j]   = e2 / n;
+                        exp_power[j]   = e2 / hn;
                         last_high_band = j;
-                        ff_tlog(s->avctx, "%d: power=%f (%d)\n", j, exp_power[j], n);
+                        ff_tlog(s->avctx, "%d: power=%f (%d)\n", j, exp_power[j], hn);
                     }
-                    exponents += n << bsize >> esize;
+                    exponents += hn << bsize >> esize;
                 }
 
                 /* main freqs and high freqs */
                 exponents = s->exponents[ch] + (s->coefs_start << bsize >> esize);
                 for (int j = -1; j < n1; j++) {
                     if (j < 0)
-                        n = s->high_band_start[bsize] - s->coefs_start;
+                        hn = s->high_band_start[bsize] - s->coefs_start;
                     else
-                        n = s->exponent_high_bands[s->frame_len_bits -
+                        hn = s->exponent_high_bands[s->frame_len_bits -
                                                    s->block_len_bits][j];
                     if (j >= 0 && s->high_band_coded[ch][j]) {
                         /* use noise with specified power */
@@ -718,28 +718,28 @@ static int wma_decode_block(WMACodecContext *s, int *coded, int *has_coefs)
                         mult1  = mult1 * ff_exp10(s->high_band_values[ch][j] * 0.05);
                         mult1  = mult1 / (s->max_exponent[ch] * s->noise_mult);
                         mult1 *= mdct_norm;
-                        for (int i = 0; i < n; i++) {
+                        for (int i = 0; i < hn; i++) {
                             noise          = s->noise_table[s->noise_index];
                             s->noise_index = (s->noise_index + 1) & (NOISE_TAB_SIZE - 1);
                             *coefs++       = noise * exponents[i << bsize >> esize] * mult1;
                         }
-                        exponents += n << bsize >> esize;
+                        exponents += hn << bsize >> esize;
                     } else {
                         /* coded values + small noise */
-                        for (int i = 0; i < n; i++) {
+                        for (int i = 0; i < hn; i++) {
                             noise          = s->noise_table[s->noise_index];
                             s->noise_index = (s->noise_index + 1) & (NOISE_TAB_SIZE - 1);
                             *coefs++       = ((*coefs1++) + noise) *
                                              exponents[i << bsize >> esize] * mult;
                         }
-                        exponents += n << bsize >> esize;
+                        exponents += hn << bsize >> esize;
                     }
                 }
 
                 /* very high freqs : noise */
-                n     = s->block_len - s->coefs_end[bsize];
+                hn     = s->block_len - s->coefs_end[bsize];
                 mult1 = mult * exponents[(-(1 << bsize)) >> esize];
-                for (int i = 0; i < n; i++) {
+                for (int i = 0; i < hn; i++) {
                     *coefs++       = s->noise_table[s->noise_index] * mult1;
                     s->noise_index = (s->noise_index + 1) & (NOISE_TAB_SIZE - 1);
                 }
@@ -747,11 +747,11 @@ static int wma_decode_block(WMACodecContext *s, int *coded, int *has_coefs)
                 /* XXX: optimize more */
                 for (int i = 0; i < s->coefs_start; i++)
                     *coefs++ = 0.0;
-                n = nb_coefs[ch];
-                for (int i = 0; i < n; i++)
+                hn = nb_coefs[ch];
+                for (int i = 0; i < hn; i++)
                     *coefs++ = coefs1[i] * exponents[(i + s->coefs_start) << bsize >> esize] * mult;
-                n = s->block_len - s->coefs_end[bsize];
-                for (int i = 0; i < n; i++)
+                hn = s->block_len - s->coefs_end[bsize];
+                for (int i = 0; i < hn; i++)
                     *coefs++ = 0.0;
             }
         }
@@ -1054,7 +1054,7 @@ static int wma_decode_superframe(AVCodecContext *avctx, AVFrame *out,
     uint8_t *skip = NULL;
     GetBitContext packet;
     uint8_t *q;
-    float **samples;
+    float **samples = NULL;
     int samples_offset, priming, split, held_skip;
 
     ff_tlog(avctx, "***decode_superframe:\n");

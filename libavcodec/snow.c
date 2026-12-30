@@ -127,7 +127,7 @@ void ff_snow_inner_add_yblock_c(const uint8_t *obmc, const int obmc_stride, uint
         const uint8_t *obmc1= obmc + y*obmc_stride;
         const uint8_t *obmc2= obmc1+ (obmc_stride>>1);
         const uint8_t *obmc3= obmc1+ obmc_stride*(obmc_stride>>1);
-        const uint8_t *obmc4= obmc3+ (obmc_stride>>1);
+        const uint8_t *obmc_br= obmc3+ (obmc_stride>>1);
         IDWTELEM *dst = lines[y];
         av_assert2(dst);
 
@@ -135,7 +135,7 @@ void ff_snow_inner_add_yblock_c(const uint8_t *obmc, const int obmc_stride, uint
             int v=   obmc1[x] * block[3][x + y*src_stride]
                     +obmc2[x] * block[2][x + y*src_stride]
                     +obmc3[x] * block[1][x + y*src_stride]
-                    +obmc4[x] * block[0][x + y*src_stride];
+                    +obmc_br[x] * block[0][x + y*src_stride];
 
 #if FRAC_BITS > LOG2_OBMC_MAX
             v <<= FRAC_BITS - LOG2_OBMC_MAX;
@@ -364,10 +364,10 @@ static void mc_block(Plane *p, uint8_t *dst, const uint8_t *src, int stride, int
         int stride1 = MC_STRIDE(l);
         int stride2 = MC_STRIDE(r);
         int a= weight[((dx&7) + (8*(dy&7)))];
-        int b= 8-a;
+        int bw= 8-a;
         for(y=0; y < b_h; y++){
             for(x=0; x < b_w; x++){
-                dst[x]= (a*src1[x] + b*src2[x] + 4)>>3;
+                dst[x]= (a*src1[x] + bw*src2[x] + 4)>>3;
             }
             src1+=stride1;
             src2+=stride2;

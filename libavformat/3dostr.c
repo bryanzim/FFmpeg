@@ -74,7 +74,7 @@ static int threedostr_probe(const AVProbeData *p)
 static int threedostr_read_header(AVFormatContext *s)
 {
     unsigned chunk, codec = 0, size, ctrl_size = -1, found_shdr = 0;
-    AVStream *st;
+    AVStream *st = NULL;
 
     while (!avio_feof(s->pb) && !found_shdr) {
         chunk = avio_rl32(s->pb);

@@ -526,11 +526,11 @@ static int update_wrap_reference(AVFormatContext *s, AVStream *st, int stream_in
         FFStream *const default_sti = ffstream(s->streams[default_stream_index]);
         if (default_sti->pts_wrap_reference == AV_NOPTS_VALUE) {
             for (unsigned i = 0; i < s->nb_streams; i++) {
-                FFStream *const sti = ffstream(s->streams[i]);
+                FFStream *const wrap_sti = ffstream(s->streams[i]);
                 if (av_find_program_from_stream(s, NULL, i))
                     continue;
-                sti->pts_wrap_reference = pts_wrap_reference;
-                sti->pts_wrap_behavior  = pts_wrap_behavior;
+                wrap_sti->pts_wrap_reference = pts_wrap_reference;
+                wrap_sti->pts_wrap_behavior  = pts_wrap_behavior;
             }
         } else {
             sti->pts_wrap_reference = default_sti->pts_wrap_reference;
@@ -552,9 +552,9 @@ static int update_wrap_reference(AVFormatContext *s, AVStream *st, int stream_in
         while (program) {
             if (program->pts_wrap_reference != pts_wrap_reference) {
                 for (unsigned i = 0; i < program->nb_stream_indexes; i++) {
-                    FFStream *const sti = ffstream(s->streams[program->stream_index[i]]);
-                    sti->pts_wrap_reference = pts_wrap_reference;
-                    sti->pts_wrap_behavior  = pts_wrap_behavior;
+                    FFStream *const wrap_sti = ffstream(s->streams[program->stream_index[i]]);
+                    wrap_sti->pts_wrap_reference = pts_wrap_reference;
+                    wrap_sti->pts_wrap_behavior  = pts_wrap_behavior;
                 }
 
                 program->pts_wrap_reference = pts_wrap_reference;
@@ -1119,7 +1119,7 @@ static void compute_pkt_fields(AVFormatContext *s, AVStream *st,
         av_log(s, AV_LOG_DEBUG,
             "IN delayed:%d pts:%s, dts:%s cur_dts:%s st:%d pc:%p duration:%"PRId64" delay:%d onein_oneout:%d\n",
             presentation_delayed, av_ts2str(pkt->pts), av_ts2str(pkt->dts), av_ts2str(sti->cur_dts),
-            pkt->stream_index, pc, pkt->duration, delay, onein_oneout);
+            pkt->stream_index, (void *) pc, pkt->duration, delay, onein_oneout);
 
     /* Interpolate PTS and DTS if they are not present. We skip H264
      * currently because delay and has_b_frames are not reliably set. */
@@ -1329,7 +1329,7 @@ static int parse_packet(AVFormatContext *s, AVPacket *pkt,
     const int flush = mode != PARSE_PACKET_INPUT;
     int ret = 0, got_output = flush, pkt_side_data_consumed = 0;
     const uint8_t *trim = NULL;
-    int64_t first, end, samples, pos = 0;
+    int64_t first = 0, end = 0, samples = 0, pos = 0;
     int split = 0;
 
     if (!size && !flush && sti->parser->flags & PARSER_FLAG_COMPLETE_FRAMES) {
@@ -1592,7 +1592,7 @@ static int read_frame_internal(AVFormatContext *s, AVPacket *pkt)
 {
     FormatContextInternal *const fci = ff_fc_internal(s);
     FFFormatContext *const si = &fci->fc;
-    int ret, got_packet = 0;
+    int ret = 0, got_packet = 0;
     AVDictionary *metadata = NULL;
 
     while (!got_packet && !fci->parse_queue.head) {
@@ -1612,10 +1612,10 @@ static int read_frame_internal(AVFormatContext *s, AVPacket *pkt)
                 return err;
             /* flush the parsers */
             for (unsigned i = 0; i < s->nb_streams; i++) {
-                AVStream *const st  = s->streams[i];
-                FFStream *const sti = ffstream(st);
-                if (sti->parser && sti->need_parsing)
-                    parse_packet(s, pkt, st->index, PARSE_PACKET_EOF);
+                AVStream *const flush_st  = s->streams[i];
+                FFStream *const flush_sti = ffstream(flush_st);
+                if (flush_sti->parser && flush_sti->need_parsing)
+                    parse_packet(s, pkt, flush_st->index, PARSE_PACKET_EOF);
             }
             /* all remaining packets are now in parse_queue =>
              * really terminate parsing */
@@ -2447,7 +2447,7 @@ static int try_decode_frame(AVFormatContext *s, AVStream *st,
     AVFrame *frame = av_frame_alloc();
     AVSubtitle subtitle;
     int do_skip_frame = 0;
-    enum AVDiscard skip_frame;
+    enum AVDiscard skip_frame = AVDISCARD_DEFAULT;
     int pkt_to_send = pkt->size > 0;
 
     if (!frame)
@@ -2541,8 +2541,8 @@ fail:
 
 static int chapter_start_cmp(const void *p1, const void *p2)
 {
-    const AVChapter *const ch1 = *(AVChapter**)p1;
-    const AVChapter *const ch2 = *(AVChapter**)p2;
+    const AVChapter *const ch1 = *(const AVChapter * const *)p1;
+    const AVChapter *const ch2 = *(const AVChapter * const *)p2;
     int delta = av_compare_ts(ch1->start, ch1->time_base, ch2->start, ch2->time_base);
     if (delta)
         return delta;
@@ -3033,53 +3033,53 @@ int avformat_find_stream_info(AVFormatContext *ic, AVDictionary **options)
 
         /* check if one codec still needs to be handled */
         for (i = 0; i < ic->nb_streams; i++) {
-            AVStream *const st  = ic->streams[i];
-            FFStream *const sti = ffstream(st);
+            AVStream *const chk_st  = ic->streams[i];
+            FFStream *const chk_sti = ffstream(chk_st);
             int fps_analyze_framecount = 20;
-            int count;
+            int info_count;
 
-            if (!has_codec_parameters(st, NULL))
+            if (!has_codec_parameters(chk_st, NULL))
                 break;
             /* The MPEG audio parser may need more than one header to
              * correct the layer reported by the container. It sets
              * duration once it has confirmed the layer. */
-            if (sti->info->found_decoder < 0 && sti->need_parsing &&
-                sti->parser && !sti->parser->duration &&
-                !sti->avctx->frame_size && determinable_frame_size(sti->avctx))
+            if (chk_sti->info->found_decoder < 0 && chk_sti->need_parsing &&
+                chk_sti->parser && !chk_sti->parser->duration &&
+                !chk_sti->avctx->frame_size && determinable_frame_size(chk_sti->avctx))
                 break;
             /* If the timebase is coarse (like the usual millisecond precision
              * of mkv), we need to analyze more frames to reliably arrive at
              * the correct fps. */
-            if (av_q2d(st->time_base) > 0.0005)
+            if (av_q2d(chk_st->time_base) > 0.0005)
                 fps_analyze_framecount *= 2;
-            if (!tb_unreliable(ic, st))
+            if (!tb_unreliable(ic, chk_st))
                 fps_analyze_framecount = 0;
             if (ic->fps_probe_size >= 0)
                 fps_analyze_framecount = ic->fps_probe_size;
-            if (st->disposition & AV_DISPOSITION_ATTACHED_PIC)
+            if (chk_st->disposition & AV_DISPOSITION_ATTACHED_PIC)
                 fps_analyze_framecount = 0;
             /* variable fps and no guess at the real fps */
-            count = (ic->iformat->flags & AVFMT_NOTIMESTAMPS) ?
-                       sti->info->codec_info_duration_fields/2 :
-                       sti->info->duration_count;
-            if (!(st->r_frame_rate.num && st->avg_frame_rate.num) &&
-                st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
-                if (count < fps_analyze_framecount)
+            info_count = (ic->iformat->flags & AVFMT_NOTIMESTAMPS) ?
+                       chk_sti->info->codec_info_duration_fields/2 :
+                       chk_sti->info->duration_count;
+            if (!(chk_st->r_frame_rate.num && chk_st->avg_frame_rate.num) &&
+                chk_st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
+                if (info_count < fps_analyze_framecount)
                     break;
             }
             // Look at the first 3 frames if there is evidence of frame delay
             // but the decoder delay is not set.
-            if (sti->info->frame_delay_evidence && count < 2 && sti->avctx->has_b_frames == 0)
+            if (chk_sti->info->frame_delay_evidence && info_count < 2 && chk_sti->avctx->has_b_frames == 0)
                 break;
-            if (!sti->avctx->extradata &&
-                (!sti->extract_extradata.inited || sti->extract_extradata.bsf) &&
-                extract_extradata_check(st))
+            if (!chk_sti->avctx->extradata &&
+                (!chk_sti->extract_extradata.inited || chk_sti->extract_extradata.bsf) &&
+                extract_extradata_check(chk_st))
                 break;
-            if (sti->first_dts == AV_NOPTS_VALUE &&
-                (!(ic->iformat->flags & AVFMT_NOTIMESTAMPS) || sti->need_parsing == AVSTREAM_PARSE_FULL_RAW) &&
-                sti->codec_info_nb_frames < ((st->disposition & AV_DISPOSITION_ATTACHED_PIC) ? 1 : ic->max_ts_probe) &&
-                (st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO ||
-                 st->codecpar->codec_type == AVMEDIA_TYPE_AUDIO))
+            if (chk_sti->first_dts == AV_NOPTS_VALUE &&
+                (!(ic->iformat->flags & AVFMT_NOTIMESTAMPS) || chk_sti->need_parsing == AVSTREAM_PARSE_FULL_RAW) &&
+                chk_sti->codec_info_nb_frames < ((chk_st->disposition & AV_DISPOSITION_ATTACHED_PIC) ? 1 : ic->max_ts_probe) &&
+                (chk_st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO ||
+                 chk_st->codecpar->codec_type == AVMEDIA_TYPE_AUDIO))
                 break;
         }
         analyzed_all_streams = 0;
@@ -3100,16 +3100,16 @@ int avformat_find_stream_info(AVFormatContext *ic, AVDictionary **options)
             ret = count;
             av_log(ic, AV_LOG_DEBUG,
                    "Probe buffer size limit of %"PRId64" bytes reached\n", probesize);
-            for (unsigned i = 0; i < ic->nb_streams; i++) {
-                AVStream *const st  = ic->streams[i];
-                FFStream *const sti = ffstream(st);
-                if (!st->r_frame_rate.num &&
-                    sti->info->duration_count <= 1 &&
-                    st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO &&
+            for (unsigned warn_i = 0; warn_i < ic->nb_streams; warn_i++) {
+                AVStream *const warn_st  = ic->streams[warn_i];
+                FFStream *const warn_sti = ffstream(warn_st);
+                if (!warn_st->r_frame_rate.num &&
+                    warn_sti->info->duration_count <= 1 &&
+                    warn_st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO &&
                     strcmp(ic->iformat->name, "image2"))
                     av_log(ic, AV_LOG_WARNING,
                            "Stream #%d: not enough frames to estimate rate; "
-                           "consider increasing probesize\n", i);
+                           "consider increasing probesize\n", warn_i);
             }
             break;
         }
@@ -3309,7 +3309,7 @@ int avformat_find_stream_info(AVFormatContext *ic, AVDictionary **options)
 
     if (flush_codecs) {
         AVPacket *empty_pkt = si->pkt;
-        int err = 0;
+        int flush_err = 0;
         av_packet_unref(empty_pkt);
 
         for (unsigned i = 0; i < ic->nb_streams; i++) {
@@ -3318,11 +3318,11 @@ int avformat_find_stream_info(AVFormatContext *ic, AVDictionary **options)
 
             /* flush the decoders */
             if (sti->info->found_decoder == 1) {
-                err = try_decode_frame(ic, st, empty_pkt,
+                flush_err = try_decode_frame(ic, st, empty_pkt,
                                         (options && i < orig_nb_streams)
                                         ? &options[i] : NULL);
 
-                if (err < 0) {
+                if (flush_err < 0) {
                     av_log(ic, AV_LOG_INFO,
                         "decoding for stream %d failed\n", st->index);
                 }
@@ -3549,7 +3549,7 @@ find_stream_info_err:
     for (unsigned i = 0; i < ic->nb_streams; i++) {
         AVStream *const st  = ic->streams[i];
         FFStream *const sti = ffstream(st);
-        int err;
+        int close_err;
 
         if (sti->info) {
             av_freep(&sti->info->duration_error);
@@ -3557,9 +3557,9 @@ find_stream_info_err:
         }
 
         if (avcodec_is_open(sti->avctx)) {
-            err = codec_close(ic, sti);
-            if (err < 0 && ret >= 0)
-                ret = err;
+            close_err = codec_close(ic, sti);
+            if (close_err < 0 && ret >= 0)
+                ret = close_err;
         }
 
         av_bsf_free(&sti->extract_extradata.bsf);

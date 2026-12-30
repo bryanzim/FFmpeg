@@ -1140,7 +1140,7 @@ static av_cold int TX_NAME(ff_tx_mdct_naive_init)(AVTXContext *s,
                                                   int len, int inv,
                                                   const void *scale)
 {
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
     return 0;
 }
@@ -1236,7 +1236,7 @@ static av_cold int TX_NAME(ff_tx_mdct_init)(AVTXContext *s,
         .map_dir = !inv ? FF_TX_MAP_SCATTER : FF_TX_MAP_GATHER,
     };
 
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
 
     flags &= ~FF_TX_OUT_OF_PLACE; /* We want the subtransform to be */
@@ -1382,7 +1382,7 @@ static av_cold int TX_NAME(ff_tx_mdct_inv_full_init)(AVTXContext *s,
 {
     int ret;
 
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
 
     flags &= ~AV_TX_FULL_IMDCT;
@@ -1439,7 +1439,7 @@ static av_cold int TX_NAME(ff_tx_mdct_pfa_init)(AVTXContext *s,
     len >>= 1;
     sub_len = len / cd->factors[0];
 
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
 
     flags &= ~FF_TX_OUT_OF_PLACE; /* We want the subtransform to be */
@@ -1615,7 +1615,7 @@ static av_cold int TX_NAME(ff_tx_rdft_init)(AVTXContext *s,
     uint64_t r2r = flags & AV_TX_REAL_TO_REAL;
     int len4 = FFALIGN(len, 4) / 4;
 
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
 
     flags &= ~(AV_TX_REAL_TO_REAL | AV_TX_REAL_TO_IMAGINARY);
@@ -1778,26 +1778,26 @@ static void TX_NAME(ff_tx_rdft_ ##n)(AVTXContext *s, void *_dst,               \
                                                                                \
     /* NOTE: unrolling this breaks non-mod8 lengths */                         \
     for (int i = 1; i <= len4; i++) {                                          \
-        TXSample tmp[4];                                                       \
-        TXComplex sf = data[i];                                                \
-        TXComplex sl = data[len2 - i];                                         \
+        TXSample tmp_l[4];                                                     \
+        TXComplex sf_l = data[i];                                              \
+        TXComplex sl_l = data[len2 - i];                                       \
                                                                                \
         if (mode == AV_TX_REAL_TO_REAL)                                        \
-            tmp[0] = MULT(fact[4], (sf.re + sl.re));                           \
+            tmp_l[0] = MULT(fact[4], (sf_l.re + sl_l.re));                     \
         else                                                                   \
-            tmp[0] = MULT(fact[5], (sf.im - sl.im));                           \
+            tmp_l[0] = MULT(fact[5], (sf_l.im - sl_l.im));                     \
                                                                                \
-        tmp[1] = MULT(fact[6], (sf.im + sl.im));                               \
-        tmp[2] = MULT(fact[7], (sf.re - sl.re));                               \
+        tmp_l[1] = MULT(fact[6], (sf_l.im + sl_l.im));                         \
+        tmp_l[2] = MULT(fact[7], (sf_l.re - sl_l.re));                         \
                                                                                \
         if (mode == AV_TX_REAL_TO_REAL) {                                      \
-            tmp[3]           = tmp[1]*tcos[i] - tmp[2]*tsin[i];                \
-            out[i]           = (tmp[0] + tmp[3]);                              \
-            out[len - i]     = (tmp[0] - tmp[3]);                              \
+            tmp_l[3]         = tmp_l[1]*tcos[i] - tmp_l[2]*tsin[i];            \
+            out[i]           = (tmp_l[0] + tmp_l[3]);                          \
+            out[len - i]     = (tmp_l[0] - tmp_l[3]);                          \
         } else {                                                               \
-            tmp[3]           = tmp[1]*tsin[i] + tmp[2]*tcos[i];                \
-            out[i - 1]       = (tmp[3] - tmp[0]);                              \
-            out[len - i - 1] = (tmp[0] + tmp[3]);                              \
+            tmp_l[3]         = tmp_l[1]*tsin[i] + tmp_l[2]*tcos[i];            \
+            out[i - 1]       = (tmp_l[3] - tmp_l[0]);                          \
+            out[len - i - 1] = (tmp_l[0] + tmp_l[3]);                          \
         }                                                                      \
     }                                                                          \
                                                                                \
@@ -1843,7 +1843,7 @@ static av_cold int TX_NAME(ff_tx_dct_init)(AVTXContext *s,
     int ret;
     double freq;
     TXSample *tab;
-    SCALE_TYPE rsc = *((SCALE_TYPE *)scale);
+    SCALE_TYPE rsc = *((const SCALE_TYPE *)scale);
 
     if (inv) {
         len *= 2;
@@ -1894,19 +1894,19 @@ static void TX_NAME(ff_tx_dctII)(AVTXContext *s, void *_dst,
     for (int i = 0; i < len2; i++) {
         TXSample in1 = src[i];
         TXSample in2 = src[len - i - 1];
-        TXSample s    = exp[len + i];
+        TXSample tw    = exp[len + i];
 
 #ifdef TX_INT32
         tmp1 = in1 + in2;
         tmp2 = in1 - in2;
 
         tmp1 >>= 1;
-        tmp2 *= s;
+        tmp2 *= tw;
 
         tmp2 = (tmp2 + 0x40000000) >> 31;
 #else
         tmp1 = (in1 + in2)*0.5;
-        tmp2 = (in1 - in2)*s;
+        tmp2 = (in1 - in2)*tw;
 #endif
 
         src[i]           = tmp1 + tmp2;
@@ -2015,7 +2015,7 @@ static av_cold int TX_NAME(ff_tx_dcstI_init)(AVTXContext *s,
                                              const void *scale)
 {
     int ret;
-    SCALE_TYPE rsc = *((SCALE_TYPE *)scale);
+    SCALE_TYPE rsc = *((const SCALE_TYPE *)scale);
 
     if (inv) {
         len *= 2;

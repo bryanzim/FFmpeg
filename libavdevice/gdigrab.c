@@ -257,7 +257,7 @@ gdigrab_read_header(AVFormatContext *s1)
 {
     struct gdigrab *gdigrab = s1->priv_data;
 
-    HWND hwnd;
+    HWND hwnd = NULL;
     HDC source_hdc = NULL;
     HDC dest_hdc   = NULL;
     BITMAPINFO bmi;
