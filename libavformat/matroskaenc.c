@@ -1928,6 +1928,8 @@ static int mkv_write_track(AVFormatContext *s, MatroskaMuxContext *mkv,
     int sample_rate = par->sample_rate;
     int output_sample_rate = 0;
     int j, ret;
+    AVRational frame_rate;
+    int audio_frame_samples;
     const AVDictionaryEntry *tag;
     const char *language;
 
@@ -2030,9 +2032,6 @@ static int mkv_write_track(AVFormatContext *s, MatroskaMuxContext *mkv,
     }
 
     switch (par->codec_type) {
-        AVRational frame_rate;
-        int audio_frame_samples;
-
     case AVMEDIA_TYPE_VIDEO:
         mkv->have_video = 1;
         put_ebml_uint(pb, MATROSKA_ID_TRACKTYPE, MATROSKA_TRACK_TYPE_VIDEO);
