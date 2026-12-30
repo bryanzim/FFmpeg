@@ -483,7 +483,7 @@ void ff_hevc_transform_4x4_luma ## _ ## D ## _sse2(int16_t *_coeffs) {          
 
 //TRANSFORM_LUMA( 8);
 //TRANSFORM_LUMA( 10);
-TRANSFORM_LUMA( 12);
+TRANSFORM_LUMA( 12)
 
 ////////////////////////////////////////////////////////////////////////////////
 // ff_hevc_transform_4x4_X_sse2
@@ -700,16 +700,16 @@ void ff_hevc_transform_ ## H ## x ## H ## _ ## D ## _sse2 (                \
 }
 
 #if !ARCH_X86_64
-    TRANSFORM2(16,  8);
-    TRANSFORM2(16, 10);
+    TRANSFORM2(16,  8)
+    TRANSFORM2(16, 10)
 #endif
-TRANSFORM2(16, 12);
+TRANSFORM2(16, 12)
 
 #if !ARCH_X86_64
-    TRANSFORM2(32,  8);
-    TRANSFORM2(32, 10);
+    TRANSFORM2(32,  8)
+    TRANSFORM2(32, 10)
 #endif
-TRANSFORM2(32, 12);
+TRANSFORM2(32, 12)
 
 #endif
 
