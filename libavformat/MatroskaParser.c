@@ -456,12 +456,14 @@ static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) 
         if (*fmt == '0')
           zero = 1;
         state = 2;
+        av_fallthrough;
       case 2:
         if (*fmt >= '0' && *fmt <= '9') {
           width = width * 10 + *fmt++ - '0';
           break;
         }
         state = 3;
+        av_fallthrough;
       case 3:
         if (*fmt == 'l') {
           ++ll;
@@ -469,6 +471,7 @@ static void   myvsnprintf(char *dest,unsigned dsize,const char *fmt,va_list ap) 
           break;
         }
         state = 4;
+        av_fallthrough;
       case 4:
         switch (*fmt) {
           case 's':
@@ -1322,6 +1325,7 @@ out:
 
           if (seenTimecode)
             goto out;
+          av_fallthrough;
       ENDFOR(mf);
       break;
     case 0x1f43b675:
@@ -2581,6 +2585,7 @@ static void parseBlockGroup(MatroskaFile *mf,ulonglong toplen,ulonglong timecode
 blockex:
       cur = start = filepos(mf);
       len = tmplen = toplen;
+      av_fallthrough;
     case 0xa1: // Block
       have_block = 1;
 
@@ -2877,19 +2882,11 @@ static int  readMoreBlocks(MatroskaFile *mf) {
           readUInt(mf,(unsigned)len);
           break;
         case 0x5854: { // SilentTracks
-          ulonglong stmask = 0;
-          unsigned  i, trk;
           FOREACH(mf, len)
             case 0x58d7: // SilentTrackNumber
-              trk = (unsigned)readUInt(mf, (unsigned)len);
-              for (i = 0; i < mf->nTracks; ++i)
-                if (mf->Tracks[i]->Number == trk) {
-                  stmask |= ULL(1) << i;
-                  break;
-                }
+              readUInt(mf, (unsigned)len);
               break;
           ENDFOR(mf);
-          // TODO pass stmask to reading app
           break; }
         case 0xa0: // BlockGroup
           if (!have_timecode)

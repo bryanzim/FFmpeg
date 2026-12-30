@@ -151,7 +151,7 @@ static inline void ff_sws_op_priv_pack_refptr(SwsImplResult *out, const void *da
 struct SwsUOpTable {
     unsigned cpu_flags;   /* required CPU flags for this table */
     int block_size;       /* fixed block size of this table */
-    const SwsUOpEntry *entries[]; /* terminated by NULL */
+    const SwsUOpEntry *const *entries; /* terminated by NULL */
 };
 
 /**

@@ -428,16 +428,18 @@ SWS_FOR_STRUCT(U8, READ_PLANAR,     DECL_ENTRY, EXT, NULL, NULL)                
 SWS_FOR_STRUCT(U8, WRITE_PLANAR,    DECL_ENTRY, EXT, NULL, NULL)                \
 SWS_FOR_STRUCT(U8, CLEAR,           DECL_ENTRY, EXT, NULL, setup_clear)         \
                                                                                 \
+static const SwsUOpEntry *const uops_u8##EXT##_entries[] = {                    \
+    REF_OPS_COMMON(EXT, U8)                                                     \
+    SWS_FOR(U8, READ_PLANAR,    REF_ENTRY, EXT)                                 \
+    SWS_FOR(U8, WRITE_PLANAR,   REF_ENTRY, EXT)                                 \
+    SWS_FOR(U8, CLEAR,          REF_ENTRY, EXT)                                 \
+    NULL                                                                        \
+};                                                                              \
+                                                                                \
 static const SwsUOpTable uops_u8##EXT = {                                       \
     .cpu_flags = AV_CPU_FLAG_##FLAG,                                            \
     .block_size = SIZE,                                                         \
-    .entries = {                                                                \
-        REF_OPS_COMMON(EXT, U8)                                                 \
-        SWS_FOR(U8, READ_PLANAR,    REF_ENTRY, EXT)                             \
-        SWS_FOR(U8, WRITE_PLANAR,   REF_ENTRY, EXT)                             \
-        SWS_FOR(U8, CLEAR,          REF_ENTRY, EXT)                             \
-        NULL                                                                    \
-    },                                                                          \
+    .entries = uops_u8##EXT##_entries,                                          \
 };
 
 #define DECL_TABLE_U16(EXT, SIZE, FLAG)                                         \
@@ -446,16 +448,18 @@ SWS_FOR_STRUCT(U8,  TO_U16, DECL_ENTRY, EXT, NULL, NULL)                        
 SWS_FOR_STRUCT(U16, TO_U8,  DECL_ENTRY, EXT, NULL, NULL)                        \
 SWS_FOR_STRUCT(U8,  EXPAND_PAIR, DECL_ENTRY, EXT, NULL, NULL)                   \
                                                                                 \
+static const SwsUOpEntry *const uops_u16##EXT##_entries[] = {                   \
+    REF_OPS_COMMON(EXT, U16)                                                    \
+    SWS_FOR(U8,  TO_U16, REF_ENTRY, EXT)                                        \
+    SWS_FOR(U16, TO_U8,  REF_ENTRY, EXT)                                        \
+    SWS_FOR(U8,  EXPAND_PAIR, REF_ENTRY, EXT)                                   \
+    NULL                                                                        \
+};                                                                              \
+                                                                                \
 static const SwsUOpTable uops_u16##EXT = {                                      \
     .cpu_flags = AV_CPU_FLAG_##FLAG,                                            \
     .block_size = SIZE,                                                         \
-    .entries = {                                                                \
-        REF_OPS_COMMON(EXT, U16)                                                \
-        SWS_FOR(U8,  TO_U16, REF_ENTRY, EXT)                                    \
-        SWS_FOR(U16, TO_U8,  REF_ENTRY, EXT)                                    \
-        SWS_FOR(U8,  EXPAND_PAIR, REF_ENTRY, EXT)                               \
-        NULL                                                                    \
-    },                                                                          \
+    .entries = uops_u16##EXT##_entries,                                         \
 };
 
 #define DECL_TABLE_U32(EXT, SIZE, FLAG)                                         \
@@ -466,18 +470,20 @@ SWS_FOR_STRUCT(U16, TO_U32, DECL_ENTRY, EXT, NULL, NULL)                        
 SWS_FOR_STRUCT(U32, TO_U16, DECL_ENTRY, EXT, NULL, NULL)                        \
 SWS_FOR_STRUCT(U8,  EXPAND_QUAD, DECL_ENTRY, EXT, NULL, NULL)                   \
                                                                                 \
+static const SwsUOpEntry *const uops_u32##EXT##_entries[] = {                   \
+    REF_OPS_COMMON(EXT, U32)                                                    \
+    SWS_FOR(U8,  TO_U32, REF_ENTRY, EXT)                                        \
+    SWS_FOR(U32, TO_U8,  REF_ENTRY, EXT)                                        \
+    SWS_FOR(U16, TO_U32, REF_ENTRY, EXT)                                        \
+    SWS_FOR(U32, TO_U16, REF_ENTRY, EXT)                                        \
+    SWS_FOR(U8,  EXPAND_QUAD, REF_ENTRY, EXT)                                   \
+    NULL                                                                        \
+};                                                                              \
+                                                                                \
 static const SwsUOpTable uops_u32##EXT = {                                      \
     .cpu_flags = AV_CPU_FLAG_##FLAG,                                            \
     .block_size = SIZE,                                                         \
-    .entries = {                                                                \
-        REF_OPS_COMMON(EXT, U32)                                                \
-        SWS_FOR(U8,  TO_U32, REF_ENTRY, EXT)                                    \
-        SWS_FOR(U32, TO_U8,  REF_ENTRY, EXT)                                    \
-        SWS_FOR(U16, TO_U32, REF_ENTRY, EXT)                                    \
-        SWS_FOR(U32, TO_U16, REF_ENTRY, EXT)                                    \
-        SWS_FOR(U8,  EXPAND_QUAD, REF_ENTRY, EXT)                               \
-        NULL                                                                    \
-    },                                                                          \
+    .entries = uops_u32##EXT##_entries,                                         \
 };
 
 #define DECL_TABLE_F32(EXT, SIZE, FLAG)                                         \
@@ -499,26 +505,28 @@ SWS_FOR_STRUCT(U8,  READ_PLANAR_FV, DECL_ENTRY, EXT, NULL, setup_filter_v)      
 SWS_FOR_STRUCT(U16, READ_PLANAR_FV, DECL_ENTRY, EXT, NULL, setup_filter_v)      \
 SWS_FOR_STRUCT(F32, READ_PLANAR_FV, DECL_ENTRY, EXT, NULL, setup_filter_v)      \
                                                                                 \
+static const SwsUOpEntry *const uops_f32##EXT##_entries[] = {                   \
+    REF_OPS_COMMON(EXT, F32)                                                    \
+    SWS_FOR(U8,  TO_F32, REF_ENTRY, EXT)                                        \
+    SWS_FOR(F32, TO_U8,  REF_ENTRY, EXT)                                        \
+    SWS_FOR(U16, TO_F32, REF_ENTRY, EXT)                                        \
+    SWS_FOR(F32, TO_U16, REF_ENTRY, EXT)                                        \
+    SWS_FOR(U8,  READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                          \
+    SWS_FOR(U16, READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                          \
+    SWS_FOR(F32, READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                          \
+    SWS_FOR(U8,  READ_PLANAR_FH, REF_ENTRY, EXT)                                \
+    SWS_FOR(U16, READ_PLANAR_FH, REF_ENTRY, EXT)                                \
+    SWS_FOR(F32, READ_PLANAR_FH, REF_ENTRY, EXT)                                \
+    SWS_FOR(U8,  READ_PLANAR_FV, REF_ENTRY, EXT)                                \
+    SWS_FOR(U16, READ_PLANAR_FV, REF_ENTRY, EXT)                                \
+    SWS_FOR(F32, READ_PLANAR_FV, REF_ENTRY, EXT)                                \
+    NULL                                                                        \
+};                                                                              \
+                                                                                \
 static const SwsUOpTable uops_f32##EXT = {                                      \
     .cpu_flags = AV_CPU_FLAG_##FLAG,                                            \
     .block_size = SIZE,                                                         \
-    .entries = {                                                                \
-        REF_OPS_COMMON(EXT, F32)                                                \
-        SWS_FOR(U8,  TO_F32, REF_ENTRY, EXT)                                    \
-        SWS_FOR(F32, TO_U8,  REF_ENTRY, EXT)                                    \
-        SWS_FOR(U16, TO_F32, REF_ENTRY, EXT)                                    \
-        SWS_FOR(F32, TO_U16, REF_ENTRY, EXT)                                    \
-        SWS_FOR(U8,  READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                      \
-        SWS_FOR(U16, READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                      \
-        SWS_FOR(F32, READ_PLANAR_FH, REF_ENTRY, _4x4##EXT)                      \
-        SWS_FOR(U8,  READ_PLANAR_FH, REF_ENTRY, EXT)                            \
-        SWS_FOR(U16, READ_PLANAR_FH, REF_ENTRY, EXT)                            \
-        SWS_FOR(F32, READ_PLANAR_FH, REF_ENTRY, EXT)                            \
-        SWS_FOR(U8,  READ_PLANAR_FV, REF_ENTRY, EXT)                            \
-        SWS_FOR(U16, READ_PLANAR_FV, REF_ENTRY, EXT)                            \
-        SWS_FOR(F32, READ_PLANAR_FV, REF_ENTRY, EXT)                            \
-        NULL                                                                    \
-    },                                                                          \
+    .entries = uops_f32##EXT##_entries,                                         \
 };
 
 DECL_TABLE_U8( _m1_sse4, 16, SSE4)
@@ -555,16 +563,18 @@ SWS_FOR_STRUCT(F32, READ_PLANAR_FV, DECL_ENTRY, _fma##EXT,                      
 SWS_FOR_STRUCT(F32, LINEAR,         DECL_ENTRY, _fma##EXT,                      \
                check_fma, setup_linear)                                         \
                                                                                 \
+static const SwsUOpEntry *const uops_fma##EXT##_entries[] = {                   \
+    SWS_FOR(U8,  READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                          \
+    SWS_FOR(U16, READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                          \
+    SWS_FOR(F32, READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                          \
+    SWS_FOR(F32, LINEAR,         REF_ENTRY, _fma##EXT)                          \
+    NULL                                                                        \
+};                                                                              \
+                                                                                \
 static const SwsUOpTable uops_fma##EXT = {                                      \
     .cpu_flags = AV_CPU_FLAG_##FLAG | AV_CPU_FLAG_FMA3,                         \
     .block_size = SIZE,                                                         \
-    .entries = {                                                                \
-        SWS_FOR(U8,  READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                      \
-        SWS_FOR(U16, READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                      \
-        SWS_FOR(F32, READ_PLANAR_FV, REF_ENTRY, _fma##EXT)                      \
-        SWS_FOR(F32, LINEAR,         REF_ENTRY, _fma##EXT)                      \
-        NULL                                                                    \
-    },                                                                          \
+    .entries = uops_fma##EXT##_entries,                                         \
 };
 
 DECL_TABLE_FMA(_m2_avx2, 16, AVX2)

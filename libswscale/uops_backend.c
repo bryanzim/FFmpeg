@@ -95,15 +95,17 @@
     SWS_FOR(TYPE, LUT_3D,         REF_ENTRY, )                \
     /* end of macro */
 
+static const SwsUOpEntry *const uop_table_entries[] = {
+    REF_ALL_UOPS(U8)
+    REF_ALL_UOPS(U16)
+    REF_ALL_UOPS(U32)
+    REF_ALL_UOPS(F32)
+    NULL
+};
+
 static const SwsUOpTable uop_table = {
     .block_size = SWS_BLOCK_SIZE,
-    .entries = {
-        REF_ALL_UOPS(U8)
-        REF_ALL_UOPS(U16)
-        REF_ALL_UOPS(U32)
-        REF_ALL_UOPS(F32)
-        NULL
-    },
+    .entries = uop_table_entries,
 };
 
 static void process_c(const SwsOpExec *exec, const void *priv,
