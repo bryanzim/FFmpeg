@@ -137,20 +137,20 @@ int ff_aom_parse_film_grain_sets(AVFilmGrainAFGS1Params *s,
     if (!s->enable)
         return 0;
 
-    for (int i = 0; i < FF_ARRAY_ELEMS(s->sets); i++)
-        av_buffer_unref(&s->sets[i]);
+    for (int set = 0; set < FF_ARRAY_ELEMS(s->sets); set++)
+        av_buffer_unref(&s->sets[set]);
 
     skip_bits(gb, 4); // reserved
     num_sets = get_bits(gb, 3) + 1;
     for (n = 0; n < num_sets; n++) {
-        int payload_4byte, payload_size, set_idx, apply_units_log2, vsc_flag;
+        int payload_4byte, set_payload_size, set_idx, apply_units_log2, vsc_flag;
         int predict_scaling, predict_y_scaling, predict_uv_scaling[2];
         int payload_bits, start_position;
         size_t fgp_size;
 
         start_position = get_bits_count(gb);
         payload_4byte = get_bits1(gb);
-        payload_size = get_bits(gb, payload_4byte ? 2 : 8);
+        set_payload_size = get_bits(gb, payload_4byte ? 2 : 8);
         set_idx = get_bits(gb, 3);
 
         fgp = av_film_grain_params_alloc(&fgp_size);
@@ -340,9 +340,9 @@ int ff_aom_parse_film_grain_sets(AVFilmGrainAFGS1Params *s,
             ref = fgp;
 
         payload_bits = get_bits_count(gb) - start_position;
-        if (payload_bits > payload_size * 8)
+        if (payload_bits > set_payload_size * 8)
             goto error;
-        skip_bits(gb, payload_size * 8 - payload_bits);
+        skip_bits(gb, set_payload_size * 8 - payload_bits);
 
         av_buffer_unref(&s->sets[set_idx]);
         s->sets[set_idx] = av_buffer_create((uint8_t *)fgp, fgp_size, NULL, NULL, 0);

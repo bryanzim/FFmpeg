@@ -165,7 +165,7 @@ static inline int get_coeff(GetBitContext *gb, const VLC *vlc,
     return get_coeff_bits(gb, val);
 }
 
-static int mss4_decode_dct(GetBitContext *gb, VLC *dc_vlc, VLC *ac_vlc,
+static int mss4_decode_dct(GetBitContext *gb, VLC *dc_tab, VLC *ac_tab,
                            int *block, int *dc_cache,
                            int bx, int by, uint16_t *quant_mat)
 {
@@ -173,7 +173,7 @@ static int mss4_decode_dct(GetBitContext *gb, VLC *dc_vlc, VLC *ac_vlc,
 
     memset(block, 0, sizeof(*block) * 64);
 
-    dc = get_coeff(gb, dc_vlc, dc_vlc->bits, 2);
+    dc = get_coeff(gb, dc_tab, dc_tab->bits, 2);
     // DC prediction is the same as in MSS3
     if (by) {
         if (bx) {
@@ -197,7 +197,7 @@ static int mss4_decode_dct(GetBitContext *gb, VLC *dc_vlc, VLC *ac_vlc,
     block[0]       = dc * quant_mat[0];
 
     while (pos < 64) {
-        val = get_vlc2(gb, ac_vlc->table, 9, 2);
+        val = get_vlc2(gb, ac_tab->table, 9, 2);
         if (!val)
             return 0;
         if (val == -1)

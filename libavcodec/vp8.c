@@ -1737,7 +1737,7 @@ void intra_predict(VP8Context *s, VP8ThreadData *td, uint8_t *const dst[3],
             for (x = 0; x < 4; x++) {
                 int copy = 0;
                 ptrdiff_t linesize = s->linesize;
-                uint8_t *dst = ptr + 4 * x;
+                uint8_t *blk_dst = ptr + 4 * x;
                 LOCAL_ALIGNED(4, uint8_t, copy_dst, [5 * 8]);
 
                 if ((y == 0 || x == 3) && mb_y == 0) {
@@ -1748,7 +1748,7 @@ void intra_predict(VP8Context *s, VP8ThreadData *td, uint8_t *const dst[3],
                 mode = check_intra_pred4x4_mode_emuedge(intra4x4[x], mb_x + x,
                                                         mb_y + y, &copy, is_vp7);
                 if (copy) {
-                    dst      = copy_dst + 12;
+                    blk_dst  = copy_dst + 12;
                     linesize = 8;
                     if (!(mb_y + y)) {
                         copy_dst[3] = lo;
@@ -1773,7 +1773,7 @@ void intra_predict(VP8Context *s, VP8ThreadData *td, uint8_t *const dst[3],
                         copy_dst[35] = ptr[4 * x + s->linesize * 3 - 1];
                     }
                 }
-                s->hpc.pred4x4[mode](dst, topright, linesize);
+                s->hpc.pred4x4[mode](blk_dst, topright, linesize);
                 if (copy) {
                     AV_COPY32(ptr + 4 * x,                   copy_dst + 12);
                     AV_COPY32(ptr + 4 * x + s->linesize,     copy_dst + 20);

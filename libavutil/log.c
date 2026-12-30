@@ -139,11 +139,11 @@ static void win_console_puts(const char *str)
 
         while (*q && nb_chars < LINE_SZ - 1) {
             uint32_t ch;
-            uint16_t tmp;
+            uint16_t utf16;
 
             GET_UTF8(ch, *q ? *q++ : 0, ch = 0xfffd; goto continue_on_invalid;)
 continue_on_invalid:
-            PUT_UTF16(ch, tmp, *buf++ = tmp; nb_chars++;)
+            PUT_UTF16(ch, utf16, *buf++ = utf16; nb_chars++;)
         }
 
         WriteConsoleW(con, line, nb_chars, &written, NULL);

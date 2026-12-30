@@ -511,13 +511,13 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
                 }
             }
 
-            for (int i = 0; i < s->histogram_size; i++) {
-                int idx = s->histogram_size - i - 1;
+            for (int bin = 0; bin < s->histogram_size; bin++) {
+                int idx = s->histogram_size - bin - 1;
                 int value = s->start[p];
 
                 if (s->envelope && s->histogram[idx]) {
-                    minh = FFMIN(minh, i);
-                    maxh = FFMAX(maxh, i);
+                    minh = FFMIN(minh, bin);
+                    maxh = FFMAX(maxh, bin);
                 }
 
                 if (s->levels_mode)
@@ -526,9 +526,9 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
                     value += lrint(max_value * s->histogram[idx] / (float)max_hval);
 
                 if (s->histogram_size <= 256) {
-                    s->out->data[p][(i + starty) * s->out->linesize[p] + startx + s->x_pos] = value;
+                    s->out->data[p][(bin + starty) * s->out->linesize[p] + startx + s->x_pos] = value;
                 } else {
-                    AV_WN16(s->out->data[p] + (i + starty) * s->out->linesize[p] + startx * 2 + s->x_pos * 2, value);
+                    AV_WN16(s->out->data[p] + (bin + starty) * s->out->linesize[p] + startx * 2 + s->x_pos * 2, value);
                 }
             }
 

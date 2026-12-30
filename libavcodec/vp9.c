@@ -856,13 +856,13 @@ static int decode_frame_header(AVCodecContext *avctx,
     if (!s->s.h.keyframe && !s->s.h.intraonly) {
         int valid_ref_frame = 0;
         for (i = 0; i < 3; i++) {
-            AVFrame *ref = s->s.refs[s->s.h.refidx[i]].f;
-            int refw = ref->width, refh = ref->height;
+            AVFrame *ref_frame = s->s.refs[s->s.h.refidx[i]].f;
+            int refw = ref_frame->width, refh = ref_frame->height;
 
-            if (ref->format != avctx->pix_fmt) {
+            if (ref_frame->format != avctx->pix_fmt) {
                 av_log(avctx, AV_LOG_ERROR,
                        "Ref pixfmt (%s) did not match current frame (%s)",
-                       av_get_pix_fmt_name(ref->format),
+                       av_get_pix_fmt_name(ref_frame->format),
                        av_get_pix_fmt_name(avctx->pix_fmt));
                 return AVERROR_INVALIDDATA;
             } else if (refw == w && refh == h) {
@@ -967,14 +967,14 @@ static int decode_frame_header(AVCodecContext *avctx,
 
     // coef updates
     for (i = 0; i < 4; i++) {
-        uint8_t (*ref)[2][6][6][3] = s->prob_ctx[c].coef[i];
+        uint8_t (*coef_ref)[2][6][6][3] = s->prob_ctx[c].coef[i];
         if (vp89_rac_get(&s->c)) {
             for (j = 0; j < 2; j++)
                 for (k = 0; k < 2; k++)
                     for (l = 0; l < 6; l++)
                         for (m = 0; m < 6; m++) {
                             uint8_t *p = s->prob.coef[i][j][k][l][m];
-                            uint8_t *r = ref[j][k][l][m];
+                            uint8_t *r = coef_ref[j][k][l][m];
                             if (m >= 3 && l == 0) // dc only has 3 pt
                                 break;
                             for (n = 0; n < 3; n++) {
@@ -991,7 +991,7 @@ static int decode_frame_header(AVCodecContext *avctx,
                     for (l = 0; l < 6; l++)
                         for (m = 0; m < 6; m++) {
                             uint8_t *p = s->prob.coef[i][j][k][l][m];
-                            uint8_t *r = ref[j][k][l][m];
+                            uint8_t *r = coef_ref[j][k][l][m];
                             if (m > 3 && l == 0) // dc only has 3 pt
                                 break;
                             memcpy(p, r, 3);
@@ -1274,8 +1274,8 @@ static av_cold int vp9_decode_free(AVCodecContext *avctx)
     VP9Context *s = avctx->priv_data;
     int i;
 
-    for (int i = 0; i < 3; i++)
-        vp9_frame_unref(&s->s.frames[i]);
+    for (int fi = 0; fi < 3; fi++)
+        vp9_frame_unref(&s->s.frames[fi]);
     av_refstruct_pool_uninit(&s->frame_extradata_pool);
     for (i = 0; i < 8; i++) {
         ff_progress_frame_unref(&s->s.refs[i]);
@@ -1557,10 +1557,10 @@ static int vp9_export_enc_params(VP9Context *s, VP9Frame *frame)
 
     if (nb_blocks) {
         unsigned int block = 0;
-        unsigned int tile, block_tile;
+        unsigned int tile_idx, block_tile;
 
-        for (tile = 0; tile < s->active_tile_cols; tile++) {
-            VP9TileData *td = &s->td[tile];
+        for (tile_idx = 0; tile_idx < s->active_tile_cols; tile_idx++) {
+            VP9TileData *td = &s->td[tile_idx];
 
             for (block_tile = 0; block_tile < td->nb_block_structure; block_tile++) {
                 AVVideoBlockParams *b = av_video_enc_params_block(par, block++);
@@ -1650,8 +1650,8 @@ static int vp9_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             ff_cbs_fragment_reset(&s->current_frag);
             return AVERROR_INVALIDDATA;
         }
-        for (int i = 0; i < 8; i++)
-            ff_progress_frame_replace(&s->next_refs[i], &s->s.refs[i]);
+        for (int ri = 0; ri < 8; ri++)
+            ff_progress_frame_replace(&s->next_refs[ri], &s->s.refs[ri]);
         ff_thread_finish_setup(avctx);
         ff_progress_frame_await(&s->s.refs[ref], INT_MAX);
         ff_cbs_fragment_reset(&s->current_frag);
@@ -1754,15 +1754,15 @@ static int vp9_decode_frame(AVCodecContext *avctx, AVFrame *frame,
         goto fail;
     }
     if (s->s.h.refreshctx && s->s.h.parallelmode) {
-        int j, k, l, m;
+        int jj, k, l, m;
 
         for (i = 0; i < 4; i++) {
-            for (j = 0; j < 2; j++)
+            for (jj = 0; jj < 2; jj++)
                 for (k = 0; k < 2; k++)
                     for (l = 0; l < 6; l++)
                         for (m = 0; m < 6; m++)
-                            memcpy(s->prob_ctx[s->s.h.framectxid].coef[i][j][k][l][m],
-                                   s->prob.coef[i][j][k][l][m], 3);
+                            memcpy(s->prob_ctx[s->s.h.framectxid].coef[i][jj][k][l][m],
+                                   s->prob.coef[i][jj][k][l][m], 3);
             if (s->s.h.txfmmode == i)
                 break;
         }
@@ -1863,8 +1863,8 @@ finish:
 
     ff_progress_frame_report(&s->s.frames[CUR_FRAME].tf, INT_MAX);
     // ref frame setup
-    for (int i = 0; i < 8; i++)
-        ff_progress_frame_replace(&s->s.refs[i], &s->next_refs[i]);
+    for (int ri = 0; ri < 8; ri++)
+        ff_progress_frame_replace(&s->s.refs[ri], &s->next_refs[ri]);
 
     if (!s->s.h.invisible) {
         if ((ret = av_frame_ref(frame, s->s.frames[CUR_FRAME].tf.f)) < 0)

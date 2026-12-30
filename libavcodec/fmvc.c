@@ -332,18 +332,18 @@ static int decode_type1(GetByteContext *gb, PutByteContext *pb)
                 } while (opcode && bytestream2_get_bytes_left(gb) > 0);
 
                 while (bytestream2_get_bytes_left(gb) > 0) {
-                    GetByteContext gbc;
+                    GetByteContext gbc2;
 
                     opcode = bytestream2_get_byte(gb);
                     if (opcode >= 0x20)
                         break;
-                    bytestream2_init(&gbc, pb->buffer_start, pb->buffer_end - pb->buffer_start);
+                    bytestream2_init(&gbc2, pb->buffer_start, pb->buffer_end - pb->buffer_start);
 
                     pos = -(opcode | 32 * bytestream2_get_byte(gb)) - 1;
-                    bytestream2_seek(&gbc, bytestream2_tell_p(pb) + pos, SEEK_SET);
-                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc));
-                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc));
-                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc));
+                    bytestream2_seek(&gbc2, bytestream2_tell_p(pb) + pos, SEEK_SET);
+                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc2));
+                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc2));
+                    bytestream2_put_byte(pb, bytestream2_get_byte(&gbc2));
                     bytestream2_put_byte(pb, bytestream2_get_byte(gb));
                 }
             }

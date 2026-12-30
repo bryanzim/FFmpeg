@@ -182,9 +182,9 @@ static void build_frame_code(AVFormatContext *s)
 
     if (keyframe_0_esc) {
         /* keyframe = 0 escape */
-        FrameCode *ft = &nut->frame_code[start];
-        ft->flags    = FLAG_STREAM_ID | FLAG_SIZE_MSB | FLAG_CODED_PTS;
-        ft->size_mul = 1;
+        FrameCode *esc_ft = &nut->frame_code[start];
+        esc_ft->flags    = FLAG_STREAM_ID | FLAG_SIZE_MSB | FLAG_CODED_PTS;
+        esc_ft->size_mul = 1;
         start++;
     }
 
@@ -214,13 +214,13 @@ static void build_frame_code(AVFormatContext *s)
 
         for (key_frame = 0; key_frame < 2; key_frame++) {
             if (!intra_only || !keyframe_0_esc || key_frame != 0) {
-                FrameCode *ft = &nut->frame_code[start2];
-                ft->flags     = FLAG_KEY * key_frame;
-                ft->flags    |= FLAG_SIZE_MSB | FLAG_CODED_PTS;
-                ft->stream_id = stream_id;
-                ft->size_mul  = 1;
+                FrameCode *key_ft = &nut->frame_code[start2];
+                key_ft->flags     = FLAG_KEY * key_frame;
+                key_ft->flags    |= FLAG_SIZE_MSB | FLAG_CODED_PTS;
+                key_ft->stream_id = stream_id;
+                key_ft->size_mul  = 1;
                 if (is_audio)
-                    ft->header_idx = find_header_idx(s, par, -1, key_frame);
+                    key_ft->header_idx = find_header_idx(s, par, -1, key_frame);
                 start2++;
             }
         }
@@ -234,28 +234,28 @@ static void build_frame_code(AVFormatContext *s)
             if (par->block_align > 0) {
                 frame_bytes = par->block_align;
             } else {
-                int frame_size = av_get_audio_frame_duration2(par, 0);
-                frame_bytes = frame_size * (int64_t)par->bit_rate / (8 * par->sample_rate);
+                int audio_frame_size = av_get_audio_frame_duration2(par, 0);
+                frame_bytes = audio_frame_size * (int64_t)par->bit_rate / (8 * par->sample_rate);
             }
 
             for (pts = 0; pts < 2; pts++) {
                 for (pred = 0; pred < 2; pred++) {
-                    FrameCode *ft  = &nut->frame_code[start2];
-                    ft->flags      = FLAG_KEY * key_frame;
-                    ft->stream_id  = stream_id;
-                    ft->size_mul   = frame_bytes + 2;
-                    ft->size_lsb   = frame_bytes + pred;
-                    ft->pts_delta  = pts * frame_size;
-                    ft->header_idx = find_header_idx(s, par, frame_bytes + pred, key_frame);
+                    FrameCode *audio_ft  = &nut->frame_code[start2];
+                    audio_ft->flags      = FLAG_KEY * key_frame;
+                    audio_ft->stream_id  = stream_id;
+                    audio_ft->size_mul   = frame_bytes + 2;
+                    audio_ft->size_lsb   = frame_bytes + pred;
+                    audio_ft->pts_delta  = pts * frame_size;
+                    audio_ft->header_idx = find_header_idx(s, par, frame_bytes + pred, key_frame);
                     start2++;
                 }
             }
         } else {
-            FrameCode *ft = &nut->frame_code[start2];
-            ft->flags     = FLAG_KEY | FLAG_SIZE_MSB;
-            ft->stream_id = stream_id;
-            ft->size_mul  = 1;
-            ft->pts_delta = frame_size;
+            FrameCode *video_ft = &nut->frame_code[start2];
+            video_ft->flags     = FLAG_KEY | FLAG_SIZE_MSB;
+            video_ft->stream_id = stream_id;
+            video_ft->size_mul  = 1;
+            video_ft->pts_delta = frame_size;
             start2++;
         }
 #endif
@@ -284,16 +284,16 @@ static void build_frame_code(AVFormatContext *s)
             pred_table[pred] *= frame_size;
 
             for (index = start3; index < end3; index++) {
-                FrameCode *ft = &nut->frame_code[index];
-                ft->flags     = FLAG_KEY * key_frame;
-                ft->flags    |= FLAG_SIZE_MSB;
-                ft->stream_id = stream_id;
+                FrameCode *pred_ft = &nut->frame_code[index];
+                pred_ft->flags     = FLAG_KEY * key_frame;
+                pred_ft->flags    |= FLAG_SIZE_MSB;
+                pred_ft->stream_id = stream_id;
 //FIXME use single byte size and pred from last
-                ft->size_mul  = end3 - start3;
-                ft->size_lsb  = index - start3;
-                ft->pts_delta = pred_table[pred];
+                pred_ft->size_mul  = end3 - start3;
+                pred_ft->size_lsb  = index - start3;
+                pred_ft->pts_delta = pred_table[pred];
                 if (is_audio)
-                    ft->header_idx = find_header_idx(s, par, -1, key_frame);
+                    pred_ft->header_idx = find_header_idx(s, par, -1, key_frame);
             }
         }
     }
@@ -1067,16 +1067,16 @@ static int nut_write_packet(AVFormatContext *s, AVPacket *pkt)
                 goto fail;
 
             if ((1ll<<60) % nut->sp_count == 0)
-                for (unsigned i = 0; i < s->nb_streams; i++) {
-                    StreamContext *nus = &nut->stream[i];
-                    av_reallocp_array(&nus->keyframe_pts, 2*nut->sp_count, sizeof(*nus->keyframe_pts));
-                    if (!nus->keyframe_pts) {
+                for (unsigned stream_i = 0; stream_i < s->nb_streams; stream_i++) {
+                    StreamContext *stream_ctx = &nut->stream[stream_i];
+                    av_reallocp_array(&stream_ctx->keyframe_pts, 2*nut->sp_count, sizeof(*stream_ctx->keyframe_pts));
+                    if (!stream_ctx->keyframe_pts) {
                         ret = AVERROR(ENOMEM);
                         goto fail;
                     }
                     for (int j = nut->sp_count == 1 ? 0 : nut->sp_count;
                          j < 2 * nut->sp_count; j++)
-                        nus->keyframe_pts[j] = AV_NOPTS_VALUE;
+                        stream_ctx->keyframe_pts[j] = AV_NOPTS_VALUE;
             }
         }
     }
@@ -1092,52 +1092,52 @@ static int nut_write_packet(AVFormatContext *s, AVPacket *pkt)
     frame_code  = -1;
     for (i = 0; i < 256; i++) {
         int length    = 0;
-        FrameCode *fc = &nut->frame_code[i];
-        int flags     = fc->flags;
+        FrameCode *frame = &nut->frame_code[i];
+        int code_flags     = frame->flags;
 
-        if (flags & FLAG_INVALID)
+        if (code_flags & FLAG_INVALID)
             continue;
-        needed_flags = get_needed_flags(nut, nus, fc, pkt);
+        needed_flags = get_needed_flags(nut, nus, frame, pkt);
 
-        if (flags & FLAG_CODED) {
+        if (code_flags & FLAG_CODED) {
             length++;
-            flags = needed_flags;
+            code_flags = needed_flags;
         }
 
-        if ((flags & needed_flags) != needed_flags)
+        if ((code_flags & needed_flags) != needed_flags)
             continue;
 
-        if ((flags ^ needed_flags) & FLAG_KEY)
+        if ((code_flags ^ needed_flags) & FLAG_KEY)
             continue;
 
-        if (flags & FLAG_STREAM_ID)
+        if (code_flags & FLAG_STREAM_ID)
             length += get_v_length(pkt->stream_index);
 
-        if (data_size % fc->size_mul != fc->size_lsb)
+        if (data_size % frame->size_mul != frame->size_lsb)
             continue;
-        if (flags & FLAG_SIZE_MSB)
-            length += get_v_length(data_size / fc->size_mul);
+        if (code_flags & FLAG_SIZE_MSB)
+            length += get_v_length(data_size / frame->size_mul);
 
-        if (flags & FLAG_CHECKSUM)
+        if (code_flags & FLAG_CHECKSUM)
             length += 4;
 
-        if (flags & FLAG_CODED_PTS)
+        if (code_flags & FLAG_CODED_PTS)
             length += get_v_length(coded_pts);
 
-        if (   (flags & FLAG_CODED)
-            && nut->header_len[best_header_idx] > nut->header_len[fc->header_idx] + 1) {
-            flags |= FLAG_HEADER_IDX;
+        if (   (code_flags & FLAG_CODED)
+            && nut->header_len[best_header_idx] > nut->header_len[frame->header_idx] + 1) {
+            code_flags |= FLAG_HEADER_IDX;
         }
 
-        if (flags & FLAG_HEADER_IDX) {
+        if (code_flags & FLAG_HEADER_IDX) {
             length += 1 - nut->header_len[best_header_idx];
         } else {
-            length -= nut->header_len[fc->header_idx];
+            length -= nut->header_len[frame->header_idx];
         }
 
         length *= 4;
-        length += !(flags & FLAG_CODED_PTS);
-        length += !(flags & FLAG_CHECKSUM);
+        length += !(code_flags & FLAG_CODED_PTS);
+        length += !(code_flags & FLAG_CHECKSUM);
 
         if (length < best_length) {
             best_length = length;

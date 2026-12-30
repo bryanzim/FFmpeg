@@ -317,11 +317,11 @@ static int encode_plane(FFV1Context *f, FFV1SliceContext *sc,
         } else {
             if (f->packed_at_lsb) {
                 for (x = 0; x < w; x++) {
-                    sample[0][x] = ((uint16_t*)(src + stride*y))[x * pixel_stride];
+                    sample[0][x] = ((const uint16_t*)(src + stride*y))[x * pixel_stride];
                 }
             } else {
                 for (x = 0; x < w; x++) {
-                    sample[0][x] = ((uint16_t*)(src + stride*y))[x * pixel_stride] >> (16 - f->bits_per_raw_sample);
+                    sample[0][x] = ((const uint16_t*)(src + stride*y))[x * pixel_stride] >> (16 - f->bits_per_raw_sample);
                 }
             }
             if (sc->remap)
@@ -350,10 +350,10 @@ static void load_plane(FFV1Context *f, FFV1SliceContext *sc,
         } else {
             if (f->packed_at_lsb) {
                 for (x = 0; x < w; x++)
-                    sc->fltmap[remap_index][ ((uint16_t*)(src + stride*y))[x * pixel_stride] ] = 1;
+                    sc->fltmap[remap_index][ ((const uint16_t*)(src + stride*y))[x * pixel_stride] ] = 1;
             } else {
                 for (x = 0; x < w; x++)
-                    sc->fltmap[remap_index][ ((uint16_t*)(src + stride*y))[x * pixel_stride] >> (16 - f->bits_per_raw_sample) ] = 1;
+                    sc->fltmap[remap_index][ ((const uint16_t*)(src + stride*y))[x * pixel_stride] >> (16 - f->bits_per_raw_sample) ] = 1;
             }
         }
     }
@@ -798,12 +798,12 @@ av_cold int ff_ffv1_encode_init(AVCodecContext *avctx)
                 double a=0, b=0;
                 int jp = 0;
                 for (j = 0; j < s->context_count[i]; j++) {
-                    double p = 128;
+                    double prob = 128;
                     if (s->rc_stat2[i][j][k][0] + s->rc_stat2[i][j][k][1] > 200 && j || a+b > 200) {
                         if (a+b)
-                            p = 256.0 * b / (a + b);
+                            prob = 256.0 * b / (a + b);
                         s->initial_states[i][jp][k] =
-                            best_state[av_clip(round(p), 1, 255)][av_clip_uint8((a + b) / gob_count)];
+                            best_state[av_clip(round(prob), 1, 255)][av_clip_uint8((a + b) / gob_count)];
                         for(jp++; jp<j; jp++)
                             s->initial_states[i][jp][k] = s->initial_states[i][jp-1][k];
                         a=b=0;
@@ -811,10 +811,10 @@ av_cold int ff_ffv1_encode_init(AVCodecContext *avctx)
                     a += s->rc_stat2[i][j][k][0];
                     b += s->rc_stat2[i][j][k][1];
                     if (a+b) {
-                        p = 256.0 * b / (a + b);
+                        prob = 256.0 * b / (a + b);
                     }
                     s->initial_states[i][j][k] =
-                        best_state[av_clip(round(p), 1, 255)][av_clip_uint8((a + b) / gob_count)];
+                        best_state[av_clip(round(prob), 1, 255)][av_clip_uint8((a + b) / gob_count)];
                 }
             }
         }
@@ -1243,10 +1243,10 @@ static void choose_rct_params(const FFV1Context *f, FFV1SliceContext *sc,
                 g = (v >>  8) & 0xFF;
                 r = (v >> 16) & 0xFF;
             } else if (packed) {
-                const uint16_t *p = ((const uint16_t*)(src[0] + x*packed_size + stride[0]*y));
-                r = p[0];
-                g = p[1];
-                b = p[2];
+                const uint16_t *pix = ((const uint16_t*)(src[0] + x*packed_size + stride[0]*y));
+                r = pix[0];
+                g = pix[1];
+                b = pix[2];
             } else if (f->use32bit || transparency) {
                 g = *((const uint16_t *)(src[0] + x*2 + stride[0]*y));
                 b = *((const uint16_t *)(src[1] + x*2 + stride[1]*y));
@@ -1681,8 +1681,8 @@ static int encode_float32_rgb_frame(FFV1Context *f, FFV1SliceContext *sc,
 
     sc->run_index = 0;
 
-    for (int p = 0; p < MAX_PLANES; ++p)
-        sample[p][2] = sc->sample_buffer32; // dummy to avoid UB pointer arithmetic
+    for (int plane = 0; plane < MAX_PLANES; ++plane)
+        sample[plane][2] = sc->sample_buffer32; // dummy to avoid UB pointer arithmetic
 
     memset(RENAME(sc->sample_buffer), 0, ring_size * MAX_PLANES *
            (w + 6) * sizeof(*RENAME(sc->sample_buffer)));
@@ -2018,10 +2018,10 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
     maxsize = ff_ffv1_encode_buffer_size(avctx);
 
     if (maxsize > INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE - 32) {
-        FFV1Context *f = avctx->priv_data;
-        if (!f->maxsize_warned) {
+        FFV1Context *ctx = avctx->priv_data;
+        if (!ctx->maxsize_warned) {
             av_log(avctx, AV_LOG_WARNING, "Cannot allocate worst case packet size, the encoding could fail\n");
-            f->maxsize_warned++;
+            ctx->maxsize_warned++;
         }
         maxsize = INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE - 32;
     }
@@ -2045,10 +2045,10 @@ static int encode_frame(AVCodecContext *avctx, AVPacket *pkt,
     }
 
     if (f->ac == AC_RANGE_CUSTOM_TAB) {
-        int i;
-        for (i = 1; i < 256; i++) {
-            c->one_state[i]        = f->state_transition[i];
-            c->zero_state[256 - i] = 256 - c->one_state[i];
+        int n;
+        for (n = 1; n < 256; n++) {
+            c->one_state[n]        = f->state_transition[n];
+            c->zero_state[256 - n] = 256 - c->one_state[n];
         }
     }
 

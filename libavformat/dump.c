@@ -828,26 +828,26 @@ static void dump_stream_group(const AVFormatContext *ic, uint8_t *printed,
         dump_sidedata(NULL, stg->coded_side_data, stg->nb_coded_side_data,
                       tile_grid->width, tile_grid->height, (AVRational) {0,1},
                       extra_indent, log_level);
-        for (int i = 0; i < tile_grid->nb_tiles; i++) {
+        for (int tile = 0; tile < tile_grid->nb_tiles; tile++) {
             const AVStream *st = NULL;
-            if (tile_grid->offsets[i].idx < stg->nb_entries) {
-                const AVStreamGroupEntry *entry = stg->entries[tile_grid->offsets[i].idx];
+            if (tile_grid->offsets[tile].idx < stg->nb_entries) {
+                const AVStreamGroupEntry *entry = stg->entries[tile_grid->offsets[tile].idx];
                 if (entry->type != AV_STREAM_GROUP_ENTRY_STREAM)
                     continue;
                 st = entry->stream;
             }
             if (st && !printed[st->index]) {
-                dump_stream_format(ic, st->index, i, index, is_output, AV_LOG_VERBOSE);
+                dump_stream_format(ic, st->index, tile, index, is_output, AV_LOG_VERBOSE);
                 printed[st->index] = 1;
             }
         }
-        for (int i = 0; i < stg->nb_entries; i++) {
-            const AVStreamGroupEntry *entry = stg->entries[i];
+        for (int entry_idx = 0; entry_idx < stg->nb_entries; entry_idx++) {
+            const AVStreamGroupEntry *entry = stg->entries[entry_idx];
             if (entry->type != AV_STREAM_GROUP_ENTRY_STREAM)
                 continue;
             const AVStream *st = entry->stream;
             if (!printed[st->index]) {
-                dump_stream_format(ic, st->index, i, index, is_output, log_level);
+                dump_stream_format(ic, st->index, entry_idx, index, is_output, log_level);
                 printed[st->index] = 1;
             }
         }
@@ -904,11 +904,11 @@ static void dump_stream_group(const AVFormatContext *ic, uint8_t *printed,
         dump_sidedata(NULL, stg->coded_side_data, stg->nb_coded_side_data,
                       layered_video->width, layered_video->height, (AVRational) {0,1},
                       extra_indent, log_level);
-        for (int i = 0; i < stg->nb_entries; i++) {
-            const AVStreamGroupEntry *entry = stg->entries[i];
+        for (int entry_idx = 0; entry_idx < stg->nb_entries; entry_idx++) {
+            const AVStreamGroupEntry *entry = stg->entries[entry_idx];
             if (entry->type == AV_STREAM_GROUP_ENTRY_STREAM) {
                 const AVStream *st = entry->stream;
-                dump_stream_format(ic, st->index, i, index, is_output, log_level);
+                dump_stream_format(ic, st->index, entry_idx, index, is_output, log_level);
                 printed[st->index] = 1;
             } else if (entry->type == AV_STREAM_GROUP_ENTRY_STREAM_GROUP)
                 dump_stream_group(ic, printed, entry->stream_group->index, index,
@@ -918,12 +918,12 @@ static void dump_stream_group(const AVFormatContext *ic, uint8_t *printed,
     }
     case AV_STREAM_GROUP_PARAMS_TREF: {
         av_log(NULL, log_level, " Track Reference:\n");
-        for (int i = 0; i < stg->nb_entries; i++) {
-            const AVStreamGroupEntry *entry = stg->entries[i];
+        for (int entry_idx = 0; entry_idx < stg->nb_entries; entry_idx++) {
+            const AVStreamGroupEntry *entry = stg->entries[entry_idx];
             if (entry->type != AV_STREAM_GROUP_ENTRY_STREAM)
                 continue;
             const AVStream *st = entry->stream;
-            dump_stream_format(ic, st->index, i, index, is_output, log_level);
+            dump_stream_format(ic, st->index, entry_idx, index, is_output, log_level);
             printed[st->index] = 1;
         }
         break;

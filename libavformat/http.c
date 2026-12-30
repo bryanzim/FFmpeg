@@ -1406,7 +1406,10 @@ static int process_line(URLContext *h, char *line, int line_count, int *parsed_h
             }
         } else if (!av_strcasecmp(tag, "Content-Type")) {
             av_free(s->mime_type);
-            s->mime_type = av_get_token((const char **)&p, ";");
+            {
+                const char *mime_ptr = p;
+                s->mime_type = av_get_token(&mime_ptr, ";");
+            }
         } else if (!av_strcasecmp(tag, "Set-Cookie")) {
             if (parse_cookie(s, p, s->host, &s->cookie_dict))
                 av_log(h, AV_LOG_WARNING, "Unable to parse '%s'\n", p);

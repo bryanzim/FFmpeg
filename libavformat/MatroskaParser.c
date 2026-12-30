@@ -3832,25 +3832,25 @@ again:;
           }
 
         if (z == mf->nTracks) {
-          for (int i = 0; i < mf->nTracks; ++i) {
-            if (subPreQueues[i].head) { // if the subPreQueues are not empty
+          for (int ntrk = 0; ntrk < mf->nTracks; ++ntrk) {
+            if (subPreQueues[ntrk].head) { // if the subPreQueues are not empty
               ulonglong fp = filepos(mf);
               struct QueueEntry *qe;
               struct Queue tmpQ = { .head = NULL, .tail = NULL };
 
               // remove any subtitles from queues that are duplicates of stuff in subPreQueues
-              if (mf->Tracks[i]->Type == TT_SUB)
-                while (mf->Queues[i].head && mf->Queues[i].head->Start <= timecode)
-                  QFree(mf, QGet(&mf->Queues[i]));
+              if (mf->Tracks[ntrk]->Type == TT_SUB)
+                while (mf->Queues[ntrk].head && mf->Queues[ntrk].head->Start <= timecode)
+                  QFree(mf, QGet(&mf->Queues[ntrk]));
 
               // from subPreQueues, filter out any subtitle blocks that we'll see later on in the file
               // (prevents the occasional case of having a subtitle displayed twice)
-              while (qe = subPreQueues[i].head)
+              while (qe = subPreQueues[ntrk].head)
                   if (qe->Position < fp)
-                      QPut(&tmpQ, QGet(&subPreQueues[i]));
+                      QPut(&tmpQ, QGet(&subPreQueues[ntrk]));
                   else
-                      QFree(mf, QGet(&subPreQueues[i]));
-              subPreQueues[i] = tmpQ;
+                      QFree(mf, QGet(&subPreQueues[ntrk]));
+              subPreQueues[ntrk] = tmpQ;
             }
           }
           QsDumpHead(mf->Queues, subPreQueues, mf->nTracks); // add pre-existing subtitles to the queues

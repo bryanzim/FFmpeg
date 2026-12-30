@@ -347,11 +347,11 @@ static int vp6_parse_coeff_models(VP56Context *s)
             if (ret < 0)
                 return ret;
             for (ct=0; ct<3; ct++)
-                for (int cg = 0; cg < 4; cg++) {
-                    ret = vp6_build_huff_tree(s, model->coeff_ract[pt][ct][cg],
+                for (int cgi = 0; cgi < 4; cgi++) {
+                    ret = vp6_build_huff_tree(s, model->coeff_ract[pt][ct][cgi],
                                               vp6_huff_coeff_map, 12,
                                               AC_DC_HUFF_BITS,
-                                              &s->ract_vlc[pt][ct][cg]);
+                                              &s->ract_vlc[pt][ct][cgi]);
                     if (ret < 0)
                         return ret;
                 }
@@ -447,8 +447,8 @@ static int vp6_parse_coeff_huffman(VP56Context *s)
                 int coeff = get_vlc2(&s->gb, vlc_coeff->table, AC_DC_HUFF_BITS, 2);
                 if (coeff == 0) {
                     if (coeff_idx) {
-                        int pt = (coeff_idx >= 6);
-                        run += get_vlc2(&s->gb, s->runv_vlc[pt].table, RUN_HUFF_BITS, 1);
+                        int plane = (coeff_idx >= 6);
+                        run += get_vlc2(&s->gb, s->runv_vlc[plane].table, RUN_HUFF_BITS, 1);
                         if (run >= 9)
                             run += get_bits(&s->gb, 6);
                     } else

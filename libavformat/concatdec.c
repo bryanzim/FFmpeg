@@ -538,7 +538,11 @@ static int concat_parse_script(AVFormatContext *avf)
                 break;
             case 's': /* string */
                 av_assert0(!arg_str[arg]);
-                arg_str[arg] = av_get_token((const char **)&cursor, SPACE_CHARS);
+                {
+                    const char *tok_cursor = (const char *)cursor;
+                    arg_str[arg] = av_get_token(&tok_cursor, SPACE_CHARS);
+                    cursor += tok_cursor - (const char *)cursor;
+                }
                 if (!arg_str[arg])
                     FAIL(AVERROR(ENOMEM));
                 if (!*arg_str[arg]) {

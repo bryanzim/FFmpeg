@@ -1156,10 +1156,10 @@ static int write_access_unit(MLPEncodeContext *ctx, uint8_t *buf,
 
     for (int substr = 0; substr < ctx->num_substreams; substr++) {
         MLPSubstream *s = &ctx->s[substr];
-        uint8_t *buf0 = buf;
+        uint8_t *substr_buf = buf;
 
         buf = write_substr(ctx, s, buf, buf_size, restart_frame, &substream_data_len[substr]);
-        buf_size -= buf - buf0;
+        buf_size -= buf - substr_buf;
     }
 
     total_length = buf - buf0;
@@ -1235,11 +1235,11 @@ static void input_to_sample_buffer(MLPEncodeContext *ctx, MLPSubstream *s)
             int off = 0;
 
             if (dp->blocksize < ctx->avctx->frame_size) {
-                DecodingParams *dp = &s->b[index].decoding_params;
-                int32_t *sample_buffer = dp->sample_buffer[ch];
-                for (unsigned int i = 0; i < dp->blocksize; i++)
-                    sample_buffer[i] = input_buffer[i];
-                off = dp->blocksize;
+                DecodingParams *prev_dp = &s->b[index].decoding_params;
+                int32_t *sample_buf = prev_dp->sample_buffer[ch];
+                for (unsigned int i = 0; i < prev_dp->blocksize; i++)
+                    sample_buf[i] = input_buffer[i];
+                off = prev_dp->blocksize;
             }
 
             for (unsigned int i = 0; i < dp->blocksize; i++)
@@ -1430,8 +1430,8 @@ static int estimate_coeff(MLPEncodeContext *ctx, MLPSubstream *s,
         ch[0] = dp->sample_buffer[ch0];
         ch[1] = dp->sample_buffer[ch1];
 
-        for (int i = 0; i < dp->blocksize; i++) {
-            int32_t lm = ch[0][i], rm = ch[1][i];
+        for (int n = 0; n < dp->blocksize; n++) {
+            int32_t lm = ch[0][n], rm = ch[1][n];
 
             enl  += FFABS(lm);
             enr  += FFABS(rm);
@@ -1797,7 +1797,7 @@ static int apply_filter(MLPEncodeContext *ctx, MLPSubstream *s, int channel)
     }
 
     while (1) {
-        int32_t *sample_buffer = s->b[j].decoding_params.sample_buffer[channel];
+        int32_t *sample_buf = s->b[j].decoding_params.sample_buffer[channel];
         unsigned int blocksize = s->b[j].decoding_params.blocksize;
         int32_t sample, residual;
         int64_t accum = 0;
@@ -1812,7 +1812,7 @@ static int apply_filter(MLPEncodeContext *ctx, MLPSubstream *s, int channel)
                     fcoeff[order];
         }
 
-        sample = sample_buffer[k];
+        sample = sample_buf[k];
         accum  >>= filter_shift;
         residual = sample - (accum & mask);
 
@@ -1834,12 +1834,12 @@ static int apply_filter(MLPEncodeContext *ctx, MLPSubstream *s, int channel)
         }
     }
 
-    for (int l = 0, j = 0; j <= ctx->cur_restart_interval; j++) {
-        int32_t *sample_buffer = s->b[j].decoding_params.sample_buffer[channel];
-        unsigned int blocksize = s->b[j].decoding_params.blocksize;
+    for (int l = 0, jj = 0; jj <= ctx->cur_restart_interval; jj++) {
+        int32_t *sample_buf = s->b[jj].decoding_params.sample_buffer[channel];
+        unsigned int blocksize = s->b[jj].decoding_params.blocksize;
 
-        for (int i = 0; i < blocksize; i++, l++)
-            sample_buffer[i] = filter_state[IIR][l];
+        for (int si = 0; si < blocksize; si++, l++)
+            sample_buf[si] = filter_state[IIR][l];
     }
 
     return 0;

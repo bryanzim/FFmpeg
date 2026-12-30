@@ -1937,7 +1937,7 @@ static int send_to_enc_sq(Scheduler *sch, SchEnc *enc, AVFrame *frame)
         goto finish;
 
     while (1) {
-        SchEnc *enc;
+        SchEnc *next_enc;
 
         // TODO: the SQ API should be extended to allow returning EOF
         // for individual streams
@@ -1947,14 +1947,14 @@ static int send_to_enc_sq(Scheduler *sch, SchEnc *enc, AVFrame *frame)
             break;
         }
 
-        enc = &sch->enc[sq->enc_idx[ret]];
-        ret = send_to_enc_thread(sch, enc, sq->frame);
+        next_enc = &sch->enc[sq->enc_idx[ret]];
+        ret = send_to_enc_thread(sch, next_enc, sq->frame);
         if (ret < 0) {
             av_frame_unref(sq->frame);
             if (ret != AVERROR_EOF)
                 break;
 
-            sq_send(sq->sq, enc->sq_idx[1], SQFRAME(NULL));
+            sq_send(sq->sq, next_enc->sq_idx[1], SQFRAME(NULL));
             continue;
         }
     }

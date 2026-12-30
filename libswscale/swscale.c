@@ -395,7 +395,7 @@ int ff_swscale(SwsInternal *c, const uint8_t *const src[], const int srcStride[]
     ff_init_slice_from_src(src_slice, (uint8_t**)src2, srcStride2, c->opts.src_w,
             srcSliceY, srcSliceH, chrSrcSliceY, chrSrcSliceH, 1);
 
-    ff_init_slice_from_src(vout_slice, (uint8_t**)dst, dstStride, c->opts.dst_w,
+    ff_init_slice_from_src(vout_slice, dst, dstStride, c->opts.dst_w,
             dstY, dstSliceH, dstY >> c->chrDstVSubSample,
             AV_CEIL_RSHIFT(dstSliceH, c->chrDstVSubSample), scale_dst);
     if (srcSliceY == 0) {
@@ -541,15 +541,15 @@ int ff_swscale(SwsInternal *c, const uint8_t *const src[], const int srcStride[]
         int height = dstY - lastDstY;
 
         if (is16BPS(dstFormat) || isNBPS(dstFormat)) {
-            const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(dstFormat);
+            const AVPixFmtDescriptor *pixdesc = av_pix_fmt_desc_get(dstFormat);
             fillPlane16(dst[3], dstStride[3], length, height, offset,
-                    1, desc->comp[3].depth,
+                    1, pixdesc->comp[3].depth,
                     isBE(dstFormat));
         } else if (is32BPS(dstFormat)) {
-            const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(dstFormat);
+            const AVPixFmtDescriptor *pixdesc = av_pix_fmt_desc_get(dstFormat);
             fillPlane32(dst[3], dstStride[3], length, height, offset,
-                    1, desc->comp[3].depth,
-                    isBE(dstFormat), desc->flags & AV_PIX_FMT_FLAG_FLOAT);
+                    1, pixdesc->comp[3].depth,
+                    isBE(dstFormat), pixdesc->flags & AV_PIX_FMT_FLAG_FLOAT);
         } else
             fillPlane(dst[3], dstStride[3], length, height, offset, 255);
     }
@@ -835,7 +835,7 @@ static void rgb48Toxyz12_c(const SwsInternal *c, uint8_t *dst, int dst_stride,
     const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get(c->opts.dst_format);
 
     for (int yp = 0; yp < h; yp++) {
-        uint16_t *src16 = (uint16_t *) src;
+        const uint16_t *src16 = (const uint16_t *) src;
         uint16_t *dst16 = (uint16_t *) dst;
 
         for (int xp = 0; xp < 3 * w; xp += 3) {

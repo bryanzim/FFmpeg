@@ -1219,10 +1219,10 @@ int init_report(const char *env, FILE **file)
 
     report_file = fopen_utf8(filename.str, "w");
     if (!report_file) {
-        int ret = AVERROR(errno);
+        int open_ret = AVERROR(errno);
         av_log(NULL, AV_LOG_ERROR, "Failed to open report \"%s\": %s\n",
                filename.str, strerror(errno));
-        return ret;
+        return open_ret;
     }
     av_log_set_callback(log_callback_report);
     av_log(NULL, AV_LOG_INFO,

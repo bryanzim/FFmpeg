@@ -1742,13 +1742,13 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
             } \
 \
             if( coeff_abs >= 15 ) { \
-                int j = 0; \
-                while (get_cabac_bypass(CC) && j < 16+7) { \
-                    j++; \
+                int unary = 0; \
+                while (get_cabac_bypass(CC) && unary < 16+7) { \
+                    unary++; \
                 } \
 \
                 coeff_abs=1; \
-                while( j-- ) { \
+                while( unary-- ) { \
                     coeff_abs += coeff_abs + get_cabac_bypass( CC ); \
                 } \
                 coeff_abs+= 14U; \

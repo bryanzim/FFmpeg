@@ -302,13 +302,13 @@ static int median_16(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
 }
 
 #define PROCESS()                            \
-    float y = yptr[x * chroma_w] * imax;     \
+    float luma = yptr[x * chroma_w] * imax;  \
     float u = uptr[x] * imax - .5f;          \
     float v = vptr[x] * imax - .5f;          \
     float nu, nv;                            \
                                              \
-    nu = saturation * (u + y * bd + bl);     \
-    nv = saturation * (v + y * rd + rl);
+    nu = saturation * (u + luma * bd + bl);  \
+    nv = saturation * (v + luma * rd + rl);
 
 static int colorcorrect_slice8(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
 {

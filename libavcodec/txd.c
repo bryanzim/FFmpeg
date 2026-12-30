@@ -128,8 +128,8 @@ static int txd_decode_frame(AVCodecContext *avctx, AVFrame *p,
         case TXD_DXT1:
             for (j = 0; j < avctx->height; j += 4) {
                 for (i = 0; i < avctx->width; i += 4) {
-                    uint8_t *p = ptr + i * 4 + j * stride;
-                    int step = dxtc.dxt1_block(p, stride, gb.buffer);
+                    uint8_t *dxt_ptr = ptr + i * 4 + j * stride;
+                    int step = dxtc.dxt1_block(dxt_ptr, stride, gb.buffer);
                     bytestream2_skip(&gb, step);
                 }
             }
@@ -137,8 +137,8 @@ static int txd_decode_frame(AVCodecContext *avctx, AVFrame *p,
         case TXD_DXT3:
             for (j = 0; j < avctx->height; j += 4) {
                 for (i = 0; i < avctx->width; i += 4) {
-                    uint8_t *p = ptr + i * 4 + j * stride;
-                    int step = dxtc.dxt3_block(p, stride, gb.buffer);
+                    uint8_t *dxt_ptr = ptr + i * 4 + j * stride;
+                    int step = dxtc.dxt3_block(dxt_ptr, stride, gb.buffer);
                     bytestream2_skip(&gb, step);
                 }
             }

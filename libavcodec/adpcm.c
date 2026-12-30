@@ -1008,12 +1008,12 @@ static void adpcm_swf_decode(AVCodecContext *avctx, const uint8_t *buf, int buf_
         }
 
         for (count = 0; get_bits_count(&gb) <= size - nb_bits * channels && count < 4095; count++) {
-            int i;
+            int ch;
 
-            for (i = 0; i < channels; i++) {
+            for (ch = 0; ch < channels; ch++) {
                 // similar to IMA adpcm
                 int delta = get_bits(&gb, nb_bits);
-                int step = ff_adpcm_step_table[c->status[i].step_index];
+                int step = ff_adpcm_step_table[c->status[ch].step_index];
                 int vpdiff = 0; // vpdiff = (delta+0.5)*step/4
                 int k = k0;
 
@@ -1026,16 +1026,16 @@ static void adpcm_swf_decode(AVCodecContext *avctx, const uint8_t *buf, int buf_
                 vpdiff += step;
 
                 if (delta & signmask)
-                    c->status[i].predictor -= vpdiff;
+                    c->status[ch].predictor -= vpdiff;
                 else
-                    c->status[i].predictor += vpdiff;
+                    c->status[ch].predictor += vpdiff;
 
-                c->status[i].step_index += table[delta & (~signmask)];
+                c->status[ch].step_index += table[delta & (~signmask)];
 
-                c->status[i].step_index = av_clip(c->status[i].step_index, 0, 88);
-                c->status[i].predictor = av_clip_int16(c->status[i].predictor);
+                c->status[ch].step_index = av_clip(c->status[ch].step_index, 0, 88);
+                c->status[ch].predictor = av_clip_int16(c->status[ch].predictor);
 
-                *samples++ = c->status[i].predictor;
+                *samples++ = c->status[ch].predictor;
             }
         }
     }

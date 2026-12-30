@@ -936,8 +936,8 @@ static int get_prediction(AVCodecContext *avctx, int x, int y, int size)
         val = 3;
 
     if (!get_bits1(gb)) {
-        int x = get_bits(gb, 3);
-        val = x + (x >= val ? 1 : 0);
+        int bits = get_bits(gb, 3);
+        val = bits + (bits >= val ? 1 : 0);
     }
 
     s->pre[index + 4] = val;

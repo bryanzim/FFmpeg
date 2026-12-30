@@ -211,10 +211,10 @@ static int mjpeg_probe(const AVProbeData *p)
 
     if (nb_invalid*4 + 1 < nb_frames) {
         static const char ct_jpeg[] = "\r\nContent-Type: image/jpeg\r\n";
-        int i;
+        int off;
 
-        for (i=0; i<FFMIN(p->buf_size - (int)sizeof(ct_jpeg), 100); i++)
-            if (!memcmp(p->buf + i, ct_jpeg, sizeof(ct_jpeg) - 1))
+        for (off=0; off<FFMIN(p->buf_size - (int)sizeof(ct_jpeg), 100); off++)
+            if (!memcmp(p->buf + off, ct_jpeg, sizeof(ct_jpeg) - 1))
                 return AVPROBE_SCORE_EXTENSION;
 
         if (nb_invalid == 0 && nb_frames > 2)

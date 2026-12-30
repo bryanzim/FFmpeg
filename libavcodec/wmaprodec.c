@@ -907,10 +907,10 @@ static int decode_channel_transform(WMAProDecodeCtx* s)
             /** decode transform on / off */
             if (chgroup->transform) {
                 if (!get_bits1(&s->gb)) {
-                    int i;
+                    int bi;
                     /** transform can be enabled for individual bands */
-                    for (i = 0; i < s->num_bands; i++) {
-                        chgroup->transform_band[i] = get_bits1(&s->gb);
+                    for (bi = 0; bi < s->num_bands; bi++) {
+                        chgroup->transform_band[bi] = get_bits1(&s->gb);
                     }
                 } else {
                     memset(chgroup->transform_band, 1, s->num_bands);
@@ -1074,9 +1074,9 @@ static int decode_scale_factors(WMAProDecodeCtx* s)
                     *sf = val;
                 }
             } else {
-                int i;
+                int bi;
                 /** run level decode differences to the resampled factors */
-                for (i = 0; i < s->num_bands; i++) {
+                for (bi = 0; bi < s->num_bands; bi++) {
                     int idx;
                     int skip;
                     int val;
@@ -1097,13 +1097,13 @@ static int decode_scale_factors(WMAProDecodeCtx* s)
                         sign = get_bits1(&s->gb)-1;
                     }
 
-                    i += skip;
-                    if (i >= s->num_bands) {
+                    bi += skip;
+                    if (bi >= s->num_bands) {
                         av_log(s->avctx, AV_LOG_ERROR,
                                "invalid scale factor coding\n");
                         return AVERROR_INVALIDDATA;
                     }
-                    s->channel[c].scale_factors[i] += (val ^ sign) - sign;
+                    s->channel[c].scale_factors[bi] += (val ^ sign) - sign;
                 }
             }
             /** swap buffers */
@@ -2100,10 +2100,10 @@ static av_cold int xma_decode_init(AVCodecContext *avctx)
     if (start_channels != avctx->ch_layout.nb_channels)
         return AVERROR_INVALIDDATA;
 
-    for (int i = 0; i < XMA_MAX_STREAMS; i++) {
-        s->samples[0][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
-        s->samples[1][i] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
-        if (!s->samples[0][i] || !s->samples[1][i])
+    for (int si = 0; si < XMA_MAX_STREAMS; si++) {
+        s->samples[0][si] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
+        s->samples[1][si] = av_audio_fifo_alloc(avctx->sample_fmt, 1, 64 * 512);
+        if (!s->samples[0][si] || !s->samples[1][si])
             return AVERROR(ENOMEM);
     }
 

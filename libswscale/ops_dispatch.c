@@ -113,12 +113,12 @@ int ff_sws_ops_compile(SwsContext *ctx, const SwsOpBackend *backend,
 
     const SwsBackend enabled = ff_sws_enabled_backends(ctx);
     for (int n = 0; ff_sws_op_backends[n]; n++) {
-        const SwsOpBackend *backend = ff_sws_op_backends[n];
-        if (ops->src.hw_format != backend->hw_format ||
-            ops->dst.hw_format != backend->hw_format ||
-            !(enabled & backend->flags))
+        const SwsOpBackend *backend_cur = ff_sws_op_backends[n];
+        if (ops->src.hw_format != backend_cur->hw_format ||
+            ops->dst.hw_format != backend_cur->hw_format ||
+            !(enabled & backend_cur->flags))
             continue;
-        if (compile_backend(ctx, backend, ops, out) < 0)
+        if (compile_backend(ctx, backend_cur, ops, out) < 0)
             continue;
 
         return 0;

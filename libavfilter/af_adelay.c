@@ -69,7 +69,7 @@ AVFILTER_DEFINE_CLASS(adelay);
 static void delay_channel_## name ##p(ChanDelay *d, int nb_samples,       \
                                       const uint8_t *ssrc, uint8_t *ddst) \
 {                                                                         \
-    const type *src = (type *)ssrc;                                       \
+    const type *src = (const type *)ssrc;                                 \
     type *dst = (type *)ddst;                                             \
     type *samples = (type *)d->samples;                                   \
                                                                           \

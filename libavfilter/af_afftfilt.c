@@ -115,14 +115,14 @@ static int config_input(AVFilterLink *inlink)
     if (!s->fft || !s->ifft)
         return AVERROR(ENOMEM);
 
-    for (int ch = 0; ch < s->channels; ch++) {
-        ret = av_tx_init(&s->fft[ch], &s->tx_fn, AV_TX_FLOAT_FFT, 0, s->fft_size, &scale, 0);
+    for (int ich = 0; ich < s->channels; ich++) {
+        ret = av_tx_init(&s->fft[ich], &s->tx_fn, AV_TX_FLOAT_FFT, 0, s->fft_size, &scale, 0);
         if (ret < 0)
             return ret;
     }
 
-    for (int ch = 0; ch < s->channels; ch++) {
-        ret = av_tx_init(&s->ifft[ch], &s->itx_fn, AV_TX_FLOAT_FFT, 1, s->fft_size, &scale, 0);
+    for (int ich = 0; ich < s->channels; ich++) {
+        ret = av_tx_init(&s->ifft[ich], &s->itx_fn, AV_TX_FLOAT_FFT, 1, s->fft_size, &scale, 0);
         if (ret < 0)
             return ret;
     }

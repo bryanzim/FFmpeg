@@ -1364,7 +1364,7 @@ yuv2rgba64_1_c_template(SwsInternal *c, const int32_t *buf0,
         }
     } else {
         const int32_t *ubuf1 = ubuf[1], *vbuf1 = vbuf[1];
-        SUINT A1 = 0xffff<<14, A2 = 0xffff<<14;
+        SUINT A1_mix = 0xffff<<14, A2_mix = 0xffff<<14;
         unsigned uvalpha1 = 4096 - uvalpha;
         av_assert2(uvalpha <= 4096U);
 
@@ -1383,18 +1383,18 @@ yuv2rgba64_1_c_template(SwsInternal *c, const int32_t *buf0,
             Y2 += (1 << 13) - (1 << 29);
 
             if (hasAlpha) {
-                A1 = abuf0[i * 2    ] * (SUINT)(1 << 11);
-                A2 = abuf0[i * 2 + 1] * (SUINT)(1 << 11);
+                A1_mix = abuf0[i * 2    ] * (SUINT)(1 << 11);
+                A2_mix = abuf0[i * 2 + 1] * (SUINT)(1 << 11);
 
-                A1 += 1 << 13;
-                A2 += 1 << 13;
+                A1_mix += 1 << 13;
+                A2_mix += 1 << 13;
             }
 
             R = V * c->yuv2rgb_v2r_coeff;
             G = V * c->yuv2rgb_v2g_coeff + U * c->yuv2rgb_u2g_coeff;
             B =                            U * c->yuv2rgb_u2b_coeff;
 
-            output_pixel_rgba(dest, i, Y1, Y2, R_B, G, B_R, A1, A2, target, eightbytes, is_be);
+            output_pixel_rgba(dest, i, Y1, Y2, R_B, G, B_R, A1_mix, A2_mix, target, eightbytes, is_be);
         }
     }
 }
@@ -1539,7 +1539,7 @@ yuv2rgba64_full_1_c_template(SwsInternal *c, const int32_t *buf0,
     } else {
         const int32_t *ubuf1 = ubuf[1], *vbuf1 = vbuf[1];
         unsigned uvalpha1 = 4096 - uvalpha;
-        SUINT A = 0xffff<<14;
+        SUINT A_mix = 0xffff<<14;
         av_assert2(uvalpha <= 4096U);
 
         for (i = 0; i < dstW; i++) {
@@ -1553,16 +1553,16 @@ yuv2rgba64_full_1_c_template(SwsInternal *c, const int32_t *buf0,
             Y += (1 << 13) - (1 << 29);
 
             if (hasAlpha) {
-                A = abuf0[i] * (SUINT)(1 << 11);
+                A_mix = abuf0[i] * (SUINT)(1 << 11);
 
-                A += 1 << 13;
+                A_mix += 1 << 13;
             }
 
             R = V * c->yuv2rgb_v2r_coeff;
             G = V * c->yuv2rgb_v2g_coeff + U * c->yuv2rgb_u2g_coeff;
             B =                            U * c->yuv2rgb_u2b_coeff;
 
-            output_pixel_rgba_full(dest, i, Y, R_B, G, B_R, A, target, eightbytes, is_be);
+            output_pixel_rgba_full(dest, i, Y, R_B, G, B_R, A_mix, target, eightbytes, is_be);
         }
     }
 }

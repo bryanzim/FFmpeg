@@ -239,10 +239,10 @@ int ff_vvc_set_new_ref(VVCContext *s, VVCFrameContext *fc, AVFrame **frame)
 
     /* check that this POC doesn't already exist */
     for (int i = 0; i < FF_ARRAY_ELEMS(fc->DPB); i++) {
-        VVCFrame *frame = &fc->DPB[i];
+        VVCFrame *dpb_frame = &fc->DPB[i];
 
-        if (frame->frame->buf[0] && frame->sequence == s->layer->seq_decode &&
-            frame->poc == poc) {
+        if (dpb_frame->frame->buf[0] && dpb_frame->sequence == s->layer->seq_decode &&
+            dpb_frame->poc == poc) {
             av_log(s->avctx, AV_LOG_ERROR, "Duplicate POC in a sequence: %d.\n", poc);
             return AVERROR_INVALIDDATA;
         }

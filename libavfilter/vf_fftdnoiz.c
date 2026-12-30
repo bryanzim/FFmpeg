@@ -222,17 +222,17 @@ static int config_input(AVFilterLink *inlink)
     s->nb_planes = av_pix_fmt_count_planes(inlink->format);
     s->nb_threads = FFMIN(ff_filter_get_nb_threads(ctx), MAX_THREADS);
 
-    for (int i = 0; i < s->nb_threads; i++) {
+    for (int t = 0; t < s->nb_threads; t++) {
         float scale = 1.f, iscale = 1.f;
         int ret;
 
-        if ((ret = av_tx_init(&s->fft[i],    &s->tx_fn,    AV_TX_FLOAT_FFT,
+        if ((ret = av_tx_init(&s->fft[t],    &s->tx_fn,    AV_TX_FLOAT_FFT,
                               0, s->block_size,               &scale,  0)) < 0 ||
-            (ret = av_tx_init(&s->ifft[i],   &s->itx_fn,   AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->ifft[t],   &s->itx_fn,   AV_TX_FLOAT_FFT,
                               1, s->block_size,               &iscale, 0)) < 0 ||
-            (ret = av_tx_init(&s->fft_r[i],  &s->tx_r_fn,  AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->fft_r[t],  &s->tx_r_fn,  AV_TX_FLOAT_FFT,
                               0, 1 + s->nb_prev + s->nb_next, &scale,  0)) < 0 ||
-            (ret = av_tx_init(&s->ifft_r[i], &s->itx_r_fn, AV_TX_FLOAT_FFT,
+            (ret = av_tx_init(&s->ifft_r[t], &s->itx_r_fn, AV_TX_FLOAT_FFT,
                               1, 1 + s->nb_prev + s->nb_next, &iscale, 0)) < 0)
             return ret;
     }

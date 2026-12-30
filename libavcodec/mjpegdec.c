@@ -2039,7 +2039,7 @@ static int mjpeg_decode_app(MJpegDecodeContext *s, int start_code)
 
     /* EXIF metadata */
     if (start_code == APP1 && id == AV_RB32("Exif") && len >= 2) {
-        int ret;
+        int exif_ret;
 
         bytestream2_skipu(&s->gB, 2); // skip padding
         len -= 2;
@@ -2049,14 +2049,14 @@ static int mjpeg_decode_app(MJpegDecodeContext *s, int start_code)
             goto out;
         }
 
-        ret = av_exif_parse_buffer(s->avctx, s->gB.buffer, len, &s->exif_metadata, AV_EXIF_TIFF_HEADER);
-        if (ret < 0) {
+        exif_ret = av_exif_parse_buffer(s->avctx, s->gB.buffer, len, &s->exif_metadata, AV_EXIF_TIFF_HEADER);
+        if (exif_ret < 0) {
             av_log(s->avctx, AV_LOG_WARNING, "unable to parse EXIF buffer\n");
             goto out;
         }
 
-        bytestream2_skipu(&s->gB, ret);
-        len -= ret;
+        bytestream2_skipu(&s->gB, exif_ret);
+        len -= exif_ret;
 
         goto out;
     }

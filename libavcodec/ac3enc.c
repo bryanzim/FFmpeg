@@ -2460,9 +2460,9 @@ static av_cold int allocate_buffers(AC3EncodeContext *s)
     uint8_t *cpl_coord_mant_buffer;
     const unsigned sampletype_size = SAMPLETYPE_SIZE(s);
 
-    for (int ch = 0; ch < s->channels; ch++) {
-        s->planar_samples[ch] = av_mallocz(AC3_BLOCK_SIZE * sampletype_size);
-        if (!s->planar_samples[ch])
+    for (int c = 0; c < s->channels; c++) {
+        s->planar_samples[c] = av_mallocz(AC3_BLOCK_SIZE * sampletype_size);
+        if (!s->planar_samples[c])
             return AVERROR(ENOMEM);
     }
     int ret = av_samples_alloc(s->input_samples, NULL, s->channels,

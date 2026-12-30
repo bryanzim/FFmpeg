@@ -326,15 +326,15 @@ static void apply_channel_coupling(AC3EncodeContext *s)
                                     s->fbw_channels * 16);
 
         for (ch = 1; ch <= s->fbw_channels; ch++) {
-            int bnd, min_exp, max_exp, master_exp;
+            int b, min_exp, max_exp, master_exp;
 
             if (!block->new_cpl_coords[ch])
                 continue;
 
             /* determine master exponent */
             min_exp = max_exp = block->cpl_coord_exp[ch][0];
-            for (bnd = 1; bnd < s->num_cpl_bands; bnd++) {
-                int exp = block->cpl_coord_exp[ch][bnd];
+            for (b = 1; b < s->num_cpl_bands; b++) {
+                int exp = block->cpl_coord_exp[ch][b];
                 min_exp = FFMIN(exp, min_exp);
                 max_exp = FFMAX(exp, max_exp);
             }
@@ -342,22 +342,22 @@ static void apply_channel_coupling(AC3EncodeContext *s)
             master_exp = FFMAX(master_exp, 0);
             while (min_exp < master_exp * 3)
                 master_exp--;
-            for (bnd = 0; bnd < s->num_cpl_bands; bnd++) {
-                block->cpl_coord_exp[ch][bnd] = av_clip(block->cpl_coord_exp[ch][bnd] -
+            for (b = 0; b < s->num_cpl_bands; b++) {
+                block->cpl_coord_exp[ch][b] = av_clip(block->cpl_coord_exp[ch][b] -
                                                         master_exp * 3, 0, 15);
             }
             block->cpl_master_exp[ch] = master_exp;
 
             /* quantize mantissas */
-            for (bnd = 0; bnd < s->num_cpl_bands; bnd++) {
-                int cpl_exp  = block->cpl_coord_exp[ch][bnd];
-                int cpl_mant = (fixed_cpl_coords[blk][ch][bnd] << (5 + cpl_exp + master_exp * 3)) >> 24;
+            for (b = 0; b < s->num_cpl_bands; b++) {
+                int cpl_exp  = block->cpl_coord_exp[ch][b];
+                int cpl_mant = (fixed_cpl_coords[blk][ch][b] << (5 + cpl_exp + master_exp * 3)) >> 24;
                 if (cpl_exp == 15)
                     cpl_mant >>= 1;
                 else
                     cpl_mant -= 16;
 
-                block->cpl_coord_mant[ch][bnd] = cpl_mant;
+                block->cpl_coord_mant[ch][b] = cpl_mant;
             }
         }
     }

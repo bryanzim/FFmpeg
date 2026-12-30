@@ -324,7 +324,7 @@ static void run_rgb0(const SwsFrame *out, const SwsFrame *in, int y, int h,
     const uint8_t *src = in->data[0] + y * src_stride;
     uint8_t *dst = out->data[0] + y * dst_stride;
 
-    for (int y = 0; y < h; y++) {
+    for (int row = 0; row < h; row++) {
         memcpy(dst, src, w4 * sizeof(*dst));
         for (int x = x0; x < w4; x += 4)
             dst[x] = 0xFF;
@@ -543,9 +543,9 @@ static int init_legacy_subpass(SwsGraph *graph, SwsContext *sws,
                                      slice->dst_range, c->brightness, c->contrast,
                                      c->saturation);
 
-            for (int i = 0; i < FF_ARRAY_ELEMS(c->srcColorspaceTable); i++) {
-                c2->srcColorspaceTable[i] = c->srcColorspaceTable[i];
-                c2->dstColorspaceTable[i] = c->dstColorspaceTable[i];
+            for (int cs = 0; cs < FF_ARRAY_ELEMS(c->srcColorspaceTable); cs++) {
+                c2->srcColorspaceTable[cs] = c->srcColorspaceTable[cs];
+                c2->dstColorspaceTable[cs] = c->dstColorspaceTable[cs];
             }
 
             c2->srcXYZ = c->srcXYZ;
@@ -851,13 +851,13 @@ static int init_passes(SwsGraph *graph)
 
     /* Compute end-to-end plane copy map */
     for (int n = 0; n < graph->num_passes; n++) {
-        const SwsPass *pass = graph->passes[n];
+        const SwsPass *cur_pass = graph->passes[n];
         /* This pass writes to an output buffer other than the image
          * output, or copies from the output of a different pass */
-        if (pass->output->avframe || pass->input)
+        if (cur_pass->output->avframe || cur_pass->input)
             continue;
         for (int i = 0; i < FF_ARRAY_ELEMS(graph->plane_copy); i++) {
-            const int idx = pass->output->plane_copy[i];
+            const int idx = cur_pass->output->plane_copy[i];
             if (idx < 0)
                 continue;
             if (graph->plane_copy[i] < 0) {

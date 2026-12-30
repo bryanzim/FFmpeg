@@ -334,11 +334,11 @@ static int decode_element(AVCodecContext *avctx, AVFrame *frame, int ch_index,
             }
         }
         for (ch = 0; ch < channels; ch++) {
-            int ret = rice_decompress(alac, alac->predict_error_buffer[ch],
+            int rice_ret = rice_decompress(alac, alac->predict_error_buffer[ch],
                             alac->nb_samples, bps,
                             rice_history_mult[ch] * alac->rice_history_mult / 4);
-            if (ret < 0)
-                return ret;
+            if (rice_ret < 0)
+                return rice_ret;
 
             /* adaptive FIR filter */
             if (prediction_type[ch] == 15) {

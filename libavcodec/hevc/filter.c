@@ -181,7 +181,7 @@ static void copy_CTB(uint8_t *dst, const uint8_t *src, int width, int height,
 static void copy_pixel(uint8_t *dst, const uint8_t *src, int pixel_shift)
 {
     if (pixel_shift)
-        *(uint16_t *)dst = *(uint16_t *)src;
+        *(uint16_t *)dst = *(const uint16_t *)src;
     else
         *dst = *src;
 }
@@ -199,7 +199,7 @@ static void copy_vert(uint8_t *dst, const uint8_t *src,
         }
     } else {
         for (i = 0; i < height; i++) {
-            *(uint16_t *)dst = *(uint16_t *)src;
+            *(uint16_t *)dst = *(const uint16_t *)src;
             dst += stride_dst;
             src += stride_src;
         }

@@ -1119,13 +1119,13 @@ static int encode_residual_ch(FlacEncodeContext *s, int ch)
 
     if (s->options.multi_dim_quant) {
         int allsteps = 1;
-        int i, step, improved;
+        int qi, step, improved;
         int64_t best_score = INT64_MAX;
         int32_t qmax;
 
         qmax = (1 << (s->options.lpc_coeff_precision - 1)) - 1;
 
-        for (i=0; i<opt_order; i++)
+        for (qi=0; qi<opt_order; qi++)
             allsteps *= 3;
 
         do {
@@ -1136,9 +1136,9 @@ static int encode_residual_ch(FlacEncodeContext *s, int ch)
                 int64_t score = 0;
                 int diffsum = 0;
 
-                for (i=0; i<opt_order; i++) {
+                for (qi=0; qi<opt_order; qi++) {
                     int diff = ((tmp + 1) % 3) - 1;
-                    lpc_try[i] = av_clip(coefs[opt_order - 1][i] + diff, -qmax, qmax);
+                    lpc_try[qi] = av_clip(coefs[opt_order - 1][qi] + diff, -qmax, qmax);
                     tmp /= 3;
                     diffsum += !!diff;
                 }

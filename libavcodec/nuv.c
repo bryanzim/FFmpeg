@@ -157,13 +157,13 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *picture,
 
     // codec data (rtjpeg quant tables)
     if (buf[0] == 'D' && buf[1] == 'R') {
-        int ret;
+        int qret;
         // Skip the rest of the frame header.
         buf       = &buf[12];
         buf_size -= 12;
-        ret       = get_quant(avctx, c, buf, buf_size);
-        if (ret < 0)
-            return ret;
+        qret      = get_quant(avctx, c, buf, buf_size);
+        if (qret < 0)
+            return qret;
         ff_rtjpeg_decode_init(&c->rtj, c->width, c->height, c->lq, c->cq);
         return orig_size;
     }

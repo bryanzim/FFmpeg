@@ -1332,7 +1332,7 @@ static void filter_xyz(AVFilterContext *ctx, const uint8_t *ptr,
                        float *cx, float *cy, int x, int y)
 {
     CiescopeContext *s = ctx->priv;
-    const uint16_t* src = (uint16_t *)(ptr + linesize * y + x * 6);
+    const uint16_t* src = (const uint16_t *)(ptr + linesize * y + x * 6);
     float lx = s->log2lin[src[0]];
     float ly = s->log2lin[src[1]];
     float lz = s->log2lin[src[2]];

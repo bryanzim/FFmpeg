@@ -60,15 +60,15 @@ static void decode_ca4i(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             int pred[4] = { 502, 512, 512, 502 };
 
             for (x = 0; x < avctx->width; x++) {
-                int y, u, v, a;
+                int yv, u, v, a;
 
                 a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
                 dst_a[x] = pred[3] = (a + pred[3]) & 0x3ff;
-                dst_y[x] = pred[0] = (y + pred[0]) & 0x3ff;
+                dst_y[x] = pred[0] = (yv + pred[0]) & 0x3ff;
                 dst_u[x] = pred[1] = (u + pred[1]) & 0x3ff;
                 dst_v[x] = pred[2] = (v + pred[2]) & 0x3ff;
             }
@@ -103,15 +103,15 @@ static void decode_ca4p(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { 502, 512, 512, 502 };
 
         for (x = 0; x < avctx->width; x++) {
-            int y, u, v, a;
+            int yv, u, v, a;
 
             a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
             dst_a[x] = pred[3] = (a + pred[3]) & 0x3ff;
-            dst_y[x] = pred[0] = (y + pred[0]) & 0x3ff;
+            dst_y[x] = pred[0] = (yv + pred[0]) & 0x3ff;
             dst_u[x] = pred[1] = (u + pred[1]) & 0x3ff;
             dst_v[x] = pred[2] = (v + pred[2]) & 0x3ff;
         }
@@ -132,7 +132,7 @@ static void decode_ca4p(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_TL[4], pred_L[4], pred_T[4];
-            int y, u, v, a;
+            int yv, u, v, a;
 
             pred_TL[0] = pred_L[0] = dst_y[-p->linesize[0] / 2];
             pred_TL[1] = pred_L[1] = dst_u[-p->linesize[1] / 2];
@@ -146,12 +146,12 @@ static void decode_ca4p(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
                 pred_T[3] = dst_a[-p->linesize[3] / 2 + x];
 
                 a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
                 dst_a[x] = pred_L[3] = (a + ((3 * (pred_T[3] + pred_L[3]) - 2 * pred_TL[3]) >> 2)) & 0x3ff;
-                dst_y[x] = pred_L[0] = (y + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0x3ff;
+                dst_y[x] = pred_L[0] = (yv + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0x3ff;
                 dst_u[x] = pred_L[1] = (u + ((3 * (pred_T[1] + pred_L[1]) - 2 * pred_TL[1]) >> 2)) & 0x3ff;
                 dst_v[x] = pred_L[2] = (v + ((3 * (pred_T[2] + pred_L[2]) - 2 * pred_TL[2]) >> 2)) & 0x3ff;
 
@@ -190,13 +190,13 @@ static void decode_ybr10i(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             int pred[4] = { 502, 512, 512, 512 };
 
             for (x = 0; x < avctx->width; x++) {
-                int y, u, v;
+                int yv, u, v;
 
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-                dst_y[x] = pred[0] = (y + pred[0]) & 0x3ff;
+                dst_y[x] = pred[0] = (yv + pred[0]) & 0x3ff;
                 dst_u[x] = pred[1] = (u + pred[1]) & 0x3ff;
                 dst_v[x] = pred[2] = (v + pred[2]) & 0x3ff;
             }
@@ -228,13 +228,13 @@ static void decode_ybr10(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { 502, 512, 512, 512 };
 
         for (x = 0; x < avctx->width; x++) {
-            int y, u, v;
+            int yv, u, v;
 
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-            dst_y[x] = pred[0] = (y + pred[0]) & 0x3ff;
+            dst_y[x] = pred[0] = (yv + pred[0]) & 0x3ff;
             dst_u[x] = pred[1] = (u + pred[1]) & 0x3ff;
             dst_v[x] = pred[2] = (v + pred[2]) & 0x3ff;
         }
@@ -253,7 +253,7 @@ static void decode_ybr10(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_TL[4], pred_L[4], pred_T[4];
-            int y, u, v;
+            int yv, u, v;
 
             pred_TL[0] = pred_L[0] = dst_y[-p->linesize[0] / 2];
             pred_TL[1] = pred_L[1] = dst_u[-p->linesize[1] / 2];
@@ -264,11 +264,11 @@ static void decode_ybr10(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
                 pred_T[1] = dst_u[-p->linesize[1] / 2 + x];
                 pred_T[2] = dst_v[-p->linesize[2] / 2 + x];
 
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-                dst_y[x] = pred_L[0] = (y + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0x3ff;
+                dst_y[x] = pred_L[0] = (yv + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0x3ff;
                 dst_u[x] = pred_L[1] = (u + ((3 * (pred_T[1] + pred_L[1]) - 2 * pred_TL[1]) >> 2)) & 0x3ff;
                 dst_v[x] = pred_L[2] = (v + ((3 * (pred_T[2] + pred_L[2]) - 2 * pred_TL[2]) >> 2)) & 0x3ff;
 
@@ -973,13 +973,13 @@ static void decode_ybri(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { s->alt ? 125 : -146, -128, -128, -128 };
 
         for (x = 0; x < avctx->width; x++) {
-            int y, u, v;
+            int yv, u, v;
 
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-            dst_y[x] = pred[0] = (y + pred[0]) & 0xff;
+            dst_y[x] = pred[0] = (yv + pred[0]) & 0xff;
             dst_u[x] = pred[1] = (u + pred[1]) & 0xff;
             dst_v[x] = pred[2] = (v + pred[2]) & 0xff;
         }
@@ -998,18 +998,18 @@ static void decode_ybri(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_L[4];
-            int y, u, v;
+            int yv, u, v;
 
             pred_L[0] = dst_y[-p->linesize[0]];
             pred_L[1] = dst_u[-p->linesize[1]];
             pred_L[2] = dst_v[-p->linesize[2]];
 
             for (x = 0; x < avctx->width; x++) {
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-                dst_y[x] = pred_L[0] = (y + pred_L[0]) & 0xff;
+                dst_y[x] = pred_L[0] = (yv + pred_L[0]) & 0xff;
                 dst_u[x] = pred_L[1] = (u + pred_L[1]) & 0xff;
                 dst_v[x] = pred_L[2] = (v + pred_L[2]) & 0xff;
             }
@@ -1041,13 +1041,13 @@ static void decode_ybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { s->alt ? 125 : -146, -128, -128, -128 };
 
         for (x = 0; x < avctx->width; x++) {
-            int y, u, v;
+            int yv, u, v;
 
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-            dst_y[x] = pred[0] = (y + pred[0]) & 0xff;
+            dst_y[x] = pred[0] = (yv + pred[0]) & 0xff;
             dst_u[x] = pred[1] = (u + pred[1]) & 0xff;
             dst_v[x] = pred[2] = (v + pred[2]) & 0xff;
         }
@@ -1066,7 +1066,7 @@ static void decode_ybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_TL[4], pred_L[4], pred_T[4];
-            int y, u, v;
+            int yv, u, v;
 
             pred_TL[0] = pred_L[0] = dst_y[-p->linesize[0]];
             pred_TL[1] = pred_L[1] = dst_u[-p->linesize[1]];
@@ -1077,11 +1077,11 @@ static void decode_ybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
                 pred_T[1] = dst_u[-p->linesize[1] + x];
                 pred_T[2] = dst_v[-p->linesize[2] + x];
 
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
-                dst_y[x] = pred_L[0] = (y + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0xff;
+                dst_y[x] = pred_L[0] = (yv + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0xff;
                 dst_u[x] = pred_L[1] = (u + ((3 * (pred_T[1] + pred_L[1]) - 2 * pred_TL[1]) >> 2)) & 0xff;
                 dst_v[x] = pred_L[2] = (v + ((3 * (pred_T[2] + pred_L[2]) - 2 * pred_TL[2]) >> 2)) & 0xff;
 
@@ -1119,15 +1119,15 @@ static void decode_aybri(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { 125, s->alt ? 125 : -146, -128, -128 };
 
         for (x = 0; x < avctx->width; x++) {
-            int a, y, u, v;
+            int a, yv, u, v;
 
             a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
             dst_a[x] = pred[0] = (a + pred[0]) & 0xff;
-            dst_y[x] = pred[1] = (y + pred[1]) & 0xff;
+            dst_y[x] = pred[1] = (yv + pred[1]) & 0xff;
             dst_u[x] = pred[2] = (u + pred[2]) & 0xff;
             dst_v[x] = pred[3] = (v + pred[3]) & 0xff;
         }
@@ -1148,7 +1148,7 @@ static void decode_aybri(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_L[4];
-            int a, y, u, v;
+            int a, yv, u, v;
 
             pred_L[0] = dst_a[-p->linesize[3]];
             pred_L[1] = dst_y[-p->linesize[0]];
@@ -1157,12 +1157,12 @@ static void decode_aybri(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
 
             for (x = 0; x < avctx->width; x++) {
                 a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
                 dst_a[x] = pred_L[0] = (a + pred_L[0]) & 0xff;
-                dst_y[x] = pred_L[1] = (y + pred_L[1]) & 0xff;
+                dst_y[x] = pred_L[1] = (yv + pred_L[1]) & 0xff;
                 dst_u[x] = pred_L[2] = (u + pred_L[2]) & 0xff;
                 dst_v[x] = pred_L[3] = (v + pred_L[3]) & 0xff;
             }
@@ -1197,15 +1197,15 @@ static void decode_aybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
         int pred[4] = { 125, s->alt ? 125 : -146, -128, -128 };
 
         for (x = 0; x < avctx->width; x++) {
-            int a, y, u, v;
+            int a, yv, u, v;
 
             a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-            y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+            yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
             u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
             v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
             dst_a[x] = pred[0] = (a + pred[0]) & 0xff;
-            dst_y[x] = pred[1] = (y + pred[1]) & 0xff;
+            dst_y[x] = pred[1] = (yv + pred[1]) & 0xff;
             dst_u[x] = pred[2] = (u + pred[2]) & 0xff;
             dst_v[x] = pred[3] = (v + pred[3]) & 0xff;
         }
@@ -1226,7 +1226,7 @@ static void decode_aybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
             }
         } else {
             int pred_TL[4], pred_L[4], pred_T[4];
-            int a, y, u, v;
+            int a, yv, u, v;
 
             pred_TL[0] = pred_L[0] = dst_a[-p->linesize[3]];
             pred_TL[1] = pred_L[1] = dst_y[-p->linesize[0]];
@@ -1240,12 +1240,12 @@ static void decode_aybr(AVCodecContext *avctx, AVFrame *p, GetBitContext *gb)
                 pred_T[3] = dst_v[-p->linesize[2] + x];
 
                 a = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
-                y = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
+                yv = get_vlc2(gb, s->vlc[0].table, SHEER_VLC_BITS, 2);
                 u = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
                 v = get_vlc2(gb, s->vlc[1].table, SHEER_VLC_BITS, 2);
 
                 dst_a[x] = pred_L[0] = (a + ((3 * (pred_T[0] + pred_L[0]) - 2 * pred_TL[0]) >> 2)) & 0xff;
-                dst_y[x] = pred_L[1] = (y + ((3 * (pred_T[1] + pred_L[1]) - 2 * pred_TL[1]) >> 2)) & 0xff;
+                dst_y[x] = pred_L[1] = (yv + ((3 * (pred_T[1] + pred_L[1]) - 2 * pred_TL[1]) >> 2)) & 0xff;
                 dst_u[x] = pred_L[2] = (u + ((3 * (pred_T[2] + pred_L[2]) - 2 * pred_TL[2]) >> 2)) & 0xff;
                 dst_v[x] = pred_L[3] = (v + ((3 * (pred_T[3] + pred_L[3]) - 2 * pred_TL[3]) >> 2)) & 0xff;
 

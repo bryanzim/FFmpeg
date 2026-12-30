@@ -1719,18 +1719,18 @@ int ff_rv34_decode_frame(AVCodecContext *avctx, AVFrame *pict,
             return -1;
         ff_mpeg_er_frame_start(s);
         if (!r->tmp_b_block_base) {
-            int i;
+            int bi;
 
             r->tmp_b_block_base = av_malloc(s->linesize * 48);
             if (!r->tmp_b_block_base)
                 return AVERROR(ENOMEM);
-            for (i = 0; i < 2; i++)
-                r->tmp_b_block_y[i] = r->tmp_b_block_base
-                                      + i * 16 * s->linesize;
-            for (i = 0; i < 4; i++)
-                r->tmp_b_block_uv[i] = r->tmp_b_block_base + 32 * s->linesize
-                                       + (i >> 1) * 8 * s->uvlinesize
-                                       + (i &  1) * 16;
+            for (bi = 0; bi < 2; bi++)
+                r->tmp_b_block_y[bi] = r->tmp_b_block_base
+                                      + bi * 16 * s->linesize;
+            for (bi = 0; bi < 4; bi++)
+                r->tmp_b_block_uv[bi] = r->tmp_b_block_base + 32 * s->linesize
+                                       + (bi >> 1) * 8 * s->uvlinesize
+                                       + (bi &  1) * 16;
         }
         r->cur_pts = si.pts;
         if (s->pict_type != AV_PICTURE_TYPE_B) {
@@ -1775,15 +1775,15 @@ int ff_rv34_decode_frame(AVCodecContext *avctx, AVFrame *pict,
     }
 
     for(i = 0; i < slice_count; i++){
-        int offset  = get_slice_offset(avctx, slices_hdr, i  , slice_count, buf_size);
+        int slice_off  = get_slice_offset(avctx, slices_hdr, i  , slice_count, buf_size);
         int offset1 = get_slice_offset(avctx, slices_hdr, i+1, slice_count, buf_size);
         int size;
 
-        if(offset < 0 || offset > offset1 || offset1 > buf_size){
+        if(slice_off < 0 || slice_off > offset1 || offset1 > buf_size){
             av_log(avctx, AV_LOG_ERROR, "Slice offset is invalid\n");
             break;
         }
-        size = offset1 - offset;
+        size = offset1 - slice_off;
 
         r->si.end = s->mb_width * s->mb_height;
         r->mb_num_left = r->s.mb_x + r->s.mb_y*r->s.mb_width - r->si.start;
@@ -1798,12 +1798,12 @@ int ff_rv34_decode_frame(AVCodecContext *avctx, AVFrame *pict,
             if (ret < 0)
                 return ret;
             if (r->parse_slice_header(r, &r->gb, &si) < 0) {
-                size = offset2 - offset;
+                size = offset2 - slice_off;
             }else
                 r->si.end = si.start;
         }
-        av_assert0 (size >= 0 && size <= buf_size - offset);
-        last = rv34_decode_slice(r, r->si.end, buf + offset, size);
+        av_assert0 (size >= 0 && size <= buf_size - slice_off);
+        last = rv34_decode_slice(r, r->si.end, buf + slice_off, size);
         if(last)
             break;
     }

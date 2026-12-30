@@ -952,7 +952,7 @@ int ff_h263_decode_mb(H263DecContext *const h)
 //FIXME UMV
 
             if (HAS_FORWARD_MV(mb_type)) {
-                int16_t *mot_val = ff_h263_pred_motion(&h->c, 0, 0, &pred_x, &pred_y);
+                int16_t *mot_fwd = ff_h263_pred_motion(&h->c, 0, 0, &pred_x, &pred_y);
                 h->c.mv_dir = MV_DIR_FORWARD;
 
                 if (h->umvplus)
@@ -974,12 +974,12 @@ int ff_h263_decode_mb(H263DecContext *const h)
 
                 h->c.mv[0][0][0] = mx;
                 h->c.mv[0][0][1] = my;
-                mot_val[0       ]= mot_val[2       ]= mot_val[0+2*stride]= mot_val[2+2*stride]= mx;
-                mot_val[1       ]= mot_val[3       ]= mot_val[1+2*stride]= mot_val[3+2*stride]= my;
+                mot_fwd[0       ]= mot_fwd[2       ]= mot_fwd[0+2*stride]= mot_fwd[2+2*stride]= mx;
+                mot_fwd[1       ]= mot_fwd[3       ]= mot_fwd[1+2*stride]= mot_fwd[3+2*stride]= my;
             }
 
             if (HAS_BACKWARD_MV(mb_type)) {
-                int16_t *mot_val = ff_h263_pred_motion(&h->c, 0, 1, &pred_x, &pred_y);
+                int16_t *mot_bwd = ff_h263_pred_motion(&h->c, 0, 1, &pred_x, &pred_y);
                 h->c.mv_dir |= MV_DIR_BACKWARD;
 
                 if (h->umvplus)
@@ -1001,8 +1001,8 @@ int ff_h263_decode_mb(H263DecContext *const h)
 
                 h->c.mv[1][0][0] = mx;
                 h->c.mv[1][0][1] = my;
-                mot_val[0       ]= mot_val[2       ]= mot_val[0+2*stride]= mot_val[2+2*stride]= mx;
-                mot_val[1       ]= mot_val[3       ]= mot_val[1+2*stride]= mot_val[3+2*stride]= my;
+                mot_bwd[0       ]= mot_bwd[2       ]= mot_bwd[0+2*stride]= mot_bwd[2+2*stride]= mx;
+                mot_bwd[1       ]= mot_bwd[3       ]= mot_bwd[1+2*stride]= mot_bwd[3+2*stride]= my;
             }
         }
 
@@ -1372,10 +1372,10 @@ int ff_h263_decode_picture_header(H263DecContext *const h)
     ff_h263_show_pict_info(h, h263_plus);
 
     if (h->c.pict_type == AV_PICTURE_TYPE_I && h->c.codec_tag == AV_RL32("ZYGO") && get_bits_left(&h->gb) >= 85 + 13*3*16 + 50){
-        int i,j;
-        for(i=0; i<85; i++) av_log(h->c.avctx, AV_LOG_DEBUG, "%d", get_bits1(&h->gb));
+        int dbg_i,j;
+        for(dbg_i=0; dbg_i<85; dbg_i++) av_log(h->c.avctx, AV_LOG_DEBUG, "%d", get_bits1(&h->gb));
         av_log(h->c.avctx, AV_LOG_DEBUG, "\n");
-        for(i=0; i<13; i++){
+        for(dbg_i=0; dbg_i<13; dbg_i++){
             for(j=0; j<3; j++){
                 int v= get_bits(&h->gb, 8);
                 v |= get_sbits(&h->gb, 8) * (1 << 8);
@@ -1383,7 +1383,7 @@ int ff_h263_decode_picture_header(H263DecContext *const h)
             }
             av_log(h->c.avctx, AV_LOG_DEBUG, "\n");
         }
-        for(i=0; i<50; i++) av_log(h->c.avctx, AV_LOG_DEBUG, "%d", get_bits1(&h->gb));
+        for(dbg_i=0; dbg_i<50; dbg_i++) av_log(h->c.avctx, AV_LOG_DEBUG, "%d", get_bits1(&h->gb));
     }
 
     return 0;

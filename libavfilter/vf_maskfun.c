@@ -90,16 +90,16 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     AVFrame *out;
 
     if (s->getsum(ctx, in)) {
-        AVFrame *out = av_frame_clone(s->empty);
+        AVFrame *empty_out = av_frame_clone(s->empty);
 
-        if (!out) {
+        if (!empty_out) {
             av_frame_free(&in);
             return AVERROR(ENOMEM);
         }
-        out->pts = in->pts;
+        empty_out->pts = in->pts;
         av_frame_free(&in);
 
-        return ff_filter_frame(outlink, out);
+        return ff_filter_frame(outlink, empty_out);
     }
 
     if (av_frame_is_writable(in)) {

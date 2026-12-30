@@ -708,7 +708,7 @@ static void calc_thr_3gpp(const FFPsyWindowInfo *wi, const int num_bands, AacPsy
     }
 }
 
-static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *psy_fir_coeffs)
+static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *fir_coeffs)
 {
     int i, j;
     for (i = 0; i < AAC_BLOCK_SIZE_LONG; i++) {
@@ -716,8 +716,8 @@ static void psy_hp_filter(const float *firbuf, float *hpfsmpl, const float *psy_
         sum1 = firbuf[i + (PSY_LAME_FIR_LEN - 1) / 2];
         sum2 = 0.0;
         for (j = 0; j < ((PSY_LAME_FIR_LEN - 1) / 2) - 1; j += 2) {
-            sum1 += psy_fir_coeffs[j] * (firbuf[i + j] + firbuf[i + PSY_LAME_FIR_LEN - j]);
-            sum2 += psy_fir_coeffs[j + 1] * (firbuf[i + j + 1] + firbuf[i + PSY_LAME_FIR_LEN - j - 1]);
+            sum1 += fir_coeffs[j] * (firbuf[i + j] + firbuf[i + PSY_LAME_FIR_LEN - j]);
+            sum2 += fir_coeffs[j + 1] * (firbuf[i + j + 1] + firbuf[i + PSY_LAME_FIR_LEN - j - 1]);
         }
         /* NOTE: The LAME psymodel expects it's input in the range -32768 to 32768.
          *       Tuning this for normalized floats would be difficult. */

@@ -4347,16 +4347,16 @@ static int matroska_parse_block_additional(MatroskaDemuxContext *matroska,
 
             switch (provider_code) {
             case ITU_T_T35_PROVIDER_CODE_VNOVA: {
-                uint8_t *data;
+                uint8_t *lcevc_data;
                 int left = bytestream2_get_bytes_left(&bc);
 
                 if (left < 2)
                     return AVERROR_INVALIDDATA;
-                data = av_packet_new_side_data(pkt, AV_PKT_DATA_LCEVC, left);
-                if (!data)
+                lcevc_data = av_packet_new_side_data(pkt, AV_PKT_DATA_LCEVC, left);
+                if (!lcevc_data)
                     return AVERROR(ENOMEM);
 
-                bytestream2_get_bufferu(&bc, data, left);
+                bytestream2_get_bufferu(&bc, lcevc_data, left);
 
                 return 0;
             }

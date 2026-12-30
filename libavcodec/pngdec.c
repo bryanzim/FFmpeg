@@ -1137,8 +1137,8 @@ static int decode_trns_chunk(AVCodecContext *avctx, PNGDecContext *s,
             return AVERROR_INVALIDDATA;
 
         for (i = 0; i < length; i++) {
-            unsigned v = bytestream2_get_byte(gb);
-            s->palette[i] = (s->palette[i] & 0x00ffffff) | (v << 24);
+            unsigned alpha = bytestream2_get_byte(gb);
+            s->palette[i] = (s->palette[i] & 0x00ffffff) | (alpha << 24);
         }
     } else if (s->color_type == PNG_COLOR_TYPE_GRAY || s->color_type == PNG_COLOR_TYPE_RGB) {
         if ((s->color_type == PNG_COLOR_TYPE_GRAY && length != 2) ||
@@ -1737,9 +1737,9 @@ static int decode_frame_common(AVCodecContext *avctx, PNGDecContext *s,
                 break;
             }
             s->have_mdcv = 1;
-            for (int i = 0; i < 3; i++) {
-                s->mdcv_primaries[i][0] = bytestream2_get_be16u(&gb_chunk);
-                s->mdcv_primaries[i][1] = bytestream2_get_be16u(&gb_chunk);
+            for (int c = 0; c < 3; c++) {
+                s->mdcv_primaries[c][0] = bytestream2_get_be16u(&gb_chunk);
+                s->mdcv_primaries[c][1] = bytestream2_get_be16u(&gb_chunk);
             }
             s->mdcv_white_point[0] = bytestream2_get_be16u(&gb_chunk);
             s->mdcv_white_point[1] = bytestream2_get_be16u(&gb_chunk);

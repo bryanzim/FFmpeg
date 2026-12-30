@@ -185,15 +185,15 @@ static int mov_read_mac_string(MOVContext *c, AVIOContext *pb, int len,
     int i;
 
     for (i = 0; i < len; i++) {
-        uint8_t t, c = avio_r8(pb);
+        uint8_t t, ch = avio_r8(pb);
 
         if (p >= end)
             continue;
 
-        if (c < 0x80)
-            *p++ = c;
+        if (ch < 0x80)
+            *p++ = ch;
         else if (p < end)
-            PUT_UTF8(mac_to_unicode[c-0x80], t, if (p < end) *p++ = t;);
+            PUT_UTF8(mac_to_unicode[ch-0x80], t, if (p < end) *p++ = t;);
     }
     *p = 0;
     return p - dst;
@@ -5482,8 +5482,8 @@ static int mov_build_index(MOVContext *mov, AVStream *st)
 
         /* A media edit replaces priming from the sample description. */
         if (sc->sample_count && st->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
-            for (unsigned i = first; i < sc->elst_count; i++)
-                if (edits[i].time >= 0)
+            for (unsigned e = first; e < sc->elst_count; e++)
+                if (edits[e].time >= 0)
                     st->codecpar->initial_padding = 0;
 
         /* adjust first dts according to edit list */
@@ -7317,10 +7317,10 @@ static int mov_read_trun(MOVContext *c, AVIOContext *pb, MOVAtom atom)
     prev_dts = AV_NOPTS_VALUE;
     if (index_entry_pos > 0)
         prev_dts = sti->index_entries[index_entry_pos-1].timestamp;
-    for (int i = index_entry_pos; i < sti->nb_index_entries; i++) {
-        if (prev_dts < sti->index_entries[i].timestamp)
+    for (int idx = index_entry_pos; idx < sti->nb_index_entries; idx++) {
+        if (prev_dts < sti->index_entries[idx].timestamp)
             break;
-        sti->index_entries[i].flags |= AVINDEX_DISCARD_FRAME;
+        sti->index_entries[idx].flags |= AVINDEX_DISCARD_FRAME;
     }
 
     // If a hole was created to insert the new index_entries into,
@@ -12289,15 +12289,16 @@ static int set_exif_from_item(AVFormatContext *s,
                               AVPacketSideData **coded_side_data, int *nb_coded_side_data,
                               const HEIFItem *item)
 {
-    AVPacketSideData *sd =
-        (AVPacketSideData *)av_packet_side_data_get(*coded_side_data,
-                                                    *nb_coded_side_data,
-                                                    AV_PKT_DATA_EXIF);
+    const AVPacketSideData *sd_exist =
+        av_packet_side_data_get(*coded_side_data,
+                                *nb_coded_side_data,
+                                AV_PKT_DATA_EXIF);
     const AVExifMetadata *ifd = &item->ifd;
     AVBufferRef *buf = NULL;
+    AVPacketSideData *sd;
     int err;
 
-    if (sd)
+    if (sd_exist)
         return 0;
 
     err = av_exif_write(s, ifd, &buf, AV_EXIF_TIFF_HEADER);
@@ -12320,12 +12321,13 @@ static int set_exif_from_item(AVFormatContext *s,
 static int set_icc_profile_from_item(AVPacketSideData **coded_side_data, int *nb_coded_side_data,
                                      const HEIFItem *item)
 {
-    AVPacketSideData *sd =
-        (AVPacketSideData *)av_packet_side_data_get(*coded_side_data,
-                                                    *nb_coded_side_data,
-                                                    AV_PKT_DATA_ICC_PROFILE);
+    const AVPacketSideData *sd_exist =
+        av_packet_side_data_get(*coded_side_data,
+                                *nb_coded_side_data,
+                                AV_PKT_DATA_ICC_PROFILE);
+    AVPacketSideData *sd;
 
-    if (sd)
+    if (sd_exist)
         return 0;
 
     sd = av_packet_side_data_new(coded_side_data, nb_coded_side_data,
@@ -12343,12 +12345,13 @@ static int set_display_matrix_from_item(AVPacketSideData **coded_side_data, int 
                                         const HEIFItem *item)
 {
     int32_t *matrix;
-    AVPacketSideData *sd =
-        (AVPacketSideData *)av_packet_side_data_get(*coded_side_data,
-                                                    *nb_coded_side_data,
-                                                    AV_PKT_DATA_DISPLAYMATRIX);
+    const AVPacketSideData *sd_exist =
+        av_packet_side_data_get(*coded_side_data,
+                                *nb_coded_side_data,
+                                AV_PKT_DATA_DISPLAYMATRIX);
+    AVPacketSideData *sd;
 
-    if (sd)
+    if (sd_exist)
         return 0;
 
     sd = av_packet_side_data_new(coded_side_data, nb_coded_side_data,
@@ -12493,10 +12496,10 @@ static int read_image_grid(AVFormatContext *s, const HEIFGroup *grid,
     if (tile_grid->nb_tiles != size)
         return AVERROR_INVALIDDATA;
 
-    for (int i = 0; i < tile_cols; i++)
-        coded_width  += grid->item_list[i]->width;
-    for (int i = 0; i < size; i += tile_cols)
-        coded_height += grid->item_list[i]->height;
+    for (int col = 0; col < tile_cols; col++)
+        coded_width  += grid->item_list[col]->width;
+    for (int tile = 0; tile < size; tile += tile_cols)
+        coded_height += grid->item_list[tile]->height;
 
     if (coded_width > INT_MAX || coded_height > INT_MAX)
         return AVERROR_INVALIDDATA;
@@ -13197,7 +13200,7 @@ static int mov_parse_heif_layered_video(AVFormatContext *s)
 
     for (int i = 0; i < mov->nb_heif_item; i++) {
         HEIFItem *item = mov->heif_item[i];
-        int err;
+        int item_err;
 
         if (!item)
             continue;
@@ -13209,15 +13212,15 @@ static int mov_parse_heif_layered_video(AVFormatContext *s)
             switch(item->iref_to_list[j].type) {
             case MKTAG('a','u','x','l'):
                 if (item->is_alpha) {
-                    err = mov_parse_heif_layered_video_auxl_alpha(s, ref, item);
-                    if (err < 0)
-                       return err;
+                    item_err = mov_parse_heif_layered_video_auxl_alpha(s, ref, item);
+                    if (item_err < 0)
+                       return item_err;
                     break;
                 }
                 if (item->is_gainmap) {
-                    err = mov_parse_heif_layered_video_auxl_gmap(s, ref, item);
-                    if (err < 0)
-                       return err;
+                    item_err = mov_parse_heif_layered_video_auxl_gmap(s, ref, item);
+                    if (item_err < 0)
+                       return item_err;
                     break;
                 }
             }
@@ -14297,11 +14300,11 @@ static int mov_read_packet(AVFormatContext *s, AVPacket *pkt)
 
         // Discard current fragment index
         if (mov->frag_index.allocated_size > 0) {
-            for (int i = 0; i < mov->frag_index.nb_items; i++) {
-                MOVFragmentStreamInfo *frag = mov->frag_index.item[i].stream_info;
-                for (int j = 0; j < mov->frag_index.item[i].nb_stream_info; j++)
-                    mov_free_encryption_index(&frag[j].encryption_index);
-                av_freep(&mov->frag_index.item[i].stream_info);
+            for (int frag = 0; frag < mov->frag_index.nb_items; frag++) {
+                MOVFragmentStreamInfo *frag_info = mov->frag_index.item[frag].stream_info;
+                for (int j = 0; j < mov->frag_index.item[frag].nb_stream_info; j++)
+                    mov_free_encryption_index(&frag_info[j].encryption_index);
+                av_freep(&mov->frag_index.item[frag].stream_info);
             }
             av_freep(&mov->frag_index.item);
             mov->frag_index.nb_items = 0;
@@ -14445,11 +14448,11 @@ static int mov_read_packet(AVFormatContext *s, AVPacket *pkt)
             ret = get_eia608_packet(sc->pb, pkt, sample->size);
 #if CONFIG_IAMFDEC
         else if (sc->iamf) {
-            int64_t pts, dts, pos, duration;
+            int64_t saved_pts, dts, pos, duration;
             int flags, size = sample->size;
             mov_finalize_packet(st, sample, current.index, trim, pkt);
             ret = 0;
-            pts = pkt->pts; dts = pkt->dts;
+            saved_pts = pkt->pts; dts = pkt->dts;
             pos = pkt->pos; flags = pkt->flags;
             duration = pkt->duration;
             while (!ret && size > 0) {
@@ -14466,7 +14469,7 @@ static int mov_read_packet(AVFormatContext *s, AVPacket *pkt)
                     ret = 0;
                     continue;
                 }
-                pkt->pts = pts; pkt->dts = dts;
+                pkt->pts = saved_pts; pkt->dts = dts;
                 pkt->pos = pos; pkt->flags |= flags;
                 pkt->duration = duration;
                 ret = ff_buffer_packet(s, pkt);
@@ -15207,38 +15210,38 @@ static int mov_read_seek(AVFormatContext *s, int stream_index, int64_t sample_ti
         sti->skip_samples = mov_get_skip_samples(st, sample);
 
         for (i = 0; i < s->nb_streams; i++) {
-            AVStream *const st  = s->streams[i];
-            FFStream *const sti = ffstream(st);
-            const MOVStreamContext *sc = st->priv_data;
+            AVStream *const ost  = s->streams[i];
+            FFStream *const osti = ffstream(ost);
+            const MOVStreamContext *osc = ost->priv_data;
             int64_t timestamp, target, edit_time = AV_NOPTS_VALUE;
 
             if (stream_index == i)
                 continue;
 
             mc->next_root_atom = 0;
-            timestamp = mov_seek_anchor(st, time_base, seek_dts,
-                                        st->codecpar->codec_type == AVMEDIA_TYPE_AUDIO ? audio_pts : seek_pts);
+            timestamp = mov_seek_anchor(ost, time_base, seek_dts,
+                                        ost->codecpar->codec_type == AVMEDIA_TYPE_AUDIO ? audio_pts : seek_pts);
             /* the video search takes a presentation time, undo its offset */
-            if (seek_pts == seek_dts && seek_type == AVMEDIA_TYPE_VIDEO && st->codecpar->codec_type == seek_type)
-                timestamp = av_sat_add64(timestamp, av_sat_add64(sc->min_corrected_pts, sc->dts_shift));
+            if (seek_pts == seek_dts && seek_type == AVMEDIA_TYPE_VIDEO && ost->codecpar->codec_type == seek_type)
+                timestamp = av_sat_add64(timestamp, av_sat_add64(osc->min_corrected_pts, osc->dts_shift));
             if (presentation != AV_NOPTS_VALUE &&
-                (st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO || st->codecpar->codec_type == AVMEDIA_TYPE_AUDIO))
-                edit_time = av_rescale_q(presentation, time_base, st->time_base);
-            target = av_rescale_q_rnd(si->seek_ts, si->seek_time_base, st->time_base, AV_ROUND_DOWN);
+                (ost->codecpar->codec_type == AVMEDIA_TYPE_VIDEO || ost->codecpar->codec_type == AVMEDIA_TYPE_AUDIO))
+                edit_time = av_rescale_q(presentation, time_base, ost->time_base);
+            target = av_rescale_q_rnd(si->seek_ts, si->seek_time_base, ost->time_base, AV_ROUND_DOWN);
             /* Next to seeked audio, its discarded pre-roll must come before. */
             if (si->seek_has_preroll_flag && seek_type == AVMEDIA_TYPE_AUDIO &&
-                st->codecpar->codec_type == seek_type &&
-                st->codecpar->seek_preroll > 0 && st->codecpar->sample_rate > 0)
-                timestamp = av_sat_sub64(timestamp, av_rescale_q(st->codecpar->seek_preroll,
-                                                                 (AVRational){ 1, st->codecpar->sample_rate },
-                                                                 st->time_base));
-            sample = mov_seek_stream(s, st, timestamp, edit_time, target, flags, seek_pts != seek_dts);
+                ost->codecpar->codec_type == seek_type &&
+                ost->codecpar->seek_preroll > 0 && ost->codecpar->sample_rate > 0)
+                timestamp = av_sat_sub64(timestamp, av_rescale_q(ost->codecpar->seek_preroll,
+                                                                 (AVRational){ 1, ost->codecpar->sample_rate },
+                                                                 ost->time_base));
+            sample = mov_seek_stream(s, ost, timestamp, edit_time, target, flags, seek_pts != seek_dts);
             if (sample >= 0)
-                sti->skip_samples = mov_get_skip_samples(st, sample);
+                osti->skip_samples = mov_get_skip_samples(ost, sample);
 
             /* Reading resumes from the earliest fragment a read stream landed
              * in; a discarded chapter track would send it back to the start. */
-            if ((st->discard != AVDISCARD_ALL || sc->iamf) && mc->next_root_atom &&
+            if ((ost->discard != AVDISCARD_ALL || osc->iamf) && mc->next_root_atom &&
                 (!next_root_atom || mc->next_root_atom < next_root_atom))
                 next_root_atom = mc->next_root_atom;
         }

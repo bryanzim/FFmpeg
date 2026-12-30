@@ -484,12 +484,12 @@ static void print_link_formats(void *log_ctx, int level, const AVFilterLink *l,
     for (unsigned i = 0; i < nb_mergers; i++) {
         const AVFilterFormatsMerger *m = mergers[i];
         av_log(log_ctx, level, "  %s:\n", m->name);
-        m->print_list(&bp, FF_FIELD_AT(void *, m->offset, l->incfg));
+        m->print_list(&bp, *(const void * const *)((const char *)&l->incfg + m->offset));
         if (av_bprint_is_complete(&bp))
             av_log(log_ctx, level, "    src: %s\n", bp.str);
         av_bprint_clear(&bp);
 
-        m->print_list(&bp, FF_FIELD_AT(void *, m->offset, l->outcfg));
+        m->print_list(&bp, *(const void * const *)((const char *)&l->outcfg + m->offset));
         if (av_bprint_is_complete(&bp))
             av_log(log_ctx, level, "    dst: %s\n", bp.str);
         av_bprint_clear(&bp);
@@ -512,9 +512,9 @@ static void print_filter_formats(void *log_ctx, int level, const AVFilterContext
         const AVFilterNegotiation *neg = ff_filter_get_negotiation(in);
         av_log(log_ctx, level, "  in[%d] '%s':\n", i, f->input_pads[i].name);
 
-        for (unsigned i = 0; i < neg->nb_mergers; i++) {
-            const AVFilterFormatsMerger *m = &neg->mergers[i];
-            m->print_list(&bp, FF_FIELD_AT(void *, m->offset, in->outcfg));
+        for (unsigned merger_i = 0; merger_i < neg->nb_mergers; merger_i++) {
+            const AVFilterFormatsMerger *m = &neg->mergers[merger_i];
+            m->print_list(&bp, *(const void * const *)((const char *)&in->outcfg + m->offset));
             if (av_bprint_is_complete(&bp))
                 av_log(log_ctx, level, "    %s: %s\n", m->name, bp.str);
             av_bprint_clear(&bp);
@@ -526,9 +526,9 @@ static void print_filter_formats(void *log_ctx, int level, const AVFilterContext
         const AVFilterNegotiation *neg = ff_filter_get_negotiation(out);
         av_log(log_ctx, level, "  out[%d] '%s':\n", i, f->output_pads[i].name);
 
-        for (unsigned i = 0; i < neg->nb_mergers; i++) {
-            const AVFilterFormatsMerger *m = &neg->mergers[i];
-            m->print_list(&bp, FF_FIELD_AT(void *, m->offset, out->incfg));
+        for (unsigned merger_i = 0; merger_i < neg->nb_mergers; merger_i++) {
+            const AVFilterFormatsMerger *m = &neg->mergers[merger_i];
+            m->print_list(&bp, *(const void * const *)((const char *)&out->incfg + m->offset));
             if (av_bprint_is_complete(&bp))
                 av_log(log_ctx, level, "    %s: %s\n", m->name, bp.str);
             av_bprint_clear(&bp);
@@ -647,7 +647,7 @@ retry:
              * of mergers, since they are prepended onto the existing link
              */
             for (k = num_conv - 1; k >= 0; k--) {
-                const AVFilter *filter;
+                const AVFilter *conv_filter;
                 char inst_name[30];
 
                 if (fffiltergraph(graph)->disable_auto_convert) {
@@ -659,7 +659,7 @@ retry:
                     return AVERROR(EINVAL);
                 }
 
-                if (!(filter = avfilter_get_by_name(conv_filters[k]))) {
+                if (!(conv_filter = avfilter_get_by_name(conv_filters[k]))) {
                     av_log(log_ctx, AV_LOG_ERROR,
                            "'%s' filter not present, cannot convert formats.\n",
                            conv_filters[k]);
@@ -668,7 +668,7 @@ retry:
                 }
                 snprintf(inst_name, sizeof(inst_name), "auto_%s_%d",
                          conv_filters[k], converter_count++);
-                ret = avfilter_graph_create_filter(&conv[k], filter, inst_name,
+                ret = avfilter_graph_create_filter(&conv[k], conv_filter, inst_name,
                                                    conv_opts[k], NULL, graph);
                 if (ret < 0)
                     return ret;

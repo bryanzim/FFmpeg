@@ -36,15 +36,15 @@
 #define MERGE_REF(ret, a, fmts, type, fail_statement)                      \
 do {                                                                       \
     type ***tmp;                                                           \
-    int i;                                                                 \
+    int merge_ref_i;                                                       \
                                                                            \
     if (!(tmp = av_realloc_array(ret->refs, ret->refcount + a->refcount,   \
                                  sizeof(*tmp))))                           \
         { fail_statement }                                                 \
     ret->refs = tmp;                                                       \
                                                                            \
-    for (i = 0; i < a->refcount; i ++) {                                   \
-        ret->refs[ret->refcount] = a->refs[i];                             \
+    for (merge_ref_i = 0; merge_ref_i < a->refcount; merge_ref_i ++) {     \
+        ret->refs[ret->refcount] = a->refs[merge_ref_i];                   \
         *ret->refs[ret->refcount++] = ret;                                 \
     }                                                                      \
                                                                            \
@@ -62,7 +62,7 @@ do {                                                                       \
  */
 #define MERGE_FORMATS(a, b, fmts, nb, type, check, empty_allowed)          \
 do {                                                                       \
-    int i, j, k = 0, skip = 0;                                             \
+    int merge_i, merge_j, merge_k = 0, merge_skip = 0;                     \
                                                                            \
     if (empty_allowed) {                                                   \
         if (!a->nb || !b->nb) {                                            \
@@ -70,24 +70,24 @@ do {                                                                       \
                 return 1;                                                  \
             if (!a->nb)                                                    \
                 FFSWAP(type *, a, b);                                      \
-            skip = 1;                                                      \
+            merge_skip = 1;                                                \
         }                                                                  \
     }                                                                      \
-    if (!skip) {                                                           \
-        for (i = 0; i < a->nb; i++)                                        \
-            for (j = 0; j < b->nb; j++)                                    \
-                if (a->fmts[i] == b->fmts[j]) {                            \
+    if (!merge_skip) {                                                     \
+        for (merge_i = 0; merge_i < a->nb; merge_i++)                      \
+            for (merge_j = 0; merge_j < b->nb; merge_j++)                  \
+                if (a->fmts[merge_i] == b->fmts[merge_j]) {                \
                     if (check)                                             \
                         return 1;                                          \
-                    a->fmts[k++] = a->fmts[i];                             \
+                    a->fmts[merge_k++] = a->fmts[merge_i];                 \
                     break;                                                 \
                 }                                                          \
         /* Check that there was at least one common format.                \
          * Notice that both a and b are unchanged if not. */               \
-        if (!k)                                                            \
+        if (!merge_k)                                                      \
             return 0;                                                      \
         av_assert2(!check);                                                \
-        a->nb = k;                                                         \
+        a->nb = merge_k;                                                   \
     }                                                                      \
                                                                            \
     MERGE_REF(a, b, fmts, type, return AVERROR(ENOMEM););                  \

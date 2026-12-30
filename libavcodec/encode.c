@@ -895,15 +895,15 @@ static int encode_preinit_audio(AVCodecContext *avctx)
         }
         if (i == num_ch_layouts) {
             char buf[512];
-            int ret = av_channel_layout_describe(&avctx->ch_layout, buf, sizeof(buf));
+            int desc_ret = av_channel_layout_describe(&avctx->ch_layout, buf, sizeof(buf));
             av_log(avctx, AV_LOG_ERROR,
                    "Specified channel layout '%s' is not supported by the %s encoder\n",
-                   ret > 0 ? buf : "?", c->name);
+                   desc_ret > 0 ? buf : "?", c->name);
 
             av_log(avctx, AV_LOG_ERROR, "Supported channel layouts:\n");
             for (int p = 0; ch_layouts[p].nb_channels; p++) {
-                ret = av_channel_layout_describe(&ch_layouts[p], buf, sizeof(buf));
-                av_log(avctx, AV_LOG_ERROR, "  %s\n", ret > 0 ? buf : "?");
+                desc_ret = av_channel_layout_describe(&ch_layouts[p], buf, sizeof(buf));
+                av_log(avctx, AV_LOG_ERROR, "  %s\n", desc_ret > 0 ? buf : "?");
             }
             return AVERROR(EINVAL);
         }

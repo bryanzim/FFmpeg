@@ -52,9 +52,9 @@ static void filter_flt(void **d, const void **s,
 
     for (n = 0; n < nb_samples; n++) {
         for (c = 0; c < channels; c++) {
-            float d = src[c] * M_PI_2;
+            float sample = src[c] * M_PI_2;
 
-            dst[c] = sinf(d + contrast * sinf(d * 4));
+            dst[c] = sinf(sample + contrast * sinf(sample * 4));
         }
 
         dst += c;
@@ -72,9 +72,9 @@ static void filter_dbl(void **d, const void **s,
 
     for (n = 0; n < nb_samples; n++) {
         for (c = 0; c < channels; c++) {
-            double d = src[c] * M_PI_2;
+            double sample = src[c] * M_PI_2;
 
-            dst[c] = sin(d + contrast * sin(d * 4));
+            dst[c] = sin(sample + contrast * sin(sample * 4));
         }
 
         dst += c;
@@ -93,9 +93,9 @@ static void filter_fltp(void **d, const void **s,
         float *dst = d[c];
 
         for (n = 0; n < nb_samples; n++) {
-            float d = src[n] * M_PI_2;
+            float sample = src[n] * M_PI_2;
 
-            dst[n] = sinf(d + contrast * sinf(d * 4));
+            dst[n] = sinf(sample + contrast * sinf(sample * 4));
         }
     }
 }
@@ -111,9 +111,9 @@ static void filter_dblp(void **d, const void **s,
         double *dst = d[c];
 
         for (n = 0; n < nb_samples; n++) {
-            double d = src[n] * M_PI_2;
+            double sample = src[n] * M_PI_2;
 
-            dst[n] = sin(d + contrast * sin(d * 4));
+            dst[n] = sin(sample + contrast * sin(sample * 4));
         }
     }
 }

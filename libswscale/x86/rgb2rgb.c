@@ -1216,14 +1216,14 @@ static inline void yuvPlanartopacked_mmxext(void (*pack_line)(uint8_t *, const u
             pack_line(dst, ysrc, usrc, vsrc, chromWidth & ~7);
             if (width & 15) {
                 x86_reg i = ((width + 1) >> 1) - 8;
-                const uint8_t *y = ysrc + 2 * i;
+                const uint8_t *y_ptr = ysrc + 2 * i;
                 uint8_t last[16];
                 if (width & 1) {
-                    memcpy(last, y, 15);
+                    memcpy(last, y_ptr, 15);
                     last[15] = last[14];
-                    y = last;
+                    y_ptr = last;
                 }
-                pack_line(dst + 4 * i, y, usrc + i, vsrc + i, 8);
+                pack_line(dst + 4 * i, y_ptr, usrc + i, vsrc + i, 8);
             }
         }
         if ((y&(vertLumPerChroma-1)) == vertLumPerChroma-1) {

@@ -331,10 +331,10 @@ skip:
 
     if (!compressed && s->color_model == 45) {
         uint16_t *dst = (uint16_t *)p->data[0];
-        GetByteContext gb;
+        GetByteContext gbyte;
 
-        bytestream2_init(&gb, s->data, s->data_size);
-        unpack_10bit(&gb, dst, 4, avctx->width, avctx->height, p->linesize[0] / 2);
+        bytestream2_init(&gbyte, s->data, s->data_size);
+        unpack_10bit(&gbyte, dst, 4, avctx->width, avctx->height, p->linesize[0] / 2);
     } else if (!compressed) {
         GetBitContext gbit;
         const int shift = 16 - bps;

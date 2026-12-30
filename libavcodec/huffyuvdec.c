@@ -327,8 +327,8 @@ static av_cold int decode_end(AVCodecContext *avctx)
     HYuvDecContext *s = avctx->priv_data;
     int i;
 
-    for (int i = 0; i < 3; i++)
-        av_freep(&s->temp[i]);
+    for (int t = 0; t < 3; t++)
+        av_freep(&s->temp[t]);
 
     av_freep(&s->bitstream_buffer);
 

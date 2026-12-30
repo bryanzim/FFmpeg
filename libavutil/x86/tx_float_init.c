@@ -142,7 +142,7 @@ static av_cold int m_inv_init(AVTXContext *s, const FFTXCodelet *cd,
     int ret;
     FFTXCodeletOptions sub_opts = { .map_dir = FF_TX_MAP_GATHER };
 
-    s->scale_d = *((SCALE_TYPE *)scale);
+    s->scale_d = *((const SCALE_TYPE *)scale);
     s->scale_f = s->scale_d;
 
     flags &= ~FF_TX_OUT_OF_PLACE; /* We want the subtransform to be */

@@ -369,10 +369,10 @@ static int jpeg_parse_packet(AVFormatContext *ctx, PayloadContext *jpeg,
 
     if (flags & RTP_FLAG_MARKER) {
         /* End of JPEG data packet. */
-        uint8_t buf[2] = { 0xff, EOI };
+        uint8_t eoi[2] = { 0xff, EOI };
 
         /* Put EOI marker. */
-        avio_write(jpeg->frame, buf, sizeof(buf));
+        avio_write(jpeg->frame, eoi, sizeof(eoi));
 
         /* Prepare the JPEG packet. */
         if ((ret = ff_rtp_finalize_packet(pkt, &jpeg->frame, st->index)) < 0) {

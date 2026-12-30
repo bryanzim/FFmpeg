@@ -848,24 +848,24 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
     while (((s->queue.available >= s->filter_size) ||
             (s->eof && s->queue.available)) &&
            !cqueue_empty(s->gain_history_smoothed[0])) {
-        AVFrame *in = ff_bufqueue_get(&s->queue);
+        AVFrame *queued = ff_bufqueue_get(&s->queue);
         AVFrame *out;
         double is_enabled;
 
         cqueue_dequeue(s->is_enabled, &is_enabled);
 
-        if (av_frame_is_writable(in)) {
-            out = in;
+        if (av_frame_is_writable(queued)) {
+            out = queued;
         } else {
-            out = ff_get_audio_buffer(outlink, in->nb_samples);
+            out = ff_get_audio_buffer(outlink, queued->nb_samples);
             if (!out) {
-                av_frame_free(&in);
+                av_frame_free(&queued);
                 return AVERROR(ENOMEM);
             }
-            av_frame_copy_props(out, in);
+            av_frame_copy_props(out, queued);
         }
 
-        td.in = in;
+        td.in = queued;
         td.out = out;
         td.enabled = is_enabled > 0.;
         ff_filter_execute(ctx, amplify_channels, &td, NULL,
@@ -873,8 +873,8 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
 
         s->pts = out->pts + av_rescale_q(out->nb_samples, av_make_q(1, outlink->sample_rate),
                                          outlink->time_base);
-        if (out != in)
-            av_frame_free(&in);
+        if (out != queued)
+            av_frame_free(&queued);
         ret = ff_filter_frame(outlink, out);
         if (ret < 0)
             return ret;

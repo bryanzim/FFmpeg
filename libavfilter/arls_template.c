@@ -87,8 +87,8 @@ static ftype fn(process_sample)(AudioRLSContext *s, ftype input, ftype desired, 
         const int ikernel_size = i * kernel_size;
 
         u[i] = ZERO;
-        for (int k = 0, pos = offset; k < order; k++, pos++)
-            u[i] += p[ikernel_size + k] * delay[pos];
+        for (int k = 0, ipos = offset; k < order; k++, ipos++)
+            u[i] += p[ikernel_size + k] * delay[ipos];
 
         g += u[i] * delay[pos];
     }
@@ -101,8 +101,8 @@ static ftype fn(process_sample)(AudioRLSContext *s, ftype input, ftype desired, 
         gains[i] = u[i] * g;
         coeffs[i] = coeffs[order + i] = coeffs[i] + gains[i] * e;
         tmp[i] = ZERO;
-        for (int k = 0, pos = offset; k < order; k++, pos++)
-            tmp[i] += p[ikernel_size + k] * delay[pos];
+        for (int k = 0, ipos = offset; k < order; k++, ipos++)
+            tmp[i] += p[ikernel_size + k] * delay[ipos];
     }
 
     for (int i = 0; i < order; i++) {

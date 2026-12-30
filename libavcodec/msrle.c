@@ -105,7 +105,7 @@ static int msrle_decode_frame(AVCodecContext *avctx, AVFrame *rframe,
     if (avctx->height * istride == avpkt->size) { /* assume uncompressed */
         int linesize = av_image_get_linesize(avctx->pix_fmt, avctx->width, 0);
         uint8_t *ptr = s->frame->data[0];
-        const uint8_t *buf = avpkt->data + (avctx->height-1)*istride;
+        const uint8_t *src = avpkt->data + (avctx->height-1)*istride;
         int i, j;
 
         if (linesize < 0)
@@ -114,15 +114,15 @@ static int msrle_decode_frame(AVCodecContext *avctx, AVFrame *rframe,
         for (i = 0; i < avctx->height; i++) {
             if (avctx->bits_per_coded_sample == 4) {
                 for (j = 0; j < avctx->width - 1; j += 2) {
-                    ptr[j+0] = buf[j>>1] >> 4;
-                    ptr[j+1] = buf[j>>1] & 0xF;
+                    ptr[j+0] = src[j>>1] >> 4;
+                    ptr[j+1] = src[j>>1] & 0xF;
                 }
                 if (avctx->width & 1)
-                    ptr[j+0] = buf[j>>1] >> 4;
+                    ptr[j+0] = src[j>>1] >> 4;
             } else {
-                memcpy(ptr, buf, linesize);
+                memcpy(ptr, src, linesize);
             }
-            buf -= istride;
+            src -= istride;
             ptr += s->frame->linesize[0];
         }
     } else {

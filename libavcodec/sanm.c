@@ -1352,7 +1352,7 @@ static int old_codec37(SANMVideoContext *ctx, GetByteContext *gb, int top, int l
     case 4:
         for (j = 0; j < height; j += 4) {
             for (i = 0; i < width; i += 4) {
-                int code;
+                int blk_code;
                 if (skip_run) {
                     skip_run--;
                     copy_block4(dst + i, prev + i, width, width, 4);
@@ -1360,13 +1360,13 @@ static int old_codec37(SANMVideoContext *ctx, GetByteContext *gb, int top, int l
                 }
                 if (bytestream2_get_bytes_left(gb) < 1)
                     return AVERROR_INVALIDDATA;
-                code = bytestream2_get_byteu(gb);
-                if (code == 0xFF) {
+                blk_code = bytestream2_get_byteu(gb);
+                if (blk_code == 0xFF) {
                     if (bytestream2_get_bytes_left(gb) < 16)
                         return AVERROR_INVALIDDATA;
                     for (k = 0; k < 4; k++)
                         bytestream2_get_bufferu(gb, dst + i + k * width, 4);
-                } else if ((flags & 4) && (code == 0xFE)) {
+                } else if ((flags & 4) && (blk_code == 0xFE)) {
                     if (bytestream2_get_bytes_left(gb) < 4)
                        return AVERROR_INVALIDDATA;
                     for (k = 0; k < 4; k += 2) {
@@ -1379,19 +1379,19 @@ static int old_codec37(SANMVideoContext *ctx, GetByteContext *gb, int top, int l
                             *(dst + i + ((k + l) * width) + 3) = c2;
                         }
                     }
-                } else if ((flags & 4) && (code == 0xFD)) {
+                } else if ((flags & 4) && (blk_code == 0xFD)) {
                     if (bytestream2_get_bytes_left(gb) < 1)
                         return AVERROR_INVALIDDATA;
                     t = bytestream2_get_byteu(gb);
                     for (k = 0; k < 4; k++)
                         memset(dst + i + k * width, t, 4);
                } else {
-                    mx = c37_mv[(mvoff * 256 + code) * 2];
-                    my = c37_mv[(mvoff * 256 + code) * 2 + 1];
+                    mx = c37_mv[(mvoff * 256 + blk_code) * 2];
+                    my = c37_mv[(mvoff * 256 + blk_code) * 2 + 1];
                     codec37_mv(dst + i, prev + i + mx + my * width,
                                height, width, i + mx, j + my);
 
-                    if ((compr == 4) && (code == 0)) {
+                    if ((compr == 4) && (blk_code == 0)) {
                         if (bytestream2_get_bytes_left(gb) < 1)
                             return AVERROR_INVALIDDATA;
                         skip_run = bytestream2_get_byteu(gb);

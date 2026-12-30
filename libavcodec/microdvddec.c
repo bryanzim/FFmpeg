@@ -47,7 +47,7 @@ struct microdvd_tag {
     int persistent;
     uint32_t data1;
     uint32_t data2;
-    char *data_string;
+    const char *data_string;
     int data_string_len;
 };
 
@@ -72,7 +72,7 @@ static void microdvd_set_tag(struct microdvd_tag *tags, struct microdvd_tag tag)
 
 /* some samples have lines that start with a / indicating non persistent italic
  * marker */
-static char *check_for_italic_slash_marker(struct microdvd_tag *tags, char *s)
+static const char *check_for_italic_slash_marker(struct microdvd_tag *tags, const char *s)
 {
     if (*s == '/') {
         struct microdvd_tag tag = tags[indexof(MICRODVD_TAGS, 'y')];
@@ -84,12 +84,12 @@ static char *check_for_italic_slash_marker(struct microdvd_tag *tags, char *s)
     return s;
 }
 
-static char *microdvd_load_tags(struct microdvd_tag *tags, char *s)
+static const char *microdvd_load_tags(struct microdvd_tag *tags, const char *s)
 {
     s = check_for_italic_slash_marker(tags, s);
 
     while (*s == '{') {
-        char *start = s;
+        const char *start = s;
         char tag_char = *(s + 1);
         struct microdvd_tag tag = {0};
 
@@ -122,14 +122,17 @@ static char *microdvd_load_tags(struct microdvd_tag *tags, char *s)
         case 'C':
             tag.persistent = MICRODVD_PERSISTENT_ON;
             av_fallthrough;
-        case 'c':
+        case 'c': {
+            char *end;
             while (*s == '$' || *s == '#')
                 s++;
-            tag.data1 = strtol(s, &s, 16) & 0x00ffffff;
+            tag.data1 = strtol(s, &end, 16) & 0x00ffffff;
+            s = end;
             if (*s != '}')
                 break;
             tag.key = 'c';
             break;
+        }
 
         /* Font name */
         case 'F':
@@ -150,12 +153,15 @@ static char *microdvd_load_tags(struct microdvd_tag *tags, char *s)
         case 'S':
             tag.persistent = MICRODVD_PERSISTENT_ON;
             av_fallthrough;
-        case 's':
-            tag.data1 = strtol(s, &s, 10);
+        case 's': {
+            char *end;
+            tag.data1 = strtol(s, &end, 10);
+            s = end;
             if (*s != '}')
                 break;
             tag.key = 's';
             break;
+        }
 
         /* Charset */
         case 'H': {
@@ -182,17 +188,21 @@ static char *microdvd_load_tags(struct microdvd_tag *tags, char *s)
             break;
 
         /* Coordinates */
-        case 'o':
+        case 'o': {
+            char *end;
             tag.persistent = MICRODVD_PERSISTENT_ON;
-            tag.data1 = strtol(s, &s, 10);
+            tag.data1 = strtol(s, &end, 10);
+            s = end;
             if (*s != ',')
                 break;
             s++;
-            tag.data2 = strtol(s, &s, 10);
+            tag.data2 = strtol(s, &end, 10);
+            s = end;
             if (*s != '}')
                 break;
             tag.key = 'o';
             break;
+        }
 
         default:    /* Unknown tag, we consider it's text */
             break;
@@ -285,7 +295,7 @@ static int microdvd_decode_frame(AVCodecContext *avctx, AVSubtitle *sub,
                                  int *got_sub_ptr, const AVPacket *avpkt)
 {
     AVBPrint new_line;
-    char *line = (char *)ff_decode_subtitle_text(avctx, avpkt);
+    const char *line = ff_decode_subtitle_text(avctx, avpkt);
     FFASSDecoderContext *s = avctx->priv_data;
     struct microdvd_tag tags[sizeof(MICRODVD_TAGS) - 1] = {{0}};
 

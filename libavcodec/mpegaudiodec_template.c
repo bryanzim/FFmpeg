@@ -885,9 +885,9 @@ static int huffman_decode(MPADecodeContext *s, GranuleDef *g,
         while (code) {
             static const int idxtab[16] = { 3,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0 };
             int v;
-            int pos = s_index + idxtab[code];
+            int s_pos = s_index + idxtab[code];
             code   ^= 8 >> idxtab[code];
-            READ_FLIP_SIGN(g->sb_hybrid + pos, RENAME(exp_table)+exponents[pos])
+            READ_FLIP_SIGN(g->sb_hybrid + s_pos, RENAME(exp_table)+exponents[s_pos])
         }
         s_index += 4;
     }

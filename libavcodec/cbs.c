@@ -951,7 +951,8 @@ static int cbs_clone_noncomplex_unit_content(void **clonep,
 
     for (int i = 0; i < desc->type.ref.nb_offsets; i++) {
         const uint8_t *const *src_ptr = (const uint8_t* const*)(src + desc->type.ref.offsets[i]);
-        const AVBufferRef *src_buf = *(AVBufferRef**)(src_ptr + 1);
+        const AVBufferRef *const *src_buf_ptr = (const AVBufferRef *const *)(src_ptr + 1);
+        const AVBufferRef *src_buf = *src_buf_ptr;
         uint8_t **copy_ptr = (uint8_t**)(copy + desc->type.ref.offsets[i]);
         AVBufferRef **copy_buf = (AVBufferRef**)(copy_ptr + 1);
 

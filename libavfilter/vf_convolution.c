@@ -607,11 +607,11 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
             const int yoff = mode == MATRIX_COLUMN ? left * dstride : 0;
 
             for (x = 0; x < left; x++) {
-                const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
-                const int yoff = mode == MATRIX_COLUMN ? x * dstride : 0;
+                const int xoff_i = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
+                const int yoff_i = mode == MATRIX_COLUMN ? x * dstride : 0;
 
                 s->setup[plane](radius, c, src, stride, x, width, y, height, bpc);
-                s->filter[plane](dst + yoff + xoff, 1, rdiv,
+                s->filter[plane](dst + yoff_i + xoff_i, 1, rdiv,
                                  bias, matrix, c, s->max, radius,
                                  dstride, stride, slice_end - y);
             }
@@ -620,11 +620,11 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
                              rdiv, bias, matrix, c, s->max, radius,
                              dstride, stride, slice_end - y);
             for (x = right; x < sizew; x++) {
-                const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
-                const int yoff = mode == MATRIX_COLUMN ? x * dstride : 0;
+                const int xoff_i = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
+                const int yoff_i = mode == MATRIX_COLUMN ? x * dstride : 0;
 
                 s->setup[plane](radius, c, src, stride, x, width, y, height, bpc);
-                s->filter[plane](dst + yoff + xoff, 1, rdiv,
+                s->filter[plane](dst + yoff_i + xoff_i, 1, rdiv,
                                  bias, matrix, c, s->max, radius,
                                  dstride, stride, slice_end - y);
             }
@@ -658,20 +658,20 @@ static int param_init(AVFilterContext *ctx)
     if (!strcmp(ctx->filter->name, "convolution")) {
         for (i = 0; i < 4; i++) {
             int *matrix = (int *)s->matrix[i];
-            char *orig, *p, *arg, *saveptr = NULL;
+            char *orig, *tok, *arg, *saveptr = NULL;
             float sum = 1.f;
 
-            p = orig = av_strdup(s->matrix_str[i]);
-            if (p) {
+            tok = orig = av_strdup(s->matrix_str[i]);
+            if (tok) {
                 s->matrix_length[i] = 0;
                 s->rdiv[i] = s->user_rdiv[i];
                 sum = 0.f;
 
                 while (s->matrix_length[i] < 49) {
-                    if (!(arg = av_strtok(p, " |", &saveptr)))
+                    if (!(arg = av_strtok(tok, " |", &saveptr)))
                         break;
 
-                    p = NULL;
+                    tok = NULL;
                     sscanf(arg, "%d", &matrix[s->matrix_length[i]]);
                     sum += matrix[s->matrix_length[i]];
                     s->matrix_length[i]++;

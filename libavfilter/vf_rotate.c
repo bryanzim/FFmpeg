@@ -361,14 +361,14 @@ static av_always_inline void copy_elem(uint8_t *pout, const uint8_t *pin, int el
         *pout = *pin;
         break;
     case 2:
-        *((uint16_t *)pout) = *((uint16_t *)pin);
+        *((uint16_t *)pout) = *((const uint16_t *)pin);
         break;
     case 3:
         v = AV_RB24(pin);
         AV_WB24(pout, v);
         break;
     case 4:
-        *((uint32_t *)pout) = *((uint32_t *)pin);
+        *((uint32_t *)pout) = *((const uint32_t *)pin);
         break;
     default:
         memcpy(pout, pin, elem_size);
@@ -481,7 +481,7 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int job, int nb_jobs)
                     AV_WB24(pout, v);
                     break;
                 case 4:
-                    *((uint32_t *)pout) = *((uint32_t *)pin);
+                    *((uint32_t *)pout) = *((const uint32_t *)pin);
                     break;
                 default:
                     memcpy(pout, pin, rot->draw.pixelstep[plane]);

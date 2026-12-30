@@ -221,18 +221,18 @@ static int interpol(MBContext *s, uint32_t *color, int x, int y, int linesize)
         return 0;
 
     for(i=0; i<3; i++){
-        int s= 8*i;
-        uint8_t ac= a>>s;
-        uint8_t bc= b>>s;
-        uint8_t cc= c>>s;
-        uint8_t dc= d>>s;
+        int shift= 8*i;
+        uint8_t ac= a>>shift;
+        uint8_t bc= b>>shift;
+        uint8_t cc= c>>shift;
+        uint8_t dc= d>>shift;
         int ipolab= (ac + bc);
         int ipolcd= (cc + dc);
         if(FFABS(ipolab - ipolcd) > 5)
             return 0;
         if(FFABS(ac-bc)+FFABS(cc-dc) > 20)
             return 0;
-        ipol |= ((ipolab + ipolcd + 2)/4)<<s;
+        ipol |= ((ipolab + ipolcd + 2)/4)<<shift;
     }
     color[x + y*linesize]= ipol;
     return 1;

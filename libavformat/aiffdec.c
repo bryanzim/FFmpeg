@@ -369,13 +369,13 @@ static int aiff_read_header(AVFormatContext *s)
 
                     size--;
                     if (len == 11 && size > 11) {
-                        uint8_t chunk[11];
+                        uint8_t vadpcm[11];
 
-                        ret = ffio_read_size(pb, chunk, 11);
+                        ret = ffio_read_size(pb, vadpcm, 11);
                         if (ret < 0)
                             return ret;
                         size -= ret;
-                        if (!memcmp(chunk, "VADPCMCODES", sizeof(chunk))) {
+                        if (!memcmp(vadpcm, "VADPCMCODES", sizeof(vadpcm))) {
                             if ((ret = ff_get_extradata(s, st->codecpar, pb, size)) < 0)
                                 return ret;
                             size -= ret;

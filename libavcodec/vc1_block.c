@@ -2463,14 +2463,14 @@ static int vc1_decode_b_mb_intfr(VC1Context *v)
                     dir = bmvtype == BMV_TYPE_BACKWARD;
                     ff_vc1_pred_mv_intfr(v, 0, 0, 0, 1, v->range_x, v->range_y, dir);
                     if (mvsw) {
-                        int dir2 = dir;
+                        int opp_dir = dir;
                         if (mvsw)
-                            dir2 = !dir;
+                            opp_dir = !dir;
                         for (i = 0; i < 2; i++) {
                             s->mv[dir][i+2][0] = s->mv[dir][i][0] = s->cur_pic.motion_val[dir][s->block_index[i+2]][0] = s->cur_pic.motion_val[dir][s->block_index[i]][0];
                             s->mv[dir][i+2][1] = s->mv[dir][i][1] = s->cur_pic.motion_val[dir][s->block_index[i+2]][1] = s->cur_pic.motion_val[dir][s->block_index[i]][1];
-                            s->mv[dir2][i+2][0] = s->mv[dir2][i][0] = s->cur_pic.motion_val[dir2][s->block_index[i]][0] = s->cur_pic.motion_val[dir2][s->block_index[i+2]][0];
-                            s->mv[dir2][i+2][1] = s->mv[dir2][i][1] = s->cur_pic.motion_val[dir2][s->block_index[i]][1] = s->cur_pic.motion_val[dir2][s->block_index[i+2]][1];
+                            s->mv[opp_dir][i+2][0] = s->mv[opp_dir][i][0] = s->cur_pic.motion_val[opp_dir][s->block_index[i]][0] = s->cur_pic.motion_val[opp_dir][s->block_index[i+2]][0];
+                            s->mv[opp_dir][i+2][1] = s->mv[opp_dir][i][1] = s->cur_pic.motion_val[opp_dir][s->block_index[i]][1] = s->cur_pic.motion_val[opp_dir][s->block_index[i+2]][1];
                         }
                     } else {
                         v->blk_mv_type[s->block_index[0]] = 1;

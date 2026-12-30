@@ -115,7 +115,7 @@ static inline int ff_jpegls_update_state_regular(JLSState *state,
     return err;
 }
 
-#define R(a, i)    (bits == 8 ?  ((uint8_t *)(a))[i]      :  ((uint16_t *)(a))[i])
+#define R(a, i)    (bits == 8 ?  ((const uint8_t *)(a))[i]      :  ((const uint16_t *)(a))[i])
 #define W(a, i, v) (bits == 8 ? (((uint8_t *)(a))[i] = v) : (((uint16_t *)(a))[i] = v))
 
 #endif /* AVCODEC_JPEGLS_H */

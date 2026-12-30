@@ -661,16 +661,16 @@ static int process_command(AVFilterContext *ctx, const char *cmd, const char *ar
     int ret = AVERROR(ENOSYS);
 
     if (!strcmp(cmd, "seek")) {
-        int idx, flags, i;
+        int idx, seek_flags, i;
         int64_t ts;
         char tail[2];
 
-        if (sscanf(args, "%i|%"SCNi64"|%i %1s", &idx, &ts, &flags, tail) != 3)
+        if (sscanf(args, "%i|%"SCNi64"|%i %1s", &idx, &ts, &seek_flags, tail) != 3)
             return AVERROR(EINVAL);
         if (idx + 1U > movie->format_ctx->nb_streams)
             return AVERROR(EINVAL);
 
-        ret = av_seek_frame(movie->format_ctx, idx, ts, flags);
+        ret = av_seek_frame(movie->format_ctx, idx, ts, seek_flags);
         if (ret < 0)
             return ret;
 

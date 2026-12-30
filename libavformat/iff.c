@@ -897,15 +897,15 @@ static unsigned get_anim_duration(uint8_t *buf, int size)
     bytestream2_skip(&gb, 4);
     while (bytestream2_get_bytes_left(&gb) > 8) {
         unsigned chunk = bytestream2_get_le32(&gb);
-        unsigned size = bytestream2_get_be32(&gb);
+        unsigned chunk_size = bytestream2_get_be32(&gb);
 
         if (chunk == ID_ANHD) {
-            if (size < 40)
+            if (chunk_size < 40)
                 break;
             bytestream2_skip(&gb, 14);
             return bytestream2_get_be32(&gb);
         } else {
-            bytestream2_skip(&gb, size + size & 1);
+            bytestream2_skip(&gb, chunk_size + chunk_size & 1);
         }
     }
     return 10;
@@ -919,12 +919,12 @@ static int64_t get_sbdy_offset(uint8_t *buf, int size)
     bytestream2_skip(&gb, 4);
     while (bytestream2_get_bytes_left(&gb) > 8) {
         unsigned chunk = bytestream2_get_le32(&gb);
-        unsigned size = bytestream2_get_be32(&gb);
+        unsigned chunk_size = bytestream2_get_be32(&gb);
 
         if (chunk == MKTAG('S','B','D','Y'))
             return bytestream2_tell(&gb);
 
-        bytestream2_skip(&gb, size + size & 1);
+        bytestream2_skip(&gb, chunk_size + chunk_size & 1);
     }
 
     return 0;

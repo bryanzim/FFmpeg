@@ -263,16 +263,16 @@ static inline int ls_decode_line(JLSState *state, MJpegDecodeContext *s,
 
             /* decode full runs while available */
             while (get_bits1(&s->gb)) {
-                int r;
-                r = 1 << ff_log2_run[state->run_index[comp]];
-                if (x + r * stride > w)
-                    r = (w - x) / stride;
-                for (i = 0; i < r; i++) {
+                int run;
+                run = 1 << ff_log2_run[state->run_index[comp]];
+                if (x + run * stride > w)
+                    run = (w - x) / stride;
+                for (i = 0; i < run; i++) {
                     W(dst, x, Ra);
                     x += stride;
                 }
                 /* if EOL reached, we stop decoding */
-                if (r != 1 << ff_log2_run[state->run_index[comp]])
+                if (run != 1 << ff_log2_run[state->run_index[comp]])
                     return 0;
                 if (state->run_index[comp] < 31)
                     state->run_index[comp]++;

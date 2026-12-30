@@ -168,15 +168,15 @@ static av_cold void qdmc_init_static_data(void)
     const uint8_t (*hufftab)[2] = qdmc_hufftab;
     int i;
 
-    for (unsigned i = 0, offset = 0; i < FF_ARRAY_ELEMS(vtable); i++) {
+    for (unsigned vi = 0, offset = 0; vi < FF_ARRAY_ELEMS(vtable); vi++) {
         static VLCElem vlc_buffer[13698];
-        vtable[i].table           = &vlc_buffer[offset];
-        vtable[i].table_allocated = FF_ARRAY_ELEMS(vlc_buffer) - offset;
-        ff_vlc_init_from_lengths(&vtable[i], huff_bits[i], huff_sizes[i],
+        vtable[vi].table           = &vlc_buffer[offset];
+        vtable[vi].table_allocated = FF_ARRAY_ELEMS(vlc_buffer) - offset;
+        ff_vlc_init_from_lengths(&vtable[vi], huff_bits[vi], huff_sizes[vi],
                                  &hufftab[0][1], 2, &hufftab[0][0], 2, 1, -1,
                                  VLC_INIT_LE | VLC_INIT_STATIC_OVERLONG, NULL);
-        hufftab += huff_sizes[i];
-        offset  += vtable[i].table_size;
+        hufftab += huff_sizes[vi];
+        offset  += vtable[vi].table_size;
     }
 
     for (i = 0; i < 512; i++)

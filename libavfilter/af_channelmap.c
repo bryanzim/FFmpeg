@@ -280,17 +280,17 @@ static av_cold int channelmap_init(AVFilterContext *ctx)
     }
 
     if (mode == MAP_NONE) {
-        int i;
+        int ch;
         s->nch = s->output_layout.nb_channels;
 
         s->map = av_malloc_array(s->nch, sizeof(*s->map));
         if (!s->map)
             return AVERROR(ENOMEM);
 
-        for (i = 0; i < s->nch; i++) {
-            s->map[i].in_channel_idx  = i;
-            s->map[i].out_channel_idx = i;
-            s->map[i].out_channel = av_channel_layout_channel_from_index(&s->output_layout, i);
+        for (ch = 0; ch < s->nch; ch++) {
+            s->map[ch].in_channel_idx  = ch;
+            s->map[ch].out_channel_idx = ch;
+            s->map[ch].out_channel = av_channel_layout_channel_from_index(&s->output_layout, ch);
         }
     } else if (s->nch != s->output_layout.nb_channels) {
         char buf[256];

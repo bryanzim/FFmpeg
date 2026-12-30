@@ -90,8 +90,8 @@ int av_cmp_i(AVInteger a, AVInteger b){
     if(v) return (v>>16)|1;
 
     for(i=AV_INTEGER_SIZE-2; i>=0; i--){
-        int v= a.v[i] - b.v[i];
-        if(v) return (v>>16)|1;
+        int diff= a.v[i] - b.v[i];
+        if(diff) return (diff>>16)|1;
     }
     return 0;
 }

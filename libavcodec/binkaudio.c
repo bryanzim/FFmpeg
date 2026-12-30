@@ -270,8 +270,8 @@ static int decode_block(BinkAudioContext *s, float **out, int use_dct,
             coeffs[0] /= 0.5;
             s->tx_fn(s->tx, out[ch + ch_offset], coeffs, sizeof(float));
         } else if (CONFIG_BINKAUDIO_RDFT_DECODER) {
-            for (int i = 2; i < s->frame_len; i += 2)
-                coeffs[i + 1] *= -1;
+            for (int n = 2; n < s->frame_len; n += 2)
+                coeffs[n + 1] *= -1;
 
             coeffs[s->frame_len + 0] = coeffs[1];
             coeffs[s->frame_len + 1] = coeffs[1] = 0;
@@ -280,13 +280,13 @@ static int decode_block(BinkAudioContext *s, float **out, int use_dct,
     }
 
     for (ch = 0; ch < channels; ch++) {
-        int j;
+        int pos;
         int count = s->overlap_len * channels;
         if (!s->first) {
-            j = ch;
-            for (i = 0; i < s->overlap_len; i++, j += channels)
-                out[ch + ch_offset][i] = (s->previous[ch + ch_offset][i] * (count - j) +
-                                                  out[ch + ch_offset][i] *          j) / count;
+            pos = ch;
+            for (i = 0; i < s->overlap_len; i++, pos += channels)
+                out[ch + ch_offset][i] = (s->previous[ch + ch_offset][i] * (count - pos) +
+                                                  out[ch + ch_offset][i] *          pos) / count;
         }
         memcpy(s->previous[ch + ch_offset], &out[ch + ch_offset][s->frame_len - s->overlap_len],
                s->overlap_len * sizeof(*s->previous[ch + ch_offset]));

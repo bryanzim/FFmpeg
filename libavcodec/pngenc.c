@@ -824,13 +824,13 @@ static int apng_do_inverse_blend(AVFrame *output, const AVFrame *input,
                 // APNG_BLEND_OP_SOURCE blending
                 switch (input->format) {
                 case AV_PIX_FMT_RGBA64BE:
-                    if (((uint16_t*)foreground)[3] == 0xffff ||
+                    if (((const uint16_t*)foreground)[3] == 0xffff ||
                         ((uint16_t*)background)[3] == 0)
                         break;
                     return -1;
 
                 case AV_PIX_FMT_YA16BE:
-                    if (((uint16_t*)foreground)[1] == 0xffff ||
+                    if (((const uint16_t*)foreground)[1] == 0xffff ||
                         ((uint16_t*)background)[1] == 0)
                         break;
                     return -1;

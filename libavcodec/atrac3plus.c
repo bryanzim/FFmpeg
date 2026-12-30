@@ -79,17 +79,17 @@ av_cold void ff_atrac3p_init_vlcs(void)
     const uint8_t *xlats;
 
     xlats = atrac3p_wl_ct_xlats;
-    for (int i = 0; i < 4; i++) {
-        build_canonical_huff(atrac3p_wl_cbs[i], &xlats,
-                             &tab_offset, &wl_vlc_tabs[i]);
-        build_canonical_huff(atrac3p_ct_cbs[i], &xlats,
-                             &tab_offset, &ct_vlc_tabs[i]);
+    for (int wl = 0; wl < 4; wl++) {
+        build_canonical_huff(atrac3p_wl_cbs[wl], &xlats,
+                             &tab_offset, &wl_vlc_tabs[wl]);
+        build_canonical_huff(atrac3p_ct_cbs[wl], &xlats,
+                             &tab_offset, &ct_vlc_tabs[wl]);
     }
 
     xlats = atrac3p_sf_xlats;
-    for (int i = 0; i < 8; i++)
-        build_canonical_huff(atrac3p_sf_cbs[i], &xlats,
-                             &tab_offset, &sf_vlc_tabs[i]);
+    for (int sf = 0; sf < 8; sf++)
+        build_canonical_huff(atrac3p_sf_cbs[sf], &xlats,
+                             &tab_offset, &sf_vlc_tabs[sf]);
 
     /* build huffman tables for spectrum decoding */
     xlats = atrac3p_spectra_xlats;

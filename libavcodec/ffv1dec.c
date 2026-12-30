@@ -351,8 +351,8 @@ static int decode_remap(FFV1Context *f, FFV1SliceContext *sc)
 
         if (mul_count > 4096U)
             return AVERROR_INVALIDDATA;
-        for (int i = 0; i<mul_count; i++) {
-            mul[i] = -1;
+        for (int m = 0; m<mul_count; m++) {
+            mul[m] = -1;
 
         }
         mul[mul_count] = 1;

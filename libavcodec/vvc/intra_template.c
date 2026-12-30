@@ -37,11 +37,11 @@ static av_always_inline void FUNC(cclm_linear_pred)(VVCFrameContext *fc, const i
         const int y = y0 >> sps->vshift[c_idx];
         const ptrdiff_t stride = fc->frame->linesize[c_idx] / sizeof(pixel);
         pixel *src = (pixel*)fc->frame->data[c_idx] + x + y * stride;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                const int dsy = pdsy[y * w + x];
+        for (int yy = 0; yy < h; yy++) {
+            for (int xx = 0; xx < w; xx++) {
+                const int dsy = pdsy[yy * w + xx];
                 const int pred = ((dsy * a[i]) >> k[i]) + b[i];
-                POS(x, y) = CLIP(pred);
+                POS(xx, yy) = CLIP(pred);
             }
         }
     }
@@ -523,16 +523,16 @@ do {                                  \
 
     av_assume(ref_line >= -4);
 
-    for (int i = -1; i >= ref_line; i--) {
+    for (int ri = -1; ri >= ref_line; ri--) {
         if (cand_up_left) {
-            left[i] = POS(ref_line, i);
-            top[i]  = POS(i, ref_line);
+            left[ri] = POS(ref_line, ri);
+            top[ri]  = POS(ri, ref_line);
         } else if (left_available) {
-            left[i] = top[i] = left[0];
+            left[ri] = top[ri] = left[0];
         } else if (top_available) {
-            left[i] = top[i] = top[0];
+            left[ri] = top[ri] = top[0];
         } else {
-            left[i] = top[i] = 1 << (BIT_DEPTH - 1);
+            left[ri] = top[ri] = 1 << (BIT_DEPTH - 1);
         }
     }
 
@@ -561,24 +561,24 @@ do {                                  \
             if (mode >= INTRA_DIAG) {
                 if (intra_pred_angle < 0) {
                     pixel *p = top - (ref_idx + 1);
-                    for (int x = -h; x < 0; x++) {
-                        const int idx = -1 - ref_idx + FFMIN((x*inv_angle + 256) >> 9, h);
-                        p[x] = left[idx];
+                    for (int xx = -h; xx < 0; xx++) {
+                        const int idx = -1 - ref_idx + FFMIN((xx*inv_angle + 256) >> 9, h);
+                        p[xx] = left[idx];
                     }
                 } else {
-                    for (int i = refw; i <= refw + FFMAX(1, w/h) * ref_idx + 1; i++)
-                        top[i] = top[refw - 1];
+                    for (int ri = refw; ri <= refw + FFMAX(1, w/h) * ref_idx + 1; ri++)
+                        top[ri] = top[refw - 1];
                 }
             } else {
                 if (intra_pred_angle < 0) {
                     pixel *p = left - (ref_idx + 1);
-                    for (int x = -w; x < 0; x++) {
-                        const int idx = -1 - ref_idx + FFMIN((x*inv_angle + 256) >> 9, w);
-                        p[x] = top[idx];
+                    for (int xx = -w; xx < 0; xx++) {
+                        const int idx = -1 - ref_idx + FFMIN((xx*inv_angle + 256) >> 9, w);
+                        p[xx] = top[idx];
                     }
                 } else {
-                    for (int i = refh; i <= refh + FFMAX(1, h/w) * ref_idx + 1; i++)
-                        left[i] = left[refh - 1];
+                    for (int ri = refh; ri <= refh + FFMAX(1, h/w) * ref_idx + 1; ri++)
+                        left[ri] = left[refh - 1];
                 }
             }
         }

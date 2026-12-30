@@ -399,7 +399,7 @@ static void adpcm_compress_trellis(AVCodecContext *avctx,
                     int d;\
                     uint32_t ssd;\
                     int pos;\
-                    TrellisNode *u;\
+                    TrellisNode *node;\
                     uint8_t *h;\
                     dec_sample = av_clip_int16(dec_sample);\
                     d = sample - dec_sample;\
@@ -436,19 +436,19 @@ static void adpcm_compress_trellis(AVCodecContext *avctx,
                         heap_pos++;\
                     }\
                     *h = generation;\
-                    u  = nodes_next[pos];\
-                    if (!u) {\
+                    node  = nodes_next[pos];\
+                    if (!node) {\
                         av_assert1(pathn < FREEZE_INTERVAL << avctx->trellis);\
-                        u = t++;\
-                        nodes_next[pos] = u;\
-                        u->path = pathn++;\
+                        node = t++;\
+                        nodes_next[pos] = node;\
+                        node->path = pathn++;\
                     }\
-                    u->ssd  = ssd;\
-                    u->step = STEP_INDEX;\
-                    u->sample2 = nodes[j]->sample1;\
-                    u->sample1 = dec_sample;\
-                    paths[u->path].nibble = nibble;\
-                    paths[u->path].prev   = nodes[j]->path;\
+                    node->ssd  = ssd;\
+                    node->step = STEP_INDEX;\
+                    node->sample2 = nodes[j]->sample1;\
+                    node->sample1 = dec_sample;\
+                    paths[node->path].nibble = nibble;\
+                    paths[node->path].prev   = nodes[j]->path;\
                     /* Sift the newly inserted node up in the heap to \
                      * restore the heap property. */\
                     while (pos > 0) {\

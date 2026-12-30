@@ -732,14 +732,14 @@ SEI_FUNC(film_grain_characteristics, (CodedBitstreamContext *ctx, RWContext *rw,
     if (!sps) {
         // If there is exactly one possible SPS but it is not yet active
         // then just assume that it should be the active one.
-        int i, k = -1;
-        for (i = 0; i < H264_MAX_SPS_COUNT; i++) {
-            if (h264->sps[i]) {
+        int sps_i, k = -1;
+        for (sps_i = 0; sps_i < H264_MAX_SPS_COUNT; sps_i++) {
+            if (h264->sps[sps_i]) {
                 if (k >= 0) {
                     k = -1;
                     break;
                 }
-                k = i;
+                k = sps_i;
             }
         }
         if (k >= 0)

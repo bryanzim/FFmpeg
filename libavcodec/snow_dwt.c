@@ -812,9 +812,9 @@ static inline int w_c(MPVEncContext *v, const uint8_t *pix1, const uint8_t *pix2
 
             for (i = 0; i < size; i++)
                 for (j = 0; j < size; j++) {
-                    int v = tmp[sx + sy + i * stride + j] *
+                    int coeff = tmp[sx + sy + i * stride + j] *
                             scale[type][dec_count - 3][level][ori];
-                    s += FFABS(v);
+                    s += FFABS(coeff);
                 }
         }
     av_assert1(s >= 0);

@@ -140,17 +140,17 @@ static void rescale(GDVContext *gdv, uint8_t *dst, int w, int h, int scale_v, in
 
     if (gdv->scale_v) {
         for (j = 0; j < h; j++) {
-            int y = h - j - 1;
-            uint8_t *dst1 = dst + PREAMBLE_SIZE + y * w;
-            uint8_t *src1 = dst + PREAMBLE_SIZE + (y>>!!gdv->scale_h) * (w>>1);
+            int yy = h - j - 1;
+            uint8_t *dst1 = dst + PREAMBLE_SIZE + yy * w;
+            uint8_t *src1 = dst + PREAMBLE_SIZE + (yy>>!!gdv->scale_h) * (w>>1);
 
             scaleup_rev(dst1, src1, w);
         }
     } else if (gdv->scale_h) {
         for (j = 0; j < h; j++) {
-            int y = h - j - 1;
-            uint8_t *dst1 = dst + PREAMBLE_SIZE + y * w;
-            uint8_t *src1 = dst + PREAMBLE_SIZE + (y>>1) * w;
+            int yy = h - j - 1;
+            uint8_t *dst1 = dst + PREAMBLE_SIZE + yy * w;
+            uint8_t *src1 = dst + PREAMBLE_SIZE + (yy>>1) * w;
             memcpy(dst1, src1, w);
         }
     }

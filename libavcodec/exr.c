@@ -1055,7 +1055,7 @@ static int dwa_uncompress(const EXRContext *s, const uint8_t *src, int compresse
 
     if (ac_size > 0) {
         unsigned long dest_len;
-        GetByteContext agb = gb;
+        GetByteContext ac_gb = gb;
 
         if (ac_count > 3LL * td->xsize * s->scan_lines_per_block)
             return AVERROR_INVALIDDATA;
@@ -1068,12 +1068,12 @@ static int dwa_uncompress(const EXRContext *s, const uint8_t *src, int compresse
 
         switch (ac_compression) {
         case 0:
-            ret = huf_uncompress(s, td, &agb, (int16_t *)td->ac_data, ac_count);
+            ret = huf_uncompress(s, td, &ac_gb, (int16_t *)td->ac_data, ac_count);
             if (ret < 0)
                 return ret;
             break;
         case 1:
-            if (uncompress(td->ac_data, &dest_len, agb.buffer, ac_size) != Z_OK ||
+            if (uncompress(td->ac_data, &dest_len, ac_gb.buffer, ac_size) != Z_OK ||
                 dest_len != ac_count * 2LL)
                 return AVERROR_INVALIDDATA;
             break;
@@ -1086,7 +1086,7 @@ static int dwa_uncompress(const EXRContext *s, const uint8_t *src, int compresse
 
     {
         unsigned long dest_len;
-        GetByteContext agb = gb;
+        GetByteContext dc_gb = gb;
 
         if (dc_count != dc_w * dc_h * 3)
             return AVERROR_INVALIDDATA;
@@ -1097,7 +1097,7 @@ static int dwa_uncompress(const EXRContext *s, const uint8_t *src, int compresse
         if (!td->dc_data)
             return AVERROR(ENOMEM);
 
-        if (uncompress(td->dc_data + FFALIGN(dest_len, 64), &dest_len, agb.buffer, dc_size) != Z_OK ||
+        if (uncompress(td->dc_data + FFALIGN(dest_len, 64), &dest_len, dc_gb.buffer, dc_size) != Z_OK ||
             (dest_len != dc_count * 2LL))
             return AVERROR_INVALIDDATA;
 
@@ -1440,7 +1440,7 @@ static int decode_block(AVCodecContext *avctx, void *tdata,
             ptr = p->data[plane] + window_ymin * p->linesize[plane] + (window_xmin * step) + s->desc->comp[c].offset;
 
             for (i = 0; i < ysize; i++, ptr += p->linesize[plane]) {
-                const uint8_t *src = channel_buffer[c];
+                const uint8_t *chan_src = channel_buffer[c];
                 uint8_t *ptr_x = ptr + window_xoffset * step;
 
                 // Zero out the start if xmin is not 0
@@ -1449,12 +1449,12 @@ static int decode_block(AVCodecContext *avctx, void *tdata,
 
                 if (s->pixel_type == EXR_FLOAT) {
                     // 32-bit
-                    for (int x = 0; x < xsize; x++, ptr_x += step)
-                        AV_WN32A(ptr_x, bytestream_get_le32(&src));
+                    for (int px = 0; px < xsize; px++, ptr_x += step)
+                        AV_WN32A(ptr_x, bytestream_get_le32(&chan_src));
                 } else if (s->pixel_type == EXR_HALF) {
                     // 16-bit
-                    for (int x = 0; x < xsize; x++, ptr_x += step)
-                        AV_WN16A(ptr_x, bytestream_get_le16(&src));
+                    for (int px = 0; px < xsize; px++, ptr_x += step)
+                        AV_WN16A(ptr_x, bytestream_get_le16(&chan_src));
                 }
 
                 // Zero out the end if xmax+1 is not w
@@ -2102,8 +2102,8 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *picture,
 
     if (s->compression == EXR_DWAA ||
         s->compression == EXR_DWAB) {
-        for (int i = 0; i<s->nb_channels; i++) {
-            EXRChannel *channel = &s->channels[i];
+        for (int ch = 0; ch < s->nb_channels; ch++) {
+            EXRChannel *channel = &s->channels[ch];
             if (channel->pixel_type != s->pixel_type) {
                 avpriv_request_sample(s->avctx, "mixed pixel type DWA");
                 return AVERROR_PATCHWELCOME;

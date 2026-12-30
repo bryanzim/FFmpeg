@@ -388,10 +388,10 @@ int ff_img_read_packet(AVFormatContext *s1, AVPacket *pkt)
             av_bprintf(&filename, "%s", s->globstate.gl_pathv[s->img_number]);
 #endif
         } else {
-            int ret = ff_bprint_get_frame_filename(&filename, s1->url, s->img_number, 0);
-            if (ret < 0) {
+            int filename_ret = ff_bprint_get_frame_filename(&filename, s1->url, s->img_number, 0);
+            if (filename_ret < 0) {
                 av_bprint_finalize(&filename, NULL);
-                return ret;
+                return filename_ret;
             }
         }
         if (!av_bprint_is_complete(&filename)) {
@@ -425,18 +425,18 @@ int ff_img_read_packet(AVFormatContext *s1, AVPacket *pkt)
             const AVInputFormat *fmt;
             void *opaque = NULL;
             uint8_t header[PROBE_BUF_MIN + AVPROBE_PADDING_SIZE];
-            int ret;
+            int header_ret;
             int score_max = 0;
 
-            ret = avio_read(f[0], header, PROBE_BUF_MIN);
-            if (ret < 0) {
+            header_ret = avio_read(f[0], header, PROBE_BUF_MIN);
+            if (header_ret < 0) {
                 av_bprint_finalize(&filename, NULL);
-                return ret;
+                return header_ret;
             }
-            memset(header + ret, 0, sizeof(header) - ret);
-            avio_skip(f[0], -ret);
+            memset(header + header_ret, 0, sizeof(header) - header_ret);
+            avio_skip(f[0], -header_ret);
             pd.buf = header;
-            pd.buf_size = ret;
+            pd.buf_size = header_ret;
             pd.filename = filename.str;
 
             /* Only consider image demuxers, so that other formats claiming
@@ -473,11 +473,11 @@ int ff_img_read_packet(AVFormatContext *s1, AVPacket *pkt)
     }
 
     int total_size = 0;
-    for (int i = 0; i < 3; i++) {
-        if ((uint64_t)size[i] > INT_MAX - total_size)
+    for (int plane = 0; plane < 3; plane++) {
+        if ((uint64_t)size[plane] > INT_MAX - total_size)
             return AVERROR_INVALIDDATA;
 
-        total_size += size[i];
+        total_size += size[plane];
     }
 
     res = av_new_packet(pkt, total_size);

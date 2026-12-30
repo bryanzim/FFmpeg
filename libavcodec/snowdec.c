@@ -709,7 +709,7 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *picture,
         int mb_y;
         DWTCompose cs[MAX_DECOMPOSITIONS];
         int yd=0, yq=0;
-        int y;
+        int yy;
         int end_y;
 
         ff_spatial_idwt_buffered_init(cs, &s->sb, w, h, 1, s->spatial_decomposition_type, s->spatial_decomposition_count);
@@ -727,30 +727,30 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *picture,
                 for(orientation=level ? 1 : 0; orientation<4; orientation++){
                     SubBand *b= &p->band[level][orientation];
                     int start_y;
-                    int end_y;
+                    int slice_end_y;
                     int our_mb_start = mb_y;
                     int our_mb_end = (mb_y + 1);
                     const int extra= 3;
                     start_y = (mb_y ? ((block_h * our_mb_start) >> (s->spatial_decomposition_count - level)) + s->spatial_decomposition_count - level + extra: 0);
-                    end_y = (((block_h * our_mb_end) >> (s->spatial_decomposition_count - level)) + s->spatial_decomposition_count - level + extra);
+                    slice_end_y = (((block_h * our_mb_end) >> (s->spatial_decomposition_count - level)) + s->spatial_decomposition_count - level + extra);
                     if (!(s->keyframe || s->avctx->debug&512)){
                         start_y = FFMAX(0, start_y - (block_h >> (1+s->spatial_decomposition_count - level)));
-                        end_y = FFMAX(0, end_y - (block_h >> (1+s->spatial_decomposition_count - level)));
+                        slice_end_y = FFMAX(0, slice_end_y - (block_h >> (1+s->spatial_decomposition_count - level)));
                     }
                     start_y = FFMIN(b->height, start_y);
-                    end_y = FFMIN(b->height, end_y);
+                    slice_end_y = FFMIN(b->height, slice_end_y);
 
-                    if (start_y != end_y){
+                    if (start_y != slice_end_y){
                         if (orientation == 0){
                             SubBand * correlate_band = &p->band[0][0];
-                            int correlate_end_y = FFMIN(b->height, end_y + 1);
+                            int correlate_end_y = FFMIN(b->height, slice_end_y + 1);
                             int correlate_start_y = FFMIN(b->height, (start_y ? start_y + 1 : 0));
                             decode_subband_slice_buffered(s, correlate_band, &s->sb, correlate_start_y, correlate_end_y, decode_state[0][0]);
                             correlate_slice_buffered(s, &s->sb, correlate_band, correlate_band->ibuf, correlate_band->stride, 1, 0, correlate_start_y, correlate_end_y);
-                            dequantize_slice_buffered(s, &s->sb, correlate_band, correlate_band->ibuf, correlate_band->stride, start_y, end_y);
+                            dequantize_slice_buffered(s, &s->sb, correlate_band, correlate_band->ibuf, correlate_band->stride, start_y, slice_end_y);
                         }
                         else
-                            decode_subband_slice_buffered(s, b, &s->sb, start_y, end_y, decode_state[level][orientation]);
+                            decode_subband_slice_buffered(s, b, &s->sb, start_y, slice_end_y, decode_state[level][orientation]);
                     }
                 }
             }
@@ -770,10 +770,10 @@ static int decode_frame(AVCodecContext *avctx, AVFrame *picture,
 
             predict_slice_buffered(s, &s->sb, s->spatial_idwt_buffer, plane_index, 1, mb_y);
 
-            y = FFMIN(p->height, slice_starty);
+            yy = FFMIN(p->height, slice_starty);
             end_y = FFMIN(p->height, slice_h);
-            while(y < end_y)
-                ff_slice_buffer_release(&s->sb, y++);
+            while(yy < end_y)
+                ff_slice_buffer_release(&s->sb, yy++);
         }
 
         ff_slice_buffer_flush(&s->sb);

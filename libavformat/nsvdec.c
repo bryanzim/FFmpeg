@@ -425,7 +425,7 @@ static int nsv_parse_NSVs_header(AVFormatContext *s)
         nsv->vwidth = vwidth;
         nsv->vheight = vwidth;
         if (vtag != T_NONE) {
-            int i;
+            int entry;
             st = avformat_new_stream(s, NULL);
             if (!st)
                 goto fail;
@@ -446,13 +446,13 @@ static int nsv_parse_NSVs_header(AVFormatContext *s)
             st->start_time = 0;
             st->duration = av_rescale(nsv->duration, framerate.num, 1000*framerate.den);
 
-            for(i=0;i<nsv->index_entries;i++) {
+            for(entry=0;entry<nsv->index_entries;entry++) {
                 if(nsv->nsvs_timestamps) {
-                    av_add_index_entry(st, nsv->nsvs_file_offset[i], nsv->nsvs_timestamps[i],
+                    av_add_index_entry(st, nsv->nsvs_file_offset[entry], nsv->nsvs_timestamps[entry],
                                        0, 0, AVINDEX_KEYFRAME);
                 } else {
-                    int64_t ts = av_rescale(i*nsv->duration/nsv->index_entries, framerate.num, 1000*framerate.den);
-                    av_add_index_entry(st, nsv->nsvs_file_offset[i], ts, 0, 0, AVINDEX_KEYFRAME);
+                    int64_t ts = av_rescale(entry*nsv->duration/nsv->index_entries, framerate.num, 1000*framerate.den);
+                    av_add_index_entry(st, nsv->nsvs_file_offset[entry], ts, 0, 0, AVINDEX_KEYFRAME);
                 }
             }
         }

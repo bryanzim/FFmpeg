@@ -1100,15 +1100,15 @@ static int g723_1_decode_frame(AVCodecContext *avctx, AVFrame *frame,
                     memset(p->audio + LPC_ORDER, 0,
                            FRAME_LEN * sizeof(*p->audio));
                 } else {
-                    int16_t *buf = p->audio + LPC_ORDER;
+                    int16_t *audio_buf = p->audio + LPC_ORDER;
 
                     /* Regenerate frame */
-                    residual_interp(p->excitation, buf, p->interp_index,
+                    residual_interp(p->excitation, audio_buf, p->interp_index,
                                     p->interp_gain, &p->random_seed);
 
                     /* Save the excitation for the next frame */
                     if (p->interp_index)
-                        memcpy(p->prev_excitation, buf + (FRAME_LEN - PITCH_MAX),
+                        memcpy(p->prev_excitation, audio_buf + (FRAME_LEN - PITCH_MAX),
                                PITCH_MAX * sizeof(*p->excitation));
                     else
                         memset(p->prev_excitation, 0,

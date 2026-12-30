@@ -516,9 +516,9 @@ static int pps_single_slice_per_subpic(VVCPPS *pps, const VVCSPS *sps, int *off)
             return ret;
     } else {
         for (int i = 0; i < pps->r->pps_num_slices_in_pic_minus1 + 1; i++) {
-            const int ret = pps_subpic_slice(pps, sps, i, off);
-            if (ret < 0)
-                return ret;
+            const int slice_ret = pps_subpic_slice(pps, sps, i, off);
+            if (slice_ret < 0)
+                return slice_ret;
         }
     }
     return 0;
@@ -846,9 +846,9 @@ static int lmcs_derive_lut(VVCLMCS *lmcs, const H266RawAPS *rlmcs, const H266Raw
     lmcs->max_bin_idx = LMCS_MAX_BIN_SIZE - 1 - rlmcs->lmcs_delta_max_bin_idx;
 
     memset(cw, 0, sizeof(cw));
-    for (int i = lmcs->min_bin_idx; i <= lmcs->max_bin_idx; i++) {
-        cw[i] = org_cw + (1 - 2 * rlmcs->lmcs_delta_sign_cw_flag[i]) * rlmcs->lmcs_delta_abs_cw[i];
-        sum_cw += cw[i];
+    for (int bin = lmcs->min_bin_idx; bin <= lmcs->max_bin_idx; bin++) {
+        cw[bin] = org_cw + (1 - 2 * rlmcs->lmcs_delta_sign_cw_flag[bin]) * rlmcs->lmcs_delta_abs_cw[bin];
+        sum_cw += cw[bin];
     }
     if (sum_cw > (1 << bit_depth) - 1)
         return AVERROR_INVALIDDATA;

@@ -300,7 +300,7 @@ static int extradata2psets_hevc(AVFormatContext *fmt, const AVCodecParameters *p
     num_arrays = extradata[22];
     pos = 23;
     for (i = 0; i < num_arrays; i++) {
-        int num_nalus, nalu_type;
+        int array_nalus, nalu_type;
         if (pos + 3 > extradata_size)
             goto err;
         nalu_type = extradata[pos] & 0x3f;
@@ -312,9 +312,9 @@ static int extradata2psets_hevc(AVFormatContext *fmt, const AVCodecParameters *p
             ps_pos[1] = pos;
         else if (nalu_type == 34) // PPS
             ps_pos[2] = pos;
-        num_nalus = AV_RB16(&extradata[pos + 1]);
+        array_nalus = AV_RB16(&extradata[pos + 1]);
         pos += 3;
-        for (j = 0; j < num_nalus; j++) {
+        for (j = 0; j < array_nalus; j++) {
             int len;
             if (pos + 2 > extradata_size)
                 goto err;

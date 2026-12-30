@@ -153,7 +153,7 @@ static int blur_plane##bits(AVFilterContext *ctx,              \
     const int rptr_linesize = rrptr_linesize / (bits / 8);     \
     const type *rptr = ((const type *)rrptr) + slice_start * rptr_linesize; \
     type *dst = ((type *)ddst) + slice_start * dst_linesize;   \
-    const stype *ptr = (stype *)pptr;                          \
+    const stype *ptr = (const stype *)pptr;                    \
     const float minr = 2.f * s->min_radius + 1.f;              \
     const float maxr = 2.f * s->max_radius + 1.f;              \
     const float scaler = (maxr - minr) / ((1 << ddepth) - 1);  \

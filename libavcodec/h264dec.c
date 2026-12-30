@@ -936,8 +936,8 @@ end:
             ff_h264_set_erpic(&h->er.last_pic, &h->last_pic_for_ec);
             sl->ref_list[0][0].parent = &h->last_pic_for_ec;
             memcpy(sl->ref_list[0][0].data, h->last_pic_for_ec.f->data, sizeof(sl->ref_list[0][0].data));
-            for (int i = 0; i < FF_ARRAY_ELEMS(sl->ref_list[0][0].linesize); i++)
-                sl->ref_list[0][0].linesize[i] = h->last_pic_for_ec.f->linesize[i];
+            for (int ls = 0; ls < FF_ARRAY_ELEMS(sl->ref_list[0][0].linesize); ls++)
+                sl->ref_list[0][0].linesize[ls] = h->last_pic_for_ec.f->linesize[ls];
             sl->ref_list[0][0].reference = h->last_pic_for_ec.reference;
         } else if (sl->ref_count[0]) {
             ff_h264_set_erpic(&h->er.last_pic, sl->ref_list[0][0].parent);

@@ -251,7 +251,7 @@ static int qpel_motion_search(MPVEncContext *const s,
         const int l= score_map[(index- 1                 )&(ME_MAP_SIZE-1)];
         const int r= score_map[(index+ 1                 )&(ME_MAP_SIZE-1)];
         const int b= score_map[(index+(1<<ME_MAP_SHIFT)  )&(ME_MAP_SIZE-1)];
-        const int c= score_map[(index                    )&(ME_MAP_SIZE-1)];
+        const int cscore= score_map[(index                    )&(ME_MAP_SIZE-1)];
         int best[8];
         int best_pos[8][2];
 
@@ -266,10 +266,10 @@ static int qpel_motion_search(MPVEncContext *const s,
                 for(nx= -3; nx <= 3; nx++){
                     //FIXME this could overflow (unlikely though)
                     const int64_t t2= nx*nx*(tr + tl - 2*t) + 4*nx*(tr-tl) + 32*t;
-                    const int64_t c2= nx*nx*( r +  l - 2*c) + 4*nx*( r- l) + 32*c;
+                    const int64_t c2= nx*nx*( r +  l - 2*cscore) + 4*nx*( r- l) + 32*cscore;
                     const int64_t b2= nx*nx*(br + bl - 2*b) + 4*nx*(br-bl) + 32*b;
                     int score= (ny*ny*(b2 + t2 - 2*c2) + 4*ny*(b2 - t2) + 32*c2 + 512)>>10;
-                    int i;
+                    int k;
 
                     if((nx&3)==0 && (ny&3)==0) continue;
 
@@ -278,13 +278,13 @@ static int qpel_motion_search(MPVEncContext *const s,
 //                    if(nx&1) score-=1024*c->penalty_factor;
 //                    if(ny&1) score-=1024*c->penalty_factor;
 
-                    for(i=0; i<8; i++){
-                        if(score < best[i]){
-                            memmove(&best[i+1], &best[i], sizeof(int)*(7-i));
-                            memmove(&best_pos[i + 1], &best_pos[i], sizeof(*best_pos) * (7 - i));
-                            best[i]= score;
-                            best_pos[i][0]= nx + 4*mx;
-                            best_pos[i][1]= ny + 4*my;
+                    for(k=0; k<8; k++){
+                        if(score < best[k]){
+                            memmove(&best[k+1], &best[k], sizeof(int)*(7-k));
+                            memmove(&best_pos[k + 1], &best_pos[k], sizeof(*best_pos) * (7 - k));
+                            best[k]= score;
+                            best_pos[k][0]= nx + 4*mx;
+                            best_pos[k][1]= ny + 4*my;
                             break;
                         }
                     }
@@ -294,9 +294,9 @@ static int qpel_motion_search(MPVEncContext *const s,
             int tl;
             //FIXME this could overflow (unlikely though)
             const int cx = 4*(r - l);
-            const int cx2= r + l - 2*c;
+            const int cx2= r + l - 2*cscore;
             const int cy = 4*(b - t);
-            const int cy2= b + t - 2*c;
+            const int cy2= b + t - 2*cscore;
             int cxy;
 
             if (map[(index - (1 << ME_MAP_SHIFT) - 1) & (ME_MAP_SIZE - 1)] ==
@@ -306,19 +306,19 @@ static int qpel_motion_search(MPVEncContext *const s,
                 tl= cmp(s, mx-1, my-1, 0, 0, size, h, ref_index, src_index, cmpf, chroma_cmpf, flags);//FIXME wrong if chroma me is different
             }
 
-            cxy= 2*tl + (cx + cy)/4 - (cx2 + cy2) - 2*c;
+            cxy= 2*tl + (cx + cy)/4 - (cx2 + cy2) - 2*cscore;
 
-            av_assert2(16*cx2 + 4*cx + 32*c == 32*r);
-            av_assert2(16*cx2 - 4*cx + 32*c == 32*l);
-            av_assert2(16*cy2 + 4*cy + 32*c == 32*b);
-            av_assert2(16*cy2 - 4*cy + 32*c == 32*t);
-            av_assert2(16*cxy + 16*cy2 + 16*cx2 - 4*cy - 4*cx + 32*c == 32*tl);
+            av_assert2(16*cx2 + 4*cx + 32*cscore == 32*r);
+            av_assert2(16*cx2 - 4*cx + 32*cscore == 32*l);
+            av_assert2(16*cy2 + 4*cy + 32*cscore == 32*b);
+            av_assert2(16*cy2 - 4*cy + 32*cscore == 32*t);
+            av_assert2(16*cxy + 16*cy2 + 16*cx2 - 4*cy - 4*cx + 32*cscore == 32*tl);
 
             for(ny= -3; ny <= 3; ny++){
                 for(nx= -3; nx <= 3; nx++){
                     //FIXME this could overflow (unlikely though)
-                    int score= ny*nx*cxy + nx*nx*cx2 + ny*ny*cy2 + nx*cx + ny*cy + 32*c; //FIXME factor
-                    int i;
+                    int score= ny*nx*cxy + nx*nx*cx2 + ny*ny*cy2 + nx*cx + ny*cy + 32*cscore; //FIXME factor
+                    int k;
 
                     if((nx&3)==0 && (ny&3)==0) continue;
 
@@ -326,13 +326,13 @@ static int qpel_motion_search(MPVEncContext *const s,
 //                    if(nx&1) score-=32*c->penalty_factor;
   //                  if(ny&1) score-=32*c->penalty_factor;
 
-                    for(i=0; i<8; i++){
-                        if(score < best[i]){
-                            memmove(&best[i+1], &best[i], sizeof(int)*(7-i));
-                            memmove(best_pos[i + 1], best_pos[i], sizeof(best_pos[0]) * (7 - i));
-                            best[i]= score;
-                            best_pos[i][0]= nx + 4*mx;
-                            best_pos[i][1]= ny + 4*my;
+                    for(k=0; k<8; k++){
+                        if(score < best[k]){
+                            memmove(&best[k+1], &best[k], sizeof(int)*(7-k));
+                            memmove(best_pos[k + 1], best_pos[k], sizeof(best_pos[0]) * (7 - k));
+                            best[k]= score;
+                            best_pos[k][0]= nx + 4*mx;
+                            best_pos[k][1]= ny + 4*my;
                             break;
                         }
                     }
@@ -660,16 +660,16 @@ static int full_search(MPVEncContext *const s, int *best, int dmin,
         score_map[index]= d;\
         d += (mv_penalty[((ax)<<shift)-pred_x] + mv_penalty[((ay)<<shift)-pred_y])*penalty_factor;\
         if(d < minima[minima_count-1].height){\
-            int j=0;\
+            int min_j=0;\
             \
-            while(d >= minima[j].height) j++;\
+            while(d >= minima[min_j].height) min_j++;\
 \
-            memmove(&minima [j+1], &minima [j], (minima_count - j - 1)*sizeof(Minima));\
+            memmove(&minima [min_j+1], &minima [min_j], (minima_count - min_j - 1)*sizeof(Minima));\
 \
-            minima[j].checked= 0;\
-            minima[j].height= d;\
-            minima[j].x= ax;\
-            minima[j].y= ay;\
+            minima[min_j].checked= 0;\
+            minima[min_j].height= d;\
+            minima[min_j].x= ax;\
+            minima[min_j].y= ay;\
             \
             i=-1;\
             continue;\

@@ -89,11 +89,11 @@ static av_cold int init(AVFilterContext *ctx)
         if (all) {
             s->map[i] = i;
         } else {
-            char buf[128];
-            av_channel_layout_describe(&s->channel_layout, buf, sizeof(buf));
+            char layout_buf[128];
+            av_channel_layout_describe(&s->channel_layout, layout_buf, sizeof(layout_buf));
             if ((ret = av_channel_layout_index_from_channel(&s->channel_layout, channel)) < 0) {
                 av_log(ctx, AV_LOG_ERROR, "Channel name '%s' not present in channel layout '%s'.\n",
-                       pad.name, buf);
+                       pad.name, layout_buf);
                 av_freep(&pad.name);
                 goto fail;
             }

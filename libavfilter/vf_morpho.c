@@ -557,8 +557,8 @@ static int init_chordset(chord_set *chords)
 static int comp_chord_length(const void *p, const void *q)
 {
     chord a, b;
-    a = *((chord *)p);
-    b = *((chord *)q);
+    a = *((const chord *)p);
+    b = *((const chord *)q);
 
     return (a.l > b.l) - (a.l < b.l);
 }
@@ -566,8 +566,8 @@ static int comp_chord_length(const void *p, const void *q)
 static int comp_chord(const void *p, const void *q)
 {
     chord a, b;
-    a = *((chord *)p);
-    b = *((chord *)q);
+    a = *((const chord *)p);
+    b = *((const chord *)q);
 
     return (a.y > b.y) - (a.y < b.y);
 }

@@ -497,10 +497,10 @@ static int decode_residual(const H264Context *h, H264SliceContext *sl,
         //remaining coefficients have suffix_length > 0
         for(i=trailing_ones+1;i<total_coeff;i++) {
             static const unsigned int suffix_limit[7] = {0,3,6,12,24,48,INT_MAX };
-            int bitsi= show_bits(gb, LEVEL_TAB_BITS);
-            level_code= cavlc_level_tab[suffix_length][bitsi][0];
+            int level_bits= show_bits(gb, LEVEL_TAB_BITS);
+            level_code= cavlc_level_tab[suffix_length][level_bits][0];
 
-            skip_bits(gb, cavlc_level_tab[suffix_length][bitsi][1]);
+            skip_bits(gb, cavlc_level_tab[suffix_length][level_bits][1]);
             if(level_code >= 100){
                 prefix= level_code - 100;
                 if(prefix == LEVEL_TAB_BITS){

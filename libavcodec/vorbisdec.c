@@ -1180,9 +1180,9 @@ static int vorbis_floor0_decode(vorbis_context *vc,
         }
         /* DEBUG: output lsp coeffs */
         {
-            int idx;
-            for (idx = 0; idx < lsp_len; ++idx)
-                ff_dlog(NULL, "floor0 dec: coeff at %d is %f\n", idx, lsp[idx]);
+            int di;
+            for (di = 0; di < lsp_len; ++di)
+                ff_dlog(NULL, "floor0 dec: coeff at %d is %f\n", di, lsp[di]);
         }
 
         /* synthesize floor output vector */

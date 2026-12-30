@@ -52,7 +52,7 @@ static void av_always_inline FUNC(put_scaled)(uint8_t *_dst, const ptrdiff_t _ds
         const int x          = SCALED_INT(tx) - x0;
         const int mx         = av_zero_extend(tx >> shift_x, shift2);
         const int8_t *filter = hf + mx * taps;
-        const pixel *src     = (pixel*)_src - extra_before * src_stride;
+        const pixel *src     = (const pixel*)_src - extra_before * src_stride;
 
         for (int j = 0; j < src_height + extra; j++) {
             tmp[j] = (is_chroma ? CHROMA_FILTER(src, 1) : LUMA_FILTER(src, 1)) >> shift1;
@@ -143,7 +143,7 @@ static void av_always_inline FUNC(put_uni_w_scaled)(uint8_t *_dst, const ptrdiff
         const int x          = SCALED_INT(tx) - x0;
         const int mx         = av_zero_extend(tx >> shift_x, shift2);
         const int8_t *filter = hf + mx * taps;
-        const pixel *src     = (pixel*)_src - extra_before * src_stride;
+        const pixel *src     = (const pixel*)_src - extra_before * src_stride;
 
         for (int j = 0; j < src_height + extra; j++) {
             tmp[j] = (is_chroma ? CHROMA_FILTER(src, 1) : LUMA_FILTER(src, 1)) >> shift1;
@@ -230,7 +230,7 @@ static void FUNC(put_ciip)(uint8_t *_dst, const ptrdiff_t _dst_stride,
     const uint8_t *_inter, const ptrdiff_t _inter_stride, const int intra_weight)
 {
     pixel *dst                = (pixel *)_dst;
-    pixel *inter              = (pixel *)_inter;
+    const pixel *inter        = (const pixel *)_inter;
     const size_t dst_stride   = _dst_stride / sizeof(pixel);
     const size_t inter_stride = _inter_stride / sizeof(pixel);
     const int inter_weight    = 4 - intra_weight;
@@ -274,7 +274,7 @@ static void FUNC(bdof_fetch_samples)(int16_t *_dst, const uint8_t *_src, const p
     const int x_off             = (x_frac >> 3) - 1;
     const int y_off             = (y_frac >> 3) - 1;
     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
-    const pixel *src            = (pixel*)_src + (x_off) + y_off * src_stride;
+    const pixel *src            = (const pixel*)_src + (x_off) + y_off * src_stride;
     tpixel *dst                 = (tpixel *)_dst - 1 - MAX_PB_SIZE;
     const int shift             = FFMAX(2, 14 - BIT_DEPTH);
     const int bdof_width        = width + 2 * BDOF_BORDER_EXT;
@@ -543,7 +543,7 @@ static void FUNC(dmvr_h)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src
 static void FUNC(dmvr_v)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src_stride,
     const int height, const intptr_t mx, const intptr_t my, const int width)
 {
-    const pixel *src            = (pixel*)_src;
+    const pixel *src            = (const pixel*)_src;
     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
     const int8_t *filter        = ff_vvc_inter_luma_dmvr_filters[my];
     const int shift1            = BIT_DEPTH - 6;

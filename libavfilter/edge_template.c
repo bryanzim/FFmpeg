@@ -43,7 +43,7 @@ void fn(sobel)(int w, int h,
                int8_t *dir, int dir_linesize,
                const uint8_t *src, int src_linesize, int src_stride)
 {
-    pixel *srcp = (pixel *)src;
+    const pixel *srcp = (const pixel *)src;
 
     src_stride   /= sizeof(pixel);
     src_linesize /= sizeof(pixel);
@@ -74,7 +74,7 @@ void fn(gaussian_blur)(int w, int h,
                        const uint8_t *src, int src_linesize, int src_stride)
 {
     int j;
-    pixel *srcp = (pixel *)src;
+    const pixel *srcp = (const pixel *)src;
     pixel *dstp = (pixel *)dst;
 
     src_stride   /= sizeof(pixel);

@@ -714,12 +714,12 @@ static int mss2_decode_frame(AVCodecContext *avctx, AVFrame *frame,
             draw.bottom = avctx->height;
             if (wmv9_mask == -1) {
                 for (i = 0; i < used_rects; i++) {
-                    struct Rectangle2 r;
-                    r.left   = wmv9rects[i].x;
-                    r.top    = wmv9rects[i].y;
-                    r.right  = r.left + wmv9rects[i].w;
-                    r.bottom = r.top + wmv9rects[i].h;
-                    calc_draw_region(&draw, &r);
+                    struct Rectangle2 rect;
+                    rect.left   = wmv9rects[i].x;
+                    rect.top    = wmv9rects[i].y;
+                    rect.right  = rect.left + wmv9rects[i].w;
+                    rect.bottom = rect.top + wmv9rects[i].h;
+                    calc_draw_region(&draw, &rect);
                 }
             }
 

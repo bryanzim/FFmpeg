@@ -1196,7 +1196,7 @@ try_again:
                         h->c.cur_pic.mb_type[xy] = MB_TYPE_8x8 |
                                                          MB_TYPE_FORWARD_MV;
                         for (i = 0; i < 4; i++) {
-                            int16_t *mot_val = ff_h263_pred_motion(&h->c, i, 0, &pred_x, &pred_y);
+                            int16_t *mv_ptr = ff_h263_pred_motion(&h->c, i, 0, &pred_x, &pred_y);
                             mx = ff_h263_decode_motion(h, pred_x, ctx->f_code);
                             if (mx >= 0xffff)
                                 return AVERROR_INVALIDDATA;
@@ -1204,8 +1204,8 @@ try_again:
                             my = ff_h263_decode_motion(h, pred_y, ctx->f_code);
                             if (my >= 0xffff)
                                 return AVERROR_INVALIDDATA;
-                            mot_val[0] = mx;
-                            mot_val[1] = my;
+                            mv_ptr[0] = mx;
+                            mv_ptr[1] = my;
                         }
                     }
                 }

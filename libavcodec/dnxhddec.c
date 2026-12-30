@@ -642,10 +642,10 @@ static int dnxhd_decode_row(AVCodecContext *avctx, void *data,
         return ret;
     }
     for (x = 0; x < ctx->mb_width; x++) {
-        int ret = dnxhd_decode_macroblock(ctx, row, data, x, rownb);
-        if (ret < 0) {
+        int mb_ret = dnxhd_decode_macroblock(ctx, row, data, x, rownb);
+        if (mb_ret < 0) {
             row->errors++;
-            return ret;
+            return mb_ret;
         }
     }
 

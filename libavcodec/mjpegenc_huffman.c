@@ -52,8 +52,8 @@ typedef struct PackageMergerList {
  */
 static int compare_by_prob(const void *a, const void *b)
 {
-    PTable a_val = *(PTable *) a;
-    PTable b_val = *(PTable *) b;
+    PTable a_val = *(const PTable *) a;
+    PTable b_val = *(const PTable *) b;
     return a_val.prob - b_val.prob;
 }
 
@@ -139,8 +139,8 @@ static void mjpegenc_huffman_compute_bits(PTable *prob_table,
     // we don't want to return the 256 bit count (it was just in here to prevent
     // all 1s encoding)
     memset(counts, 0, sizeof(counts[0]) * (max_length + 1));
-    for (int i = 0; i < 256; ++i)
-        counts[nbits[i]]++;
+    for (int n = 0; n < 256; ++n)
+        counts[nbits[n]]++;
 }
 
 void ff_mjpeg_encode_huffman_init(MJpegEncHuffmanContext *s)

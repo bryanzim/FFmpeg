@@ -56,16 +56,16 @@ static int lum_planar_vscale(SwsInternal *c, SwsFilterDescriptor *desc, int slic
         inst->pfn.yuv2planarX(filter, inst->filter_size, (const int16_t**)src, dst[0], dstW, c->lumDither8, 0);
 
     if (desc->alpha) {
-        int sp = first - desc->src->plane[3].sliceY;
-        int dp = sliceY - desc->dst->plane[3].sliceY;
-        uint8_t **src = desc->src->plane[3].line + sp;
-        uint8_t **dst = desc->dst->plane[3].line + dp;
-        uint16_t *filter = inst->filter[1] + (inst->isMMX ? 0 : sliceY * inst->filter_size);
+        int sp_a = first - desc->src->plane[3].sliceY;
+        int dp_a = sliceY - desc->dst->plane[3].sliceY;
+        uint8_t **src_a = desc->src->plane[3].line + sp_a;
+        uint8_t **dst_a = desc->dst->plane[3].line + dp_a;
+        uint16_t *filter_a = inst->filter[1] + (inst->isMMX ? 0 : sliceY * inst->filter_size);
 
         if (inst->filter_size == 1)
-            inst->pfn.yuv2planar1((const int16_t*)src[0], dst[0], dstW, c->lumDither8, 0);
+            inst->pfn.yuv2planar1((const int16_t*)src_a[0], dst_a[0], dstW, c->lumDither8, 0);
         else
-            inst->pfn.yuv2planarX(filter, inst->filter_size, (const int16_t**)src, dst[0], dstW, c->lumDither8, 0);
+            inst->pfn.yuv2planarX(filter_a, inst->filter_size, (const int16_t**)src_a, dst_a[0], dstW, c->lumDither8, 0);
     }
 
     return 1;

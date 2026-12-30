@@ -163,8 +163,8 @@ AVPacket *ff_subtitles_queue_insert_bprint(FFDemuxSubtitlesQueue *q,
 
 static int cmp_pkt_sub_ts_pos(const void *a, const void *b)
 {
-    const AVPacket *s1 = *(const AVPacket **)a;
-    const AVPacket *s2 = *(const AVPacket **)b;
+    const AVPacket *s1 = *(const AVPacket * const *)a;
+    const AVPacket *s2 = *(const AVPacket * const *)b;
     if (s1->pts == s2->pts)
         return FFDIFFSIGN(s1->pos, s2->pos);
     return FFDIFFSIGN(s1->pts , s2->pts);
@@ -172,8 +172,8 @@ static int cmp_pkt_sub_ts_pos(const void *a, const void *b)
 
 static int cmp_pkt_sub_pos_ts(const void *a, const void *b)
 {
-    const AVPacket *s1 = *(const AVPacket **)a;
-    const AVPacket *s2 = *(const AVPacket **)b;
+    const AVPacket *s1 = *(const AVPacket * const *)a;
+    const AVPacket *s2 = *(const AVPacket * const *)b;
     if (s1->pos == s2->pos) {
         if (s1->pts == s2->pts)
             return 0;

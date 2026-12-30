@@ -268,7 +268,7 @@ static int decode_slice(H263DecContext *const h)
 
         ff_init_block_index(&h->c);
         for (; h->c.mb_x < h->c.mb_width; h->c.mb_x++) {
-            int ret;
+            int mb_ret;
 
             ff_update_block_index(&h->c, h->c.avctx->bits_per_raw_sample,
                                   h->c.avctx->lowres, h->c.chroma_x_shift);
@@ -284,7 +284,7 @@ static int decode_slice(H263DecContext *const h)
                     get_bits_count(&h->gb), show_bits(&h->gb, 24));
 
             ff_tlog(NULL, "Decoding MB at %dx%d\n", h->c.mb_x, h->c.mb_y);
-            ret = h->decode_mb(h);
+            mb_ret = h->decode_mb(h);
 
             if (h->c.h263_pred || h->c.h263_aic) {
                 int mb_xy = h->c.mb_y * h->c.mb_stride + h->c.mb_x;
@@ -297,9 +297,9 @@ static int decode_slice(H263DecContext *const h)
             if (h->c.pict_type != AV_PICTURE_TYPE_B)
                 ff_h263_update_motion_val(&h->c);
 
-            if (ret < 0) {
+            if (mb_ret < 0) {
                 const int xy = h->c.mb_x + h->c.mb_y * h->c.mb_stride;
-                if (ret == SLICE_END) {
+                if (mb_ret == SLICE_END) {
                     ff_mpv_reconstruct_mb(&h->c, h->block);
                     if (h->loop_filter)
                         ff_h263_loop_filter(&h->c);
@@ -316,7 +316,7 @@ static int decode_slice(H263DecContext *const h)
                         h->c.mb_y++;
                     }
                     return 0;
-                } else if (ret == SLICE_NOEND) {
+                } else if (mb_ret == SLICE_NOEND) {
                     av_log(h->c.avctx, AV_LOG_ERROR,
                            "Slice mismatch at MB: %d\n", xy);
                     ff_er_add_slice(&h->c.er, h->c.resync_mb_x, h->c.resync_mb_y,
@@ -657,9 +657,9 @@ frame_end:
         if (   pict->format == AV_PIX_FMT_YUV420P
             && (h->c.codec_tag == AV_RL32("GEOV") || h->c.codec_tag == AV_RL32("GEOX"))) {
             for (int p = 0; p < 3; p++) {
-                int h = AV_CEIL_RSHIFT(pict->height, !!p);
+                int ph = AV_CEIL_RSHIFT(pict->height, !!p);
 
-                pict->data[p]     += (h - 1) * pict->linesize[p];
+                pict->data[p]     += (ph - 1) * pict->linesize[p];
                 pict->linesize[p] *= -1;
             }
         }

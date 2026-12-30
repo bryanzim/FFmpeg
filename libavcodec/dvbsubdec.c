@@ -1508,31 +1508,31 @@ static int dvbsub_decode(AVCodecContext *avctx, AVSubtitle *sub,
 
         if (page_id == ctx->composition_id || page_id == ctx->ancillary_id ||
             ctx->composition_id == -1 || ctx->ancillary_id == -1) {
-            int ret = 0;
+            int seg_ret = 0;
             switch (segment_type) {
             case DVBSUB_PAGE_SEGMENT:
-                ret = dvbsub_parse_page_segment(avctx, p, segment_length, sub, got_sub_ptr);
+                seg_ret = dvbsub_parse_page_segment(avctx, p, segment_length, sub, got_sub_ptr);
                 got_page = 1;
                 break;
             case DVBSUB_REGION_SEGMENT:
-                ret = dvbsub_parse_region_segment(avctx, p, segment_length);
+                seg_ret = dvbsub_parse_region_segment(avctx, p, segment_length);
                 got_region = 1;
                 break;
             case DVBSUB_CLUT_SEGMENT:
-                ret = dvbsub_parse_clut_segment(avctx, p, segment_length);
-                if (ret < 0) goto end;
+                seg_ret = dvbsub_parse_clut_segment(avctx, p, segment_length);
+                if (seg_ret < 0) goto end;
                 break;
             case DVBSUB_OBJECT_SEGMENT:
-                ret = dvbsub_parse_object_segment(avctx, p, segment_length);
+                seg_ret = dvbsub_parse_object_segment(avctx, p, segment_length);
                 got_object = 1;
                 break;
             case DVBSUB_DISPLAYDEFINITION_SEGMENT:
-                ret = dvbsub_parse_display_definition_segment(avctx, p,
+                seg_ret = dvbsub_parse_display_definition_segment(avctx, p,
                                                               segment_length);
                 got_displaydef = 1;
                 break;
             case DVBSUB_END_DISPLAY_SEGMENT:
-                ret = dvbsub_display_end_segment(avctx, p, segment_length, sub, got_sub_ptr);
+                seg_ret = dvbsub_display_end_segment(avctx, p, segment_length, sub, got_sub_ptr);
                 got_end_display = 1;
                 break;
             default:
@@ -1540,7 +1540,7 @@ static int dvbsub_decode(AVCodecContext *avctx, AVSubtitle *sub,
                         segment_type, page_id, segment_length);
                 break;
             }
-            if (ret < 0)
+            if (seg_ret < 0)
                 goto end;
         }
 

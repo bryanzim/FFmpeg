@@ -416,23 +416,23 @@ static void lpc2lsp(int16_t *lpc, int16_t *prev_lsp, int16_t *lsp)
  */
 #define get_index(num, offset, size)                                          \
 {                                                                             \
-    int error, max = -1;                                                      \
+    int error, best_err = -1;                                                 \
     int16_t temp[4];                                                          \
-    int i, j;                                                                 \
+    int cb, j;                                                                \
                                                                               \
-    for (i = 0; i < LSP_CB_SIZE; i++) {                                       \
+    for (cb = 0; cb < LSP_CB_SIZE; cb++) {                                    \
         for (j = 0; j < size; j++){                                           \
-            temp[j] = (weight[j + (offset)] * ff_g723_1_lsp_band##num[i][j] + \
+            temp[j] = (weight[j + (offset)] * ff_g723_1_lsp_band##num[cb][j] + \
                       (1 << 14)) >> 15;                                       \
         }                                                                     \
         error = ff_g723_1_dot_product(lsp + (offset), temp, size);            \
         error = av_sat_add32(error, error);                                   \
         for (j = 0; j < size; j++)                                            \
-            error = av_sat_dsub32(error, ff_g723_1_lsp_band##num[i][j] *      \
+            error = av_sat_dsub32(error, ff_g723_1_lsp_band##num[cb][j] *     \
                                          temp[j]);                            \
-        if (error > max) {                                                    \
-            max = error;                                                      \
-            lsp_index[num] = i;                                               \
+        if (error > best_err) {                                               \
+            best_err = error;                                                 \
+            lsp_index[num] = cb;                                              \
         }                                                                     \
     }                                                                         \
 }

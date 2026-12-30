@@ -82,17 +82,17 @@ static int cas_slice8(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs)
                 int e = src[y * in_linesize + x];
                 int f = src[y * in_linesize + x1];
                 int g = src[y1 * in_linesize + x0];
-                int h = src[y1 * in_linesize + x];
+                int hb = src[y1 * in_linesize + x];
                 int i = src[y1 * in_linesize + x1];
                 int mn, mn2, mx, mx2;
                 float amp, weight;
 
-                mn  = FFMIN3(FFMIN3( d, e, f), b, h);
+                mn  = FFMIN3(FFMIN3( d, e, f), b, hb);
                 mn2 = FFMIN3(FFMIN3(mn, a, c), g, i);
 
                 mn = mn + mn2;
 
-                mx  = FFMAX3(FFMAX3( d, e, f), b, h);
+                mx  = FFMAX3(FFMAX3( d, e, f), b, hb);
                 mx2 = FFMAX3(FFMAX3(mx, a, c), g, i);
 
                 mx = mx + mx2;
@@ -101,7 +101,7 @@ static int cas_slice8(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs)
 
                 weight = amp / strength;
 
-                dst[x] = av_clip_uint8(((b + d + f + h) * weight + e) / (1.f + 4.f * weight));
+                dst[x] = av_clip_uint8(((b + d + f + hb) * weight + e) / (1.f + 4.f * weight));
             }
             dst += linesize;
         }
@@ -131,7 +131,7 @@ static int cas_slice16(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs
         const uint16_t *src = (const uint16_t *)in->data[p];
 
         if (!((1 << p) & s->planes)) {
-            av_image_copy_plane((uint8_t *)dst, linesize * 2, (uint8_t *)(src + slice_start * in_linesize),
+            av_image_copy_plane((uint8_t *)dst, linesize * 2, (const uint8_t *)(src + slice_start * in_linesize),
                                 in_linesize * 2, w * 2, slice_end - slice_start);
             continue;
         }
@@ -149,17 +149,17 @@ static int cas_slice16(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs
                 int e = src[y * in_linesize + x];
                 int f = src[y * in_linesize + x1];
                 int g = src[y1 * in_linesize + x0];
-                int h = src[y1 * in_linesize + x];
+                int hb = src[y1 * in_linesize + x];
                 int i = src[y1 * in_linesize + x1];
                 int mn, mn2, mx, mx2;
                 float amp, weight;
 
-                mn  = FFMIN3(FFMIN3( d, e, f), b, h);
+                mn  = FFMIN3(FFMIN3( d, e, f), b, hb);
                 mn2 = FFMIN3(FFMIN3(mn, a, c), g, i);
 
                 mn = mn + mn2;
 
-                mx  = FFMAX3(FFMAX3( d, e, f), b, h);
+                mx  = FFMAX3(FFMAX3( d, e, f), b, hb);
                 mx2 = FFMAX3(FFMAX3(mx, a, c), g, i);
 
                 mx = mx + mx2;
@@ -168,7 +168,7 @@ static int cas_slice16(AVFilterContext *avctx, void *arg, int jobnr, int nb_jobs
 
                 weight = amp / strength;
 
-                dst[x] = av_clip_uintp2_c(((b + d + f + h) * weight + e) / (1.f + 4.f * weight), s->depth);
+                dst[x] = av_clip_uintp2_c(((b + d + f + hb) * weight + e) / (1.f + 4.f * weight), s->depth);
             }
             dst += linesize;
         }

@@ -640,7 +640,7 @@ static int filter_frame(AVFilterLink *link, AVFrame *in)
                 difv += abs(yuvv - (int)AV_RN16(prev->data[2] + cpw + i * 2));
 
                 histsat[p_sat[i]]++;
-                histhue[((int16_t*)p_hue)[i]]++;
+                histhue[((const int16_t*)p_hue)[i]]++;
             }
             cw  += in->linesize[1];
             cpw += prev->linesize[1];
@@ -679,7 +679,7 @@ static int filter_frame(AVFilterLink *link, AVFrame *in)
                 difv += abs(yuvv - prev->data[2][cpw+i]);
 
                 histsat[p_sat[i]]++;
-                histhue[((int16_t*)p_hue)[i]]++;
+                histhue[((const int16_t*)p_hue)[i]]++;
             }
             cw  += in->linesize[1];
             cpw += prev->linesize[1];

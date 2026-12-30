@@ -176,8 +176,8 @@ static int hdr_decode_frame(AVCodecContext *avctx, AVFrame *p,
             goto convert;
         }
 
-        for (int i = 0; i < 4; i++) {
-            uint8_t *scanline = p->data[0] + y * p->linesize[0] + i;
+        for (int c = 0; c < 4; c++) {
+            uint8_t *plane_scanline = p->data[0] + y * p->linesize[0] + c;
 
             for (int j = 0; j < width * 4 && bytestream2_get_bytes_left(&gb) > 0;) {
                 int run = bytestream2_get_byte(&gb);
@@ -187,14 +187,14 @@ static int hdr_decode_frame(AVCodecContext *avctx, AVFrame *p,
                     while (run--) {
                         if (j >= width * 4)
                             break;
-                        scanline[j] = val;
+                        plane_scanline[j] = val;
                         j += 4;
                     }
                 } else if (run > 0) {
                     while (run--) {
                         if (j >= width * 4)
                             break;
-                        scanline[j] = bytestream2_get_byte(&gb);
+                        plane_scanline[j] = bytestream2_get_byte(&gb);
                         j += 4;
                     }
                 }

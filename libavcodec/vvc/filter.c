@@ -120,7 +120,7 @@ static av_always_inline void copy_ctb(uint8_t *dst, const uint8_t *src, const in
 static void copy_pixel(uint8_t *dst, const uint8_t *src, const int pixel_shift)
 {
     if (pixel_shift)
-        *(uint16_t *)dst = *(uint16_t *)src;
+        *(uint16_t *)dst = *(const uint16_t *)src;
     else
         *dst = *src;
 }
@@ -902,8 +902,8 @@ static void vvc_deblock(const VVCLocalContext *lc, int x0, int y0, const int rs,
                 for (int i = 0; i < nb_bs; i++) {
                     int tx           = x;
                     int ty           = y + (i << 2);
-                    const int params = bs_ptr[i];
-                    const int bs     = params & 3;
+                    const int bs_word = bs_ptr[i];
+                    const int bs      = bs_word & 3;
 
                     if (!vertical)
                         FFSWAP(int, tx, ty);
@@ -916,8 +916,8 @@ static void vvc_deblock(const VVCLocalContext *lc, int x0, int y0, const int rs,
                             max_filter_length_chroma(fc, tx, ty, vertical, horizontal_ctu_edge, bs,
                                                      &max_len_p[i], &max_len_q[i]);
                         } else {
-                            max_len_p[i] = (params >> 2) & 7;
-                            max_len_q[i] = params >> 5;
+                            max_len_p[i] = (bs_word >> 2) & 7;
+                            max_len_q[i] = bs_word >> 5;
                         }
 
                         if (sps->r->sps_palette_enabled_flag) {

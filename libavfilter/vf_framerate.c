@@ -232,9 +232,9 @@ static const enum AVPixelFormat pix_fmts[] = {
 static void blend_frames##nbits##_c(BLEND_FUNC_PARAMS)  \
 {                                                       \
     int line, pixel;                                    \
-    uint##nbits##_t *dstw  = (uint##nbits##_t *)dst;    \
-    uint##nbits##_t *src1w = (uint##nbits##_t *)src1;   \
-    uint##nbits##_t *src2w = (uint##nbits##_t *)src2;   \
+    uint##nbits##_t *dstw  = (uint##nbits##_t *)dst;              \
+    const uint##nbits##_t *src1w = (const uint##nbits##_t *)src1; \
+    const uint##nbits##_t *src2w = (const uint##nbits##_t *)src2; \
     int bytes = nbits / 8;                              \
     width /= bytes;                                     \
     src1_linesize /= bytes;                             \

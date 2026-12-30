@@ -153,7 +153,7 @@ static int config_output(AVFilterLink *outlink)
         if (inlink->ch_layout.nb_channels == dm->in_ch_count &&
             !av_channel_layout_compare(&outlink->ch_layout, &(AVChannelLayout)AV_CHANNEL_LAYOUT_STEREO)) {
             swr_set_matrix(aresample->swr,
-                           (double *)((uint8_t *)dm + dm->coeffs_offset),
+                           (const double *)((const uint8_t *)dm + dm->coeffs_offset),
                            dm->in_ch_count);
 
             switch (dm->downmix_type) {

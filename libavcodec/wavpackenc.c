@@ -35,8 +35,8 @@
 
 #define UPDATE_WEIGHT(weight, delta, source, result) \
     if ((source) && (result)) { \
-        int32_t s = (int32_t) ((source) ^ (result)) >> 31; \
-        weight = ((delta) ^ s) + ((weight) - s); \
+        int32_t sign = (int32_t) ((source) ^ (result)) >> 31; \
+        weight = ((delta) ^ sign) + ((weight) - sign); \
     }
 
 #define APPLY_WEIGHT_F(weight, sample) ((((((sample) & 0xffff) * (weight)) >> 9) + \
@@ -1242,14 +1242,14 @@ static void decorr_stereo(int32_t *in_left, int32_t *in_right,
 
         if (m) {
             int32_t temp_A[MAX_TERM], temp_B[MAX_TERM];
-            int k;
+            int kk;
 
             memcpy(temp_A, dpp->samplesA, sizeof(dpp->samplesA));
             memcpy(temp_B, dpp->samplesB, sizeof(dpp->samplesB));
 
-            for (k = 0; k < MAX_TERM; k++) {
-                dpp->samplesA[k] = temp_A[m];
-                dpp->samplesB[k] = temp_B[m];
+            for (kk = 0; kk < MAX_TERM; kk++) {
+                dpp->samplesA[kk] = temp_A[m];
+                dpp->samplesB[kk] = temp_B[m];
                 m = (m + 1) & (MAX_TERM - 1);
             }
         }
@@ -1443,14 +1443,14 @@ static void decorr_stereo_quick(int32_t *in_left,  int32_t *in_right,
 
         if (m) {
             int32_t temp_A[MAX_TERM], temp_B[MAX_TERM];
-            int k;
+            int kk;
 
             memcpy(temp_A, dpp->samplesA, sizeof(dpp->samplesA));
             memcpy(temp_B, dpp->samplesB, sizeof(dpp->samplesB));
 
-            for (k = 0; k < MAX_TERM; k++) {
-                dpp->samplesA[k] = temp_A[m];
-                dpp->samplesB[k] = temp_B[m];
+            for (kk = 0; kk < MAX_TERM; kk++) {
+                dpp->samplesA[kk] = temp_A[m];
+                dpp->samplesB[kk] = temp_B[m];
                 m = (m + 1) & (MAX_TERM - 1);
             }
         }
@@ -2618,8 +2618,8 @@ static int wavpack_encode_block(WavPackEncodeContext *s,
 
     put_metadata_block(&pb, WP_ID_DECTERMS, s->num_terms);
     for (i = 0; i < s->num_terms; i++) {
-        struct Decorr *dpp = &s->decorr_passes[i];
-        bytestream2_put_byte(&pb, ((dpp->value + 5) & 0x1f) | ((dpp->delta << 5) & 0xe0));
+        struct Decorr *pass = &s->decorr_passes[i];
+        bytestream2_put_byte(&pb, ((pass->value + 5) & 0x1f) | ((pass->delta << 5) & 0xe0));
     }
     if (s->num_terms & 1)
         bytestream2_put_byte(&pb, 0);
@@ -2634,21 +2634,21 @@ static int wavpack_encode_block(WavPackEncodeContext *s,
     bytestream2_put_byte(&pb, 0);
     start = bytestream2_tell_p(&pb);
     for (i = s->num_terms - 1; i >= 0; --i) {
-        struct Decorr *dpp = &s->decorr_passes[i];
+        struct Decorr *pass = &s->decorr_passes[i];
 
-        if (store_weight(dpp->weightA) ||
-            (!(s->flags & WV_MONO_DATA) && store_weight(dpp->weightB)))
+        if (store_weight(pass->weightA) ||
+            (!(s->flags & WV_MONO_DATA) && store_weight(pass->weightB)))
                 break;
     }
     tcount = i + 1;
     for (i = 0; i < s->num_terms; i++) {
-        struct Decorr *dpp = &s->decorr_passes[i];
+        struct Decorr *pass = &s->decorr_passes[i];
         if (i < tcount) {
-            WRITE_DECWEIGHT(dpp->weightA);
+            WRITE_DECWEIGHT(pass->weightA);
             if (!(s->flags & WV_MONO_DATA))
-                WRITE_DECWEIGHT(dpp->weightB);
+                WRITE_DECWEIGHT(pass->weightB);
         } else {
-            dpp->weightA = dpp->weightB = 0;
+            pass->weightA = pass->weightB = 0;
         }
     }
     end = bytestream2_tell_p(&pb);
@@ -2667,28 +2667,28 @@ static int wavpack_encode_block(WavPackEncodeContext *s,
     bytestream2_put_byte(&pb, 0);
     start = bytestream2_tell_p(&pb);
     for (i = 0; i < s->num_terms; i++) {
-        struct Decorr *dpp = &s->decorr_passes[i];
+        struct Decorr *pass = &s->decorr_passes[i];
         if (i == 0) {
-            if (dpp->value > MAX_TERM) {
-                WRITE_DECSAMPLE(dpp->samplesA[0]);
-                WRITE_DECSAMPLE(dpp->samplesA[1]);
+            if (pass->value > MAX_TERM) {
+                WRITE_DECSAMPLE(pass->samplesA[0]);
+                WRITE_DECSAMPLE(pass->samplesA[1]);
                 if (!(s->flags & WV_MONO_DATA)) {
-                    WRITE_DECSAMPLE(dpp->samplesB[0]);
-                    WRITE_DECSAMPLE(dpp->samplesB[1]);
+                    WRITE_DECSAMPLE(pass->samplesB[0]);
+                    WRITE_DECSAMPLE(pass->samplesB[1]);
                 }
-            } else if (dpp->value < 0) {
-                WRITE_DECSAMPLE(dpp->samplesA[0]);
-                WRITE_DECSAMPLE(dpp->samplesB[0]);
+            } else if (pass->value < 0) {
+                WRITE_DECSAMPLE(pass->samplesA[0]);
+                WRITE_DECSAMPLE(pass->samplesB[0]);
             } else {
-                for (j = 0; j < dpp->value; j++) {
-                    WRITE_DECSAMPLE(dpp->samplesA[j]);
+                for (j = 0; j < pass->value; j++) {
+                    WRITE_DECSAMPLE(pass->samplesA[j]);
                     if (!(s->flags & WV_MONO_DATA))
-                        WRITE_DECSAMPLE(dpp->samplesB[j]);
+                        WRITE_DECSAMPLE(pass->samplesB[j]);
                 }
             }
         } else {
-            CLEAR(dpp->samplesA);
-            CLEAR(dpp->samplesB);
+            CLEAR(pass->samplesA);
+            CLEAR(pass->samplesB);
         }
     }
     end = bytestream2_tell_p(&pb);
@@ -2773,11 +2773,11 @@ static int wavpack_encode_block(WavPackEncodeContext *s,
         }
 
         for (i = 0; i < s->num_terms; i++) {
-            struct Decorr *dpp = &s->decorr_passes[i];
-            if (((s->flags & MAG_MASK) >> MAG_LSB) >= 16 || dpp->delta != 2)
-                decorr_stereo_pass2(dpp, samples_l, samples_r, nb_samples);
+            struct Decorr *pass = &s->decorr_passes[i];
+            if (((s->flags & MAG_MASK) >> MAG_LSB) >= 16 || pass->delta != 2)
+                decorr_stereo_pass2(pass, samples_l, samples_r, nb_samples);
             else
-                decorr_stereo_pass_id2(dpp, samples_l, samples_r, nb_samples);
+                decorr_stereo_pass_id2(pass, samples_l, samples_r, nb_samples);
         }
     }
 

@@ -927,7 +927,7 @@ int swr_inject_silence(struct SwrContext *s, int count){
 
     reversefill_audiodata(&s->silence, tmp_arg);
     av_log(s, AV_LOG_VERBOSE, "adding %d audio samples of silence\n", count);
-    ret = swr_convert(s, NULL, 0, (const uint8_t**)tmp_arg, count);
+    ret = swr_convert(s, NULL, 0, (const uint8_t * const *)tmp_arg, count);
     return ret;
 }
 
