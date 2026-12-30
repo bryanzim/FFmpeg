@@ -52,8 +52,8 @@ typedef struct AudioFrame {
 } AudioFrame;
 
 typedef struct CodecParserContext {
-    const uint8_t   *buf_ptr;
-    const uint8_t   *buf_end;
+    uint8_t         *buf_ptr;
+    uint8_t         *buf_end;
 } CodecParserContext;
 
 static const int eac3_sample_rate_tab[] = { 48000, 44100, 32000, 0 };
@@ -174,7 +174,7 @@ static void remove_scep_3_bytes(NALUnit *nalu)
 
 static int get_next_nal_unit(CodecParserContext *ctx, NALUnit *nalu)
 {
-    const uint8_t *nalu_start = ctx->buf_ptr;
+    uint8_t *nalu_start = ctx->buf_ptr;
 
     if (ctx->buf_end - ctx->buf_ptr >= 4 && AV_RB32(ctx->buf_ptr) == 0x00000001)
         nalu->start_code_length = 4;
@@ -193,7 +193,7 @@ static int get_next_nal_unit(CodecParserContext *ctx, NALUnit *nalu)
         ctx->buf_ptr++;
     }
 
-    nalu->data   = (uint8_t *)nalu_start + nalu->start_code_length;
+    nalu->data   = nalu_start + nalu->start_code_length;
     nalu->length = ctx->buf_ptr - nalu->data;
     nalu->type   = *nalu->data & 0x1F;
 
@@ -284,7 +284,7 @@ static int get_next_adts_frame(CodecParserContext *ctx, AudioFrame *frame)
     if (ctx->buf_ptr >= ctx->buf_end - 1)
         return -1;
 
-    frame->data = (uint8_t*)ctx->buf_ptr;
+    frame->data = ctx->buf_ptr;
 
     ret = avpriv_adts_header_parse (&adts_hdr, frame->data, ctx->buf_end - frame->data);
     if (ret < 0)
@@ -314,7 +314,7 @@ static int get_next_ac3_eac3_sync_frame(CodecParserContext *ctx, AudioFrame *fra
     if (ctx->buf_ptr >= ctx->buf_end - 1)
         return -1;
 
-    frame->data = (uint8_t*)ctx->buf_ptr;
+    frame->data = ctx->buf_ptr;
     frame->header_length = 0;
 
     ret = avpriv_ac3_parse_header(&hdr, frame->data, ctx->buf_end - frame->data);
