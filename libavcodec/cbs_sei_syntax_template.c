@@ -391,7 +391,7 @@ int FUNC(message)(CodedBitstreamContext *ctx, RWContext *rw,
                     int length = FFMIN(bits_left, 8);
                     xu(length, reserved_payload_extension_data,
                        current->extension_data[i],
-                       0, MAX_UINT_BITS(length), 0);
+                       0, MAX_UINT_BITS(length), 0, );
                     bits_left -= length;
                 }
             }
@@ -441,14 +441,14 @@ int FUNC(message_list)(CodedBitstreamContext *ctx, RWContext *rw,
             fixed(8, ff_byte, 0xff);
             payload_type += 255;
         }
-        xu(8, last_payload_type_byte, tmp, 0, 254, 0);
+        xu(8, last_payload_type_byte, tmp, 0, 254, 0, );
         payload_type += tmp;
 
         while (show_bits(rw, 8) == 0xff) {
             fixed(8, ff_byte, 0xff);
             payload_size += 255;
         }
-        xu(8, last_payload_size_byte, tmp, 0, 254, 0);
+        xu(8, last_payload_size_byte, tmp, 0, 254, 0, );
         payload_size += tmp;
 
         // There must be space remaining for both the payload and
@@ -504,14 +504,14 @@ int FUNC(message_list)(CodedBitstreamContext *ctx, RWContext *rw,
                 fixed(8, ff_byte, 0xff);
                 tmp -= 255;
             }
-            xu(8, last_payload_type_byte, tmp, 0, 254, 0);
+            xu(8, last_payload_type_byte, tmp, 0, 254, 0, );
 
             tmp = message->payload_size;
             while (tmp >= 255) {
                 fixed(8, ff_byte, 0xff);
                 tmp -= 255;
             }
-            xu(8, last_payload_size_byte, tmp, 0, 254, 0);
+            xu(8, last_payload_size_byte, tmp, 0, 254, 0, );
 
             err = FUNC(message)(ctx, rw, message);
             ctx->trace_enable = trace;

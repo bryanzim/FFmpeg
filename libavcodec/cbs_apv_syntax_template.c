@@ -578,7 +578,7 @@ static int FUNC(metadata)(CodedBitstreamContext *ctx, RWContext *rw,
             pl->payload_type += 255;
             --metadata_bytes_left;
         }
-        xu(8, metadata_payload_type, tmp, 0, 254, 0);
+        xu(8, metadata_payload_type, tmp, 0, 254, 0, );
         pl->payload_type += tmp;
         --metadata_bytes_left;
 
@@ -588,7 +588,7 @@ static int FUNC(metadata)(CodedBitstreamContext *ctx, RWContext *rw,
             pl->payload_size += 255;
             --metadata_bytes_left;
         }
-        xu(8, metadata_payload_size, tmp, 0, 254, 0);
+        xu(8, metadata_payload_size, tmp, 0, 254, 0, );
         pl->payload_size += tmp;
         --metadata_bytes_left;
 
@@ -632,14 +632,14 @@ static int FUNC(metadata)(CodedBitstreamContext *ctx, RWContext *rw,
                 fixed(8, ff_byte, 0xff);
                 tmp -= 255;
             }
-            xu(8, metadata_payload_type, tmp, 0, 254, 0);
+            xu(8, metadata_payload_type, tmp, 0, 254, 0, );
 
             tmp = pl->payload_size;
             while (tmp >= 255) {
                 fixed(8, ff_byte, 0xff);
                 tmp -= 255;
             }
-            xu(8, metadata_payload_size, tmp, 0, 254, 0);
+            xu(8, metadata_payload_size, tmp, 0, 254, 0, );
 
             payload_start_position = put_bits_count(rw);
 
