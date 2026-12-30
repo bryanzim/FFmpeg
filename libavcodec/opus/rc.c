@@ -40,7 +40,7 @@ static av_always_inline void opus_rc_enc_carryout(OpusRangeCoder *rc, int cbuf)
     rc->rng_cur += (rc->rem >= 0);
     for (; rc->ext > 0; rc->ext--)
         *rc->rng_cur++ = mb;
-    av_assert0(rc->rng_cur < rc->rb.position);
+    av_assert0(rc->rng_cur < rc->rb.wposition);
     rc->rem = cbuf & OPUS_RC_CEIL; /* Propagate */
 }
 
@@ -167,12 +167,12 @@ void ff_opus_rc_put_raw(OpusRangeCoder *rc, uint32_t val, uint32_t count)
     rc->rb.cachelen = (rc->rb.cachelen + to_write) % 32;
 
     if (!rc->rb.cachelen && count) {
-        AV_WB32((uint8_t *)rc->rb.position, rc->rb.cacheval);
+        AV_WB32(rc->rb.wposition, rc->rb.cacheval);
         rc->rb.bytes    += 4;
-        rc->rb.position -= 4;
+        rc->rb.wposition -= 4;
         rc->rb.cachelen = count - to_write;
         rc->rb.cacheval = to_write < 32 ? av_zero_extend(val >> to_write, rc->rb.cachelen) : 0;
-        av_assert0(rc->rng_cur < rc->rb.position);
+        av_assert0(rc->rng_cur < rc->rb.wposition);
     }
 }
 
@@ -415,5 +415,8 @@ void ff_opus_rc_enc_init(OpusRangeCoder *rc)
     rc->rem = -1;
     rc->ext =  0;
     rc->rng_cur = rc->buf;
-    ff_opus_rc_dec_raw_init(rc, rc->buf + OPUS_MAX_FRAME_SIZE + 8, 0);
+    rc->rb.wposition = rc->buf + OPUS_MAX_FRAME_SIZE + 8;
+    rc->rb.bytes     = 0;
+    rc->rb.cachelen  = 0;
+    rc->rb.cacheval  = 0;
 }
