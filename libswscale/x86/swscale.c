@@ -88,12 +88,12 @@ void ff_updateMMXDitherTables(SwsInternal *c, int dstY)
         c->greenDither= ff_dither4[dstY&1];
     c->redDither= ff_dither8[(dstY+1)&1];
     if (dstY < dstH - 2) {
-        const int16_t **lumSrcPtr  = (const int16_t **)(void*) lumPlane->line + firstLumSrcY - lumPlane->sliceY;
-        const int16_t **chrUSrcPtr = (const int16_t **)(void*) chrUPlane->line + firstChrSrcY - chrUPlane->sliceY;
-        const int16_t **alpSrcPtr  = (CONFIG_SWSCALE_ALPHA && hasAlpha) ? (const int16_t **)(void*) alpPlane->line + firstLumSrcY - alpPlane->sliceY : NULL;
+        const int16_t * const *lumSrcPtr  = (const int16_t * const *)(void*) lumPlane->line + firstLumSrcY - lumPlane->sliceY;
+        const int16_t * const *chrUSrcPtr = (const int16_t * const *)(void*) chrUPlane->line + firstChrSrcY - chrUPlane->sliceY;
+        const int16_t * const *alpSrcPtr  = (CONFIG_SWSCALE_ALPHA && hasAlpha) ? (const int16_t * const *)(void*) alpPlane->line + firstLumSrcY - alpPlane->sliceY : NULL;
 
         if (firstLumSrcY < 0 || firstLumSrcY + vLumFilterSize > c->opts.src_h) {
-            const int16_t **tmpY = (const int16_t **) lumPlane->tmp;
+            const int16_t *tmpY[MAX_FILTER_SIZE];
 
             int neg = -firstLumSrcY, i, end = FFMIN(c->opts.src_h - firstLumSrcY, vLumFilterSize);
             for (i = 0; i < neg;            i++)
@@ -105,7 +105,7 @@ void ff_updateMMXDitherTables(SwsInternal *c, int dstY)
             lumSrcPtr = tmpY;
 
             if (alpSrcPtr) {
-                const int16_t **tmpA = (const int16_t **) alpPlane->tmp;
+                const int16_t *tmpA[MAX_FILTER_SIZE];
                 for (i = 0; i < neg;            i++)
                     tmpA[i] = alpSrcPtr[neg];
                 for (     ; i < end;            i++)
@@ -116,7 +116,7 @@ void ff_updateMMXDitherTables(SwsInternal *c, int dstY)
             }
         }
         if (firstChrSrcY < 0 || firstChrSrcY + vChrFilterSize > c->chrSrcH) {
-            const int16_t **tmpU = (const int16_t **) chrUPlane->tmp;
+            const int16_t *tmpU[MAX_FILTER_SIZE];
             int neg = -firstChrSrcY, i, end = FFMIN(c->chrSrcH - firstChrSrcY, vChrFilterSize);
             for (i = 0; i < neg;            i++) {
                 tmpU[i] = chrUSrcPtr[neg];
@@ -179,7 +179,7 @@ void ff_yuv2yuvX_ ##opt(const int16_t *filter, int filterSize, int srcOffset, \
                            uint8_t *dest, int dstW,  \
                            const uint8_t *dither, int offset); \
 static void yuv2yuvX_ ##opt(const int16_t *filter, int filterSize, \
-                           const int16_t **src, uint8_t *dest, int dstW, \
+                           const int16_t * const *src, uint8_t *dest, int dstW, \
                            const uint8_t *dither, int offset) \
 { \
     int remainder = (dstW % step); \
@@ -201,7 +201,7 @@ void ff_yuv2yuvX_sse2(const int16_t *filter, int filterSize, int srcOffset,
                       uint8_t *dest, int dstW,
                       const uint8_t *dither, int offset);
 static void yuv2yuvX_sse2(const int16_t *filter, int filterSize,
-                          const int16_t **src, uint8_t *dest, int dstW,
+                          const int16_t * const *src, uint8_t *dest, int dstW,
                            const uint8_t *dither, int offset)
 {
     if (dstW > 0)
@@ -263,7 +263,7 @@ SCALE_FUNCS(X4, avx512icl);
 
 #define VSCALEX_FUNC(size, opt) \
 void ff_yuv2planeX_ ## size ## _ ## opt(const int16_t *filter, int filterSize, \
-                                        const int16_t **src, uint8_t *dest, int dstW, \
+                                        const int16_t * const *src, uint8_t *dest, int dstW, \
                                         const uint8_t *dither, int offset)
 #define VSCALEX_FUNCS(opt) \
     VSCALEX_FUNC(8,  opt); \
@@ -327,7 +327,7 @@ INPUT_FUNC(bgr24, avx2);
 #define YUV2NV_DECL(fmt, opt) \
 void ff_yuv2 ## fmt ## cX_ ## opt(enum AVPixelFormat format, const uint8_t *dither, \
                                   const int16_t *filter, int filterSize, \
-                                  const int16_t **u, const int16_t **v, \
+                                  const int16_t * const *u, const int16_t * const *v, \
                                   uint8_t *dst, int dstWidth)
 
 YUV2NV_DECL(nv12, avx2);
@@ -335,10 +335,10 @@ YUV2NV_DECL(nv21, avx2);
 
 #define YUV2GBRP_FN_DECL(fmt, opt)                                                      \
 void ff_yuv2##fmt##_full_X_ ##opt(SwsInternal *c, const int16_t *lumFilter,           \
-                                 const int16_t **lumSrcx, int lumFilterSize,         \
-                                 const int16_t *chrFilter, const int16_t **chrUSrcx, \
-                                 const int16_t **chrVSrcx, int chrFilterSize,        \
-                                 const int16_t **alpSrcx, uint8_t **dest,            \
+                                 const int16_t * const *lumSrcx, int lumFilterSize,         \
+                                 const int16_t *chrFilter, const int16_t * const *chrUSrcx, \
+                                 const int16_t * const *chrVSrcx, int chrFilterSize,        \
+                                 const int16_t * const *alpSrcx, uint8_t **dest,            \
                                  int dstW, int y)
 
 #define YUV2GBRP_DECL(opt)     \

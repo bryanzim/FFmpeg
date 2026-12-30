@@ -41,7 +41,7 @@ typedef struct EVCNALUnitArray {
     uint8_t  NAL_unit_type;      // indicates the type of the NAL units in the following array
     uint16_t numNalus;           // indicates the number of NAL units of the indicated type
     uint16_t *nalUnitLength;     // indicates the length in bytes of the NAL unit
-    uint8_t  **nalUnit;          // contains an SPS, PPS, APS or a SEI NAL unit, as specified in ISO/IEC 23094-1
+    const uint8_t **nalUnit;     // contains an SPS, PPS, APS or a SEI NAL unit, as specified in ISO/IEC 23094-1
 } EVCNALUnitArray;
 
 /**
@@ -132,7 +132,7 @@ static int evcc_array_add_nal_unit(const uint8_t *nal_buf, uint32_t nal_size,
     int ret;
     uint16_t numNalus = array->numNalus;
 
-    ret = av_reallocp_array(&array->nalUnit, numNalus + 1, sizeof(uint8_t *));
+    ret = av_reallocp_array(&array->nalUnit, numNalus + 1, sizeof(*array->nalUnit));
     if (ret < 0)
         return ret;
 
@@ -140,7 +140,7 @@ static int evcc_array_add_nal_unit(const uint8_t *nal_buf, uint32_t nal_size,
     if (ret < 0)
         return ret;
 
-    array->nalUnit      [numNalus] = (uint8_t *)nal_buf;
+    array->nalUnit      [numNalus] = nal_buf;
     array->nalUnitLength[numNalus] = nal_size;
     array->NAL_unit_type           = nal_type;
     array->numNalus++;

@@ -291,7 +291,7 @@ static int gp_replay(const GraphPrintContext *gpc, const AVBPrint *rec)
                     (ret = rec_read_str(&p, end, &sec_ctx.context_type)) < 0 ||
                     (ret = rec_read(&p, end, &flags, sizeof(flags))) < 0)
                     return ret;
-                sec_ctx.context_id    = (char *)str;
+                sec_ctx.context_id    = str;
                 sec_ctx.context_flags = flags;
             }
             avtext_print_section_header(gpc->tfc, has_ctx ? &sec_ctx : NULL, id);

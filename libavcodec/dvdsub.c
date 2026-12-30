@@ -27,7 +27,9 @@
 void ff_dvdsub_parse_palette(uint32_t *palette, const char *p)
 {
     for (int i = 0; i < 16; i++) {
-        palette[i] = strtoul(p, (char **)&p, 16);
+        char *end;
+        palette[i] = strtoul(p, &end, 16);
+        p = end;
         while (*p == ',' || av_isspace(*p))
             p++;
     }

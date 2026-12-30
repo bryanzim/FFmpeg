@@ -305,7 +305,7 @@ int ff_proc_from_frame_to_dnn(AVFrame *frame, DNNData *input, void *log_ctx)
             ret = AVERROR(EINVAL);
             goto err;
         }
-        sws_scale(sws_ctx, (const uint8_t **)src_data,
+        sws_scale(sws_ctx, (const uint8_t * const *)src_data,
                            linesize, 0, frame->height,
                            (uint8_t * const [4]){input->data, 0, 0, 0},
                            (const int [4]){frame->width * 3 * dst_datatype_size, 0, 0, 0});
@@ -357,7 +357,7 @@ int ff_proc_from_frame_to_dnn(AVFrame *frame, DNNData *input, void *log_ctx)
             ret = AVERROR(EINVAL);
             goto err;
         }
-        sws_scale(sws_ctx, (const uint8_t **)frame->data,
+        sws_scale(sws_ctx, (const uint8_t * const *)frame->data,
                            frame->linesize, 0, frame->height,
                            (uint8_t * const [4]){input->data, 0, 0, 0},
                            (const int [4]){frame->width * dst_datatype_size, 0, 0, 0});

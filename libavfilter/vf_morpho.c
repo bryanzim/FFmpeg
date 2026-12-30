@@ -46,7 +46,8 @@ enum MorphModes {
 };
 
 typedef struct IPlane {
-    uint8_t **img;
+    const uint8_t **img;
+    uint8_t **wimg;
     int w, h;
     int range;
     int depth;
@@ -440,10 +441,10 @@ static int compute_max_lut(LUT *Ty, IPlane *f, chord_set *SE, int y, int num)
 
 static void line_dilate(IPlane *g, LUT *Ty, chord_set *SE, int y, int tid)
 {
-    memset(g->img[y], 0, g->w * g->type_size);
+    memset(g->wimg[y], 0, g->w * g->type_size);
 
     for (int c = 0; c < SE->size; c++) {
-        g->max_in_place(g->img[y],
+        g->max_in_place(g->wimg[y],
             Ty->arr[SE->C[c].y + tid][SE->C[c].i] + SE->C[c].x * Ty->type_size,
             av_clip(g->w - SE->C[c].x, 0, g->w));
     }
@@ -451,10 +452,10 @@ static void line_dilate(IPlane *g, LUT *Ty, chord_set *SE, int y, int tid)
 
 static void line_erode(IPlane *g, LUT *Ty, chord_set *SE, int y, int tid)
 {
-    memset(g->img[y], UINT8_MAX, g->w * g->type_size);
+    memset(g->wimg[y], UINT8_MAX, g->w * g->type_size);
 
     for (int c = 0; c < SE->size; c++) {
-        g->min_in_place(g->img[y],
+        g->min_in_place(g->wimg[y],
             Ty->arr[SE->C[c].y + tid][SE->C[c].i] + SE->C[c].x * Ty->type_size,
             av_clip(g->w - SE->C[c].x, 0, g->w));
     }
@@ -493,13 +494,13 @@ static int erode(IPlane *g, IPlane *f, chord_set *SE, LUT *Ty, int y0, int y1)
 static void difference(IPlane *g, IPlane *f, int y0, int y1)
 {
     for (int y = y0; y < y1; y++)
-        f->diff_in_place(g->img[y], f->img[y], f->w);
+        f->diff_in_place(g->wimg[y], f->img[y], f->w);
 }
 
 static void difference2(IPlane *g, IPlane *f, int y0, int y1)
 {
     for (int y = y0; y < y1; y++)
-        f->diff_rin_place(g->img[y], f->img[y], f->w);
+        f->diff_rin_place(g->wimg[y], f->img[y], f->w);
 }
 
 static int insert_chord_set(chord_set *chords, chord c)
@@ -719,16 +720,11 @@ static int build_chord_set(IPlane *SE, chord_set *chords)
 static void free_iplane(IPlane *imp)
 {
     av_freep(&imp->img);
+    av_freep(&imp->wimg);
 }
 
-static int read_iplane(IPlane *imp, const uint8_t *dst, int dst_linesize,
-                       int w, int h, int R, int type_size, int depth)
+static int init_iplane(IPlane *imp, int w, int h, int R, int type_size, int depth)
 {
-    if (!imp->img)
-        imp->img = av_calloc(h, sizeof(*imp->img));
-    if (!imp->img)
-        return AVERROR(ENOMEM);
-
     imp->w = w;
     imp->h = h;
     imp->range = R;
@@ -740,9 +736,41 @@ static int read_iplane(IPlane *imp, const uint8_t *dst, int dst_linesize,
     imp->max_in_place = type_size == 1 ? maxinplace_fun : maxinplace16_fun;
     imp->min_in_place = type_size == 1 ? mininplace_fun : mininplace16_fun;
     imp->diff_in_place = type_size == 1 ? diffinplace_fun : diffinplace16_fun;
+    return 0;
+}
+
+static int read_iplane(IPlane *imp, const uint8_t *src, int src_linesize,
+                       int w, int h, int R, int type_size, int depth)
+{
+    if (!imp->img)
+        imp->img = av_calloc(h, sizeof(*imp->img));
+    if (!imp->img)
+        return AVERROR(ENOMEM);
+
+    init_iplane(imp, w, h, R, type_size, depth);
 
     for (int y = 0; y < h; y++)
-        imp->img[y] = (uint8_t *)dst + y * dst_linesize;
+        imp->img[y] = src + y * src_linesize;
+
+    return 0;
+}
+
+static int write_iplane(IPlane *imp, uint8_t *dst, int dst_linesize,
+                        int w, int h, int R, int type_size, int depth)
+{
+    if (!imp->img)
+        imp->img = av_calloc(h, sizeof(*imp->img));
+    if (!imp->wimg)
+        imp->wimg = av_calloc(h, sizeof(*imp->wimg));
+    if (!imp->img || !imp->wimg)
+        return AVERROR(ENOMEM);
+
+    init_iplane(imp, w, h, R, type_size, depth);
+
+    for (int y = 0; y < h; y++) {
+        imp->wimg[y] = dst + y * dst_linesize;
+        imp->img[y] = imp->wimg[y];
+    }
 
     return 0;
 }
@@ -958,7 +986,7 @@ static int do_morpho(FFFrameSync *fs)
         if (ret < 0)
             goto fail;
 
-        ret = read_iplane(&s->g[p], dst, dst_linesize, s->f[p].w, s->f[p].h, s->f[p].range, type_size, depth);
+        ret = write_iplane(&s->g[p], dst, dst_linesize, s->f[p].w, s->f[p].h, s->f[p].range, type_size, depth);
         if (ret < 0)
             goto fail;
 
@@ -968,7 +996,7 @@ static int do_morpho(FFFrameSync *fs)
         case GRADIENT:
         case TOPHAT:
         case BLACKHAT:
-            ret = read_iplane(&s->h[p], s->temp->data[p], s->temp->linesize[p], width, height, 1, type_size, depth);
+            ret = write_iplane(&s->h[p], s->temp->data[p], s->temp->linesize[p], width, height, 1, type_size, depth);
             break;
         }
 

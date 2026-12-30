@@ -162,7 +162,7 @@ static int config_props(AVFilterLink *outlink)
 
 static void copy_column(AVFilterLink *outlink,
                         uint8_t *dst_data[4], int dst_linesizes[4],
-                        const uint8_t *src_data[4], const int src_linesizes[4],
+                        const uint8_t * const src_data[4], const int src_linesizes[4],
                         int ncol, int tilt)
 {
     AVFilterContext *ctx = outlink->src;
@@ -199,7 +199,7 @@ static int output_frame(AVFilterLink *outlink)
     if (s->start == TILT_BLACK) {
         for ( ; ncol < FFMIN(s->hold, outlink->w); ncol++)
             copy_column(outlink, dst->data, dst->linesize,
-                        (const uint8_t **)s->black_buffers, s->black_linesizes,
+                        (const uint8_t * const *)s->black_buffers, s->black_linesizes,
                         ncol, 0);
     }
 
@@ -212,7 +212,7 @@ static int output_frame(AVFilterLink *outlink)
         av_fifo_peek(s->input, &src, 1, in_idx);
 
         copy_column(outlink, dst->data, dst->linesize,
-                    (const uint8_t **)src->data, src->linesize,
+                    (const uint8_t * const *)src->data, src->linesize,
                     ncol, s->tilt);
 
         // keep track of the last known frame in case we need it below
@@ -226,12 +226,12 @@ static int output_frame(AVFilterLink *outlink)
     if (s->end == TILT_FRAME) {
         for ( ; ncol < outlink->w; ncol++)
             copy_column(outlink, dst->data, dst->linesize,
-                        (const uint8_t **)s->prev->data,
+                        (const uint8_t * const *)s->prev->data,
                         s->prev->linesize, ncol, 1);
     } else { // TILT_BLACK and TILT_NONE
         for ( ; ncol < outlink->w; ncol++)
             copy_column(outlink, dst->data, dst->linesize,
-                        (const uint8_t **)s->black_buffers, s->black_linesizes,
+                        (const uint8_t * const *)s->black_buffers, s->black_linesizes,
                         ncol, 0);
     }
 

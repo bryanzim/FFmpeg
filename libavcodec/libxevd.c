@@ -206,7 +206,7 @@ static int libxevd_image_copy(struct AVCodecContext *avctx, XEVD_IMGB *imgb, str
     if (ret < 0)
         return ret;
 
-    av_image_copy(frame->data, frame->linesize, (const uint8_t **)imgb->a,
+    av_image_copy(frame->data, frame->linesize, (const uint8_t * const *)imgb->a,
                   imgb->s, avctx->pix_fmt,
                   imgb->w[0], imgb->h[0]);
 

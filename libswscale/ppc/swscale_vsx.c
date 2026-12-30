@@ -185,7 +185,7 @@ static av_always_inline void yuv2plane1_nbps_vsx(const int16_t *src,
 }
 
 static void yuv2planeX_nbps_u(const int16_t *filter, int filterSize,
-                              const int16_t **src, uint16_t *dest, int dstW,
+                              const int16_t * const *src, uint16_t *dest, int dstW,
                               int big_endian, int output_bits, int start)
 {
     int i;
@@ -203,7 +203,7 @@ static void yuv2planeX_nbps_u(const int16_t *filter, int filterSize,
 }
 
 static void yuv2planeX_nbps_vsx(const int16_t *filter, int filterSize,
-                                const int16_t **src, uint16_t *dest, int dstW,
+                                const int16_t * const *src, uint16_t *dest, int dstW,
                                 int big_endian, int output_bits)
 {
     const int dst_u = -(uintptr_t)dest & 7;
@@ -313,7 +313,7 @@ static av_always_inline void yuv2plane1_16_vsx(const int32_t *src,
 #if HAVE_POWER8
 
 static void yuv2planeX_16_u(const int16_t *filter, int filterSize,
-                            const int32_t **src, uint16_t *dest, int dstW,
+                            const int32_t * const *src, uint16_t *dest, int dstW,
                             int big_endian, int output_bits, int start)
 {
     int i;
@@ -337,7 +337,7 @@ static void yuv2planeX_16_u(const int16_t *filter, int filterSize,
 }
 
 static void yuv2planeX_16_vsx(const int16_t *filter, int filterSize,
-                              const int32_t **src, uint16_t *dest, int dstW,
+                              const int32_t * const *src, uint16_t *dest, int dstW,
                               int big_endian, int output_bits)
 {
     const int dst_u = -(uintptr_t)dest & 7;
@@ -402,11 +402,11 @@ static void yuv2plane1_ ## bits ## BE_LE ## _vsx(const int16_t *src, \
 
 #define yuv2NBPSX(bits, BE_LE, is_be, template_size, typeX_t) \
 static void yuv2planeX_ ## bits ## BE_LE ## _vsx(const int16_t *filter, int filterSize, \
-                              const int16_t **src, uint8_t *dest, int dstW, \
+                              const int16_t * const *src, uint8_t *dest, int dstW, \
                               const uint8_t *dither, int offset)\
 { \
     yuv2planeX_## template_size ## _vsx(filter, \
-                         filterSize, (const typeX_t **) src, \
+                         filterSize, (const typeX_t * const *) src, \
                          (uint16_t *) dest, dstW, is_be, bits); \
 }
 
@@ -530,10 +530,10 @@ yuv2NBPSX(16, LE, 0, 16, int32_t)
 
 static av_always_inline void
 yuv2rgb_full_X_vsx_template(SwsInternal *c, const int16_t *lumFilter,
-                          const int16_t **lumSrc, int lumFilterSize,
-                          const int16_t *chrFilter, const int16_t **chrUSrc,
-                          const int16_t **chrVSrc, int chrFilterSize,
-                          const int16_t **alpSrc, uint8_t *dest,
+                          const int16_t * const *lumSrc, int lumFilterSize,
+                          const int16_t *chrFilter, const int16_t * const *chrUSrc,
+                          const int16_t * const *chrVSrc, int chrFilterSize,
+                          const int16_t * const *alpSrc, uint8_t *dest,
                           int dstW, int y, enum AVPixelFormat target, int hasAlpha)
 {
     vec_s16 vv;
@@ -680,9 +680,9 @@ yuv2rgb_full_X_vsx_template(SwsInternal *c, const int16_t *lumFilter,
 
 
 static av_always_inline void
-yuv2rgb_full_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
-                     const int16_t *abuf[2], uint8_t *dest, int dstW,
+yuv2rgb_full_2_vsx_template(SwsInternal *c, const int16_t * const buf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
+                     const int16_t * const abuf[2], uint8_t *dest, int dstW,
                      int yalpha, int uvalpha, int y,
                      enum AVPixelFormat target, int hasAlpha)
 {
@@ -802,9 +802,9 @@ yuv2rgb_full_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
 }
 
 static av_always_inline void
-yuv2rgb_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
-                     const int16_t *abuf[2], uint8_t *dest, int dstW,
+yuv2rgb_2_vsx_template(SwsInternal *c, const int16_t * const buf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
+                     const int16_t * const abuf[2], uint8_t *dest, int dstW,
                      int yalpha, int uvalpha, int y,
                      enum AVPixelFormat target, int hasAlpha)
 {
@@ -979,7 +979,7 @@ yuv2rgb_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
 
 static av_always_inline void
 yuv2rgb_full_1_vsx_template(SwsInternal *c, const int16_t *buf0,
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
                      const int16_t *abuf0, uint8_t *dest, int dstW,
                      int uvalpha, int y, enum AVPixelFormat target,
                      int hasAlpha)
@@ -1108,7 +1108,7 @@ yuv2rgb_full_1_vsx_template(SwsInternal *c, const int16_t *buf0,
 
 static av_always_inline void
 yuv2rgb_1_vsx_template(SwsInternal *c, const int16_t *buf0,
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
                      const int16_t *abuf0, uint8_t *dest, int dstW,
                      int uvalpha, int y, enum AVPixelFormat target,
                      int hasAlpha)
@@ -1294,10 +1294,10 @@ yuv2rgb_1_vsx_template(SwsInternal *c, const int16_t *buf0,
 
 #define YUV2RGBWRAPPERX(name, base, ext, fmt, hasAlpha) \
 static void name ## ext ## _X_vsx(SwsInternal *c, const int16_t *lumFilter, \
-                                const int16_t **lumSrc, int lumFilterSize, \
-                                const int16_t *chrFilter, const int16_t **chrUSrc, \
-                                const int16_t **chrVSrc, int chrFilterSize, \
-                                const int16_t **alpSrc, uint8_t *dest, int dstW, \
+                                const int16_t * const *lumSrc, int lumFilterSize, \
+                                const int16_t *chrFilter, const int16_t * const *chrUSrc, \
+                                const int16_t * const *chrVSrc, int chrFilterSize, \
+                                const int16_t * const *alpSrc, uint8_t *dest, int dstW, \
                                 int y) \
 { \
     name ## base ## _X_vsx_template(c, lumFilter, lumSrc, lumFilterSize, \
@@ -1306,9 +1306,9 @@ static void name ## ext ## _X_vsx(SwsInternal *c, const int16_t *lumFilter, \
 }
 
 #define YUV2RGBWRAPPERX2(name, base, ext, fmt, hasAlpha) \
-static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t *buf[2], \
-                                const int16_t *ubuf[2], const int16_t *vbuf[2], \
-                                const int16_t *abuf[2], uint8_t *dest, int dstW, \
+static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t * const buf[2], \
+                                const int16_t * const ubuf[2], const int16_t * const vbuf[2], \
+                                const int16_t * const abuf[2], uint8_t *dest, int dstW, \
                                 int yalpha, int uvalpha, int y) \
 { \
     name ## base ## _2_vsx_template(c, buf, ubuf, vbuf, abuf, \
@@ -1317,7 +1317,7 @@ static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t *buf[2], \
 
 #define YUV2RGBWRAPPER(name, base, ext, fmt, hasAlpha) \
 static void name ## ext ## _1_vsx(SwsInternal *c, const int16_t *buf0, \
-                                const int16_t *ubuf[2], const int16_t *vbuf[2], \
+                                const int16_t * const ubuf[2], const int16_t * const vbuf[2], \
                                 const int16_t *abuf0, uint8_t *dest, int dstW, \
                                 int uvalpha, int y) \
 { \
@@ -1429,10 +1429,10 @@ write422(const vec_s16 vy1, const vec_s16 vy2,
 
 static av_always_inline void
 yuv2422_X_vsx_template(SwsInternal *c, const int16_t *lumFilter,
-                     const int16_t **lumSrc, int lumFilterSize,
-                     const int16_t *chrFilter, const int16_t **chrUSrc,
-                     const int16_t **chrVSrc, int chrFilterSize,
-                     const int16_t **alpSrc, uint8_t *dest, int dstW,
+                     const int16_t * const *lumSrc, int lumFilterSize,
+                     const int16_t *chrFilter, const int16_t * const *chrUSrc,
+                     const int16_t * const *chrVSrc, int chrFilterSize,
+                     const int16_t * const *alpSrc, uint8_t *dest, int dstW,
                      int y, enum AVPixelFormat target)
 {
     int i, j;
@@ -1536,9 +1536,9 @@ yuv2422_X_vsx_template(SwsInternal *c, const int16_t *lumFilter,
 }
 
 static av_always_inline void
-yuv2422_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
-                     const int16_t *abuf[2], uint8_t *dest, int dstW,
+yuv2422_2_vsx_template(SwsInternal *c, const int16_t * const buf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
+                     const int16_t * const abuf[2], uint8_t *dest, int dstW,
                      int yalpha, int uvalpha, int y,
                      enum AVPixelFormat target)
 {
@@ -1571,7 +1571,7 @@ yuv2422_2_vsx_template(SwsInternal *c, const int16_t *buf[2],
 
 static av_always_inline void
 yuv2422_1_vsx_template(SwsInternal *c, const int16_t *buf0,
-                     const int16_t *ubuf[2], const int16_t *vbuf[2],
+                     const int16_t * const ubuf[2], const int16_t * const vbuf[2],
                      const int16_t *abuf0, uint8_t *dest, int dstW,
                      int uvalpha, int y, enum AVPixelFormat target)
 {
@@ -1631,10 +1631,10 @@ yuv2422_1_vsx_template(SwsInternal *c, const int16_t *buf0,
 
 #define YUV2PACKEDWRAPPERX(name, base, ext, fmt) \
 static void name ## ext ## _X_vsx(SwsInternal *c, const int16_t *lumFilter, \
-                                const int16_t **lumSrc, int lumFilterSize, \
-                                const int16_t *chrFilter, const int16_t **chrUSrc, \
-                                const int16_t **chrVSrc, int chrFilterSize, \
-                                const int16_t **alpSrc, uint8_t *dest, int dstW, \
+                                const int16_t * const *lumSrc, int lumFilterSize, \
+                                const int16_t *chrFilter, const int16_t * const *chrUSrc, \
+                                const int16_t * const *chrVSrc, int chrFilterSize, \
+                                const int16_t * const *alpSrc, uint8_t *dest, int dstW, \
                                 int y) \
 { \
     name ## base ## _X_vsx_template(c, lumFilter, lumSrc, lumFilterSize, \
@@ -1644,9 +1644,9 @@ static void name ## ext ## _X_vsx(SwsInternal *c, const int16_t *lumFilter, \
 
 #define YUV2PACKEDWRAPPER2(name, base, ext, fmt) \
 YUV2PACKEDWRAPPERX(name, base, ext, fmt) \
-static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t *buf[2], \
-                                const int16_t *ubuf[2], const int16_t *vbuf[2], \
-                                const int16_t *abuf[2], uint8_t *dest, int dstW, \
+static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t * const buf[2], \
+                                const int16_t * const ubuf[2], const int16_t * const vbuf[2], \
+                                const int16_t * const abuf[2], uint8_t *dest, int dstW, \
                                 int yalpha, int uvalpha, int y) \
 { \
     name ## base ## _2_vsx_template(c, buf, ubuf, vbuf, abuf, \
@@ -1656,7 +1656,7 @@ static void name ## ext ## _2_vsx(SwsInternal *c, const int16_t *buf[2], \
 #define YUV2PACKEDWRAPPER(name, base, ext, fmt) \
 YUV2PACKEDWRAPPER2(name, base, ext, fmt) \
 static void name ## ext ## _1_vsx(SwsInternal *c, const int16_t *buf0, \
-                                const int16_t *ubuf[2], const int16_t *vbuf[2], \
+                                const int16_t * const ubuf[2], const int16_t * const vbuf[2], \
                                 const int16_t *abuf0, uint8_t *dest, int dstW, \
                                 int uvalpha, int y) \
 { \

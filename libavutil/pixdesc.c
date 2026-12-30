@@ -133,7 +133,7 @@ void av_write_image_line2(const void *src,
     if (flags & AV_PIX_FMT_FLAG_BITSTREAM) {
         if (step > 8) {
             // Assume all channels are packed into a 32bit value
-            const uint8_t *byte_p = data[plane] + y * linesize[plane];
+            uint8_t *byte_p = data[plane] + y * linesize[plane];
             uint32_t *p = (uint32_t *)byte_p;
             int offset = comp.offset;
             uint32_t mask  = ((1ULL << depth) - 1) << offset;

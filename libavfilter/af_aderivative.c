@@ -24,12 +24,12 @@
 typedef struct ADerivativeContext {
     const AVClass *class;
     AVFrame *prev;
-    void (*filter)(void **dst, void **prv, const void **src,
+    void (*filter)(void **dst, void **prv, const void * const *src,
                    int nb_samples, int channels);
 } ADerivativeContext;
 
 #define DERIVATIVE(name, type, difference)                              \
-static void aderivative_## name ##p(void **d, void **p, const void **s, \
+static void aderivative_## name ##p(void **d, void **p, const void * const *s, \
                                     int nb_samples, int channels)       \
 {                                                                       \
     int n, c;                                                           \
@@ -54,7 +54,7 @@ DERIVATIVE(s16, int16_t, av_clip_int16(current - prv[0]))
 DERIVATIVE(s32, int32_t, av_sat_sub32(current, prv[0]))
 
 #define INTEGRAL(name, type)                                          \
-static void aintegral_## name ##p(void **d, void **p, const void **s, \
+static void aintegral_## name ##p(void **d, void **p, const void * const *s, \
                                   int nb_samples, int channels)       \
 {                                                                     \
     int n, c;                                                         \
@@ -131,7 +131,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
         }
     }
 
-    s->filter((void **)out->extended_data, (void **)s->prev->extended_data, (const void **)in->extended_data,
+    s->filter((void **)out->extended_data, (void **)s->prev->extended_data, (const void * const *)in->extended_data,
               in->nb_samples, in->ch_layout.nb_channels);
 
     av_frame_free(&in);

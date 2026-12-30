@@ -5,6 +5,8 @@
 #include "libavcodec/hevc/hevc.h"
 #include "libavcodec/x86/hevc/pred.h"
 
+#include <string.h>
+
 #ifdef __GNUC__
 #pragma GCC push_options
 #pragma GCC target("sse4.1")
@@ -73,15 +75,15 @@ static av_always_inline __m128i _MM_PACKUS_EPI32( __m128i a, __m128i b )
 //
 ////////////////////////////////////////////////////////////////////////////////
 #define PLANAR_LOAD_0_8()                                                      \
-    ly   = _mm_loadl_epi64((__m128i*) left);                                   \
-    tx   = _mm_loadl_epi64((__m128i*) top);                                    \
+    ly   = _mm_loadl_epi64((const __m128i*) left);                                   \
+    tx   = _mm_loadl_epi64((const __m128i*) top);                                    \
     ly   = _mm_unpacklo_epi8(ly, _mm_setzero_si128());                         \
     tx   = _mm_unpacklo_epi8(tx, _mm_setzero_si128());                         \
     ly   = _mm_unpacklo_epi16(ly, ly);                                         \
     tx   = _mm_unpacklo_epi64(tx, tx)
 #define PLANAR_LOAD_0_10()                                                     \
-    ly   = _mm_loadl_epi64((__m128i*) left);                                   \
-    tx   = _mm_loadl_epi64((__m128i*) top);                                    \
+    ly   = _mm_loadl_epi64((const __m128i*) left);                                   \
+    tx   = _mm_loadl_epi64((const __m128i*) top);                                    \
     ly   = _mm_unpacklo_epi16(ly, ly);                                         \
     tx   = _mm_unpacklo_epi64(tx, tx)
 
@@ -133,13 +135,13 @@ PRED_PLANAR_0(10)
 //
 ////////////////////////////////////////////////////////////////////////////////
 #define PLANAR_LOAD_1_8()                                                      \
-    ly   = _mm_loadl_epi64((__m128i*)left);                                    \
-    tx   = _mm_loadl_epi64((__m128i*)top);                                     \
+    ly   = _mm_loadl_epi64((const __m128i*)left);                                    \
+    tx   = _mm_loadl_epi64((const __m128i*)top);                                     \
     ly   = _mm_unpacklo_epi8(ly,_mm_setzero_si128());                          \
     tx   = _mm_unpacklo_epi8(tx,_mm_setzero_si128())
 #define PLANAR_LOAD_1_10()                                                     \
-    ly   = _mm_loadu_si128((__m128i*)left);                                    \
-    tx   = _mm_loadu_si128((__m128i*)top)
+    ly   = _mm_loadu_si128((const __m128i*)left);                                    \
+    tx   = _mm_loadu_si128((const __m128i*)top)
 
 #define PLANAR_COMPUTE_1()                                                     \
     PLANAR_COMPUTE(7, 4)
@@ -181,18 +183,18 @@ PRED_PLANAR_1(10)
 //
 ////////////////////////////////////////////////////////////////////////////////
 #define PLANAR_LOAD_2_8()                                                      \
-    ly   = _mm_loadu_si128((__m128i*) left);                                   \
-    tx   = _mm_loadu_si128((__m128i*) top);                                    \
+    ly   = _mm_loadu_si128((const __m128i*) left);                                   \
+    tx   = _mm_loadu_si128((const __m128i*) top);                                    \
     lh   = _mm_unpackhi_epi8(ly,_mm_setzero_si128());                          \
     ly   = _mm_unpacklo_epi8(ly,_mm_setzero_si128());                          \
     th   = _mm_unpackhi_epi8(tx,_mm_setzero_si128());                          \
     tx   = _mm_unpacklo_epi8(tx,_mm_setzero_si128())
 
 #define PLANAR_LOAD_2_10()                                                     \
-    ly   = _mm_loadu_si128((__m128i*) left);                                   \
-    lh   = _mm_loadu_si128((__m128i*)&left[8]);                                \
-    tx   = _mm_loadu_si128((__m128i*) top);                                    \
-    th   = _mm_loadu_si128((__m128i*)&top[8])
+    ly   = _mm_loadu_si128((const __m128i*) left);                                   \
+    lh   = _mm_loadu_si128((const __m128i*)&left[8]);                                \
+    tx   = _mm_loadu_si128((const __m128i*) top);                                    \
+    th   = _mm_loadu_si128((const __m128i*)&top[8])
 
 #define PLANAR_COMPUTE_2()                                                     \
     PLANAR_COMPUTE(15, 5)
@@ -244,30 +246,30 @@ PRED_PLANAR_2(10)
 //
 ////////////////////////////////////////////////////////////////////////////////
 #define PLANAR_LOAD_3_8()                                                      \
-    ly   = _mm_loadu_si128((__m128i*) left);                                   \
+    ly   = _mm_loadu_si128((const __m128i*) left);                                   \
     lh   = _mm_unpackhi_epi8(ly,_mm_setzero_si128());                          \
     ly   = _mm_unpacklo_epi8(ly,_mm_setzero_si128());                          \
-    tx   = _mm_loadu_si128((__m128i*) top);                                    \
+    tx   = _mm_loadu_si128((const __m128i*) top);                                    \
     th   = _mm_unpackhi_epi8(tx,_mm_setzero_si128());                          \
     tx   = _mm_unpacklo_epi8(tx,_mm_setzero_si128());                          \
-    TX   = _mm_loadu_si128((__m128i*)(top + 16));                              \
+    TX   = _mm_loadu_si128((const __m128i*)(top + 16));                              \
     TH   = _mm_unpackhi_epi8(TX,_mm_setzero_si128());                          \
     TX   = _mm_unpacklo_epi8(TX,_mm_setzero_si128())
 #define PLANAR_LOAD_3_10()                                                     \
-    ly   = _mm_loadu_si128((__m128i*) left   );                                \
-    lh   = _mm_loadu_si128((__m128i*)&left[8]);                                \
-    tx   = _mm_loadu_si128((__m128i*) top    );                                \
-    th   = _mm_loadu_si128((__m128i*)&top[ 8]);                                \
-    TX   = _mm_loadu_si128((__m128i*)&top[16]);                                \
-    TH   = _mm_loadu_si128((__m128i*)&top[24])
+    ly   = _mm_loadu_si128((const __m128i*) left   );                                \
+    lh   = _mm_loadu_si128((const __m128i*)&left[8]);                                \
+    tx   = _mm_loadu_si128((const __m128i*) top    );                                \
+    th   = _mm_loadu_si128((const __m128i*)&top[ 8]);                                \
+    TX   = _mm_loadu_si128((const __m128i*)&top[16]);                                \
+    TH   = _mm_loadu_si128((const __m128i*)&top[24])
 
 #define PLANAR_RELOAD_3_8()                                                    \
-    ly = _mm_loadu_si128((__m128i*)(left+16));                                 \
+    ly = _mm_loadu_si128((const __m128i*)(left+16));                                 \
     lh = _mm_unpackhi_epi8(ly,_mm_setzero_si128());                            \
     ly = _mm_unpacklo_epi8(ly,_mm_setzero_si128())
 #define PLANAR_RELOAD_3_10()                                                   \
-    ly = _mm_loadu_si128((__m128i*)&left[16]);                                 \
-    lh = _mm_loadu_si128((__m128i*)&left[24])
+    ly = _mm_loadu_si128((const __m128i*)&left[16]);                                 \
+    lh = _mm_loadu_si128((const __m128i*)&left[24])
 
 #define PLANAR_COMPUTE_3()                                                     \
     PLANAR_COMPUTE(31, 6)
@@ -381,10 +383,10 @@ PRED_PLANAR_3(10)
 
 #define TRANSPOSE4x4_8(in, sstep_in, out, sstep_out)                           \
     {                                                                          \
-        __m128i m0  = _mm_loadl_epi64((__m128i *) &in[0*sstep_in]);            \
-        __m128i m1  = _mm_loadl_epi64((__m128i *) &in[1*sstep_in]);            \
-        __m128i m2  = _mm_loadl_epi64((__m128i *) &in[2*sstep_in]);            \
-        __m128i m3  = _mm_loadl_epi64((__m128i *) &in[3*sstep_in]);            \
+        __m128i m0  = _mm_loadl_epi64((const __m128i *) &in[0*sstep_in]);            \
+        __m128i m1  = _mm_loadl_epi64((const __m128i *) &in[1*sstep_in]);            \
+        __m128i m2  = _mm_loadl_epi64((const __m128i *) &in[2*sstep_in]);            \
+        __m128i m3  = _mm_loadl_epi64((const __m128i *) &in[3*sstep_in]);            \
                                                                                \
         __m128i m10 = _mm_unpacklo_epi8(m0, m1);                               \
         __m128i m11 = _mm_unpacklo_epi8(m2, m3);                               \
@@ -398,14 +400,14 @@ PRED_PLANAR_3(10)
     }
 #define TRANSPOSE8x8_8(in, sstep_in, out, sstep_out)                           \
     {                                                                          \
-        __m128i m0  = _mm_loadl_epi64((__m128i *) &in[0*sstep_in]);            \
-        __m128i m1  = _mm_loadl_epi64((__m128i *) &in[1*sstep_in]);            \
-        __m128i m2  = _mm_loadl_epi64((__m128i *) &in[2*sstep_in]);            \
-        __m128i m3  = _mm_loadl_epi64((__m128i *) &in[3*sstep_in]);            \
-        __m128i m4  = _mm_loadl_epi64((__m128i *) &in[4*sstep_in]);            \
-        __m128i m5  = _mm_loadl_epi64((__m128i *) &in[5*sstep_in]);            \
-        __m128i m6  = _mm_loadl_epi64((__m128i *) &in[6*sstep_in]);            \
-        __m128i m7  = _mm_loadl_epi64((__m128i *) &in[7*sstep_in]);            \
+        __m128i m0  = _mm_loadl_epi64((const __m128i *) &in[0*sstep_in]);            \
+        __m128i m1  = _mm_loadl_epi64((const __m128i *) &in[1*sstep_in]);            \
+        __m128i m2  = _mm_loadl_epi64((const __m128i *) &in[2*sstep_in]);            \
+        __m128i m3  = _mm_loadl_epi64((const __m128i *) &in[3*sstep_in]);            \
+        __m128i m4  = _mm_loadl_epi64((const __m128i *) &in[4*sstep_in]);            \
+        __m128i m5  = _mm_loadl_epi64((const __m128i *) &in[5*sstep_in]);            \
+        __m128i m6  = _mm_loadl_epi64((const __m128i *) &in[6*sstep_in]);            \
+        __m128i m7  = _mm_loadl_epi64((const __m128i *) &in[7*sstep_in]);            \
                                                                                \
         __m128i m10 = _mm_unpacklo_epi8(m0, m1);                               \
         __m128i m11 = _mm_unpacklo_epi8(m2, m3);                               \
@@ -438,10 +440,10 @@ PRED_PLANAR_3(10)
 ////////////////////////////////////////////////////////////////////////////////
 #define TRANSPOSE4x4_10(in, sstep_in, out, sstep_out)                          \
     {                                                                          \
-        __m128i m0  = _mm_loadl_epi64((__m128i *) &in[0*sstep_in]);            \
-        __m128i m1  = _mm_loadl_epi64((__m128i *) &in[1*sstep_in]);            \
-        __m128i m2  = _mm_loadl_epi64((__m128i *) &in[2*sstep_in]);            \
-        __m128i m3  = _mm_loadl_epi64((__m128i *) &in[3*sstep_in]);            \
+        __m128i m0  = _mm_loadl_epi64((const __m128i *) &in[0*sstep_in]);            \
+        __m128i m1  = _mm_loadl_epi64((const __m128i *) &in[1*sstep_in]);            \
+        __m128i m2  = _mm_loadl_epi64((const __m128i *) &in[2*sstep_in]);            \
+        __m128i m3  = _mm_loadl_epi64((const __m128i *) &in[3*sstep_in]);            \
                                                                                \
         __m128i m10 = _mm_unpacklo_epi16(m0, m1);                              \
         __m128i m11 = _mm_unpacklo_epi16(m2, m3);                              \
@@ -457,14 +459,14 @@ PRED_PLANAR_3(10)
 #define TRANSPOSE8x8_10(in, sstep_in, out, sstep_out)                          \
     {                                                                          \
         __m128i tmp0, tmp1, tmp2, tmp3, src0, src1, src2, src3;                \
-        __m128i m0  = _mm_loadu_si128((__m128i *) &in[0*sstep_in]);            \
-        __m128i m1  = _mm_loadu_si128((__m128i *) &in[1*sstep_in]);            \
-        __m128i m2  = _mm_loadu_si128((__m128i *) &in[2*sstep_in]);            \
-        __m128i m3  = _mm_loadu_si128((__m128i *) &in[3*sstep_in]);            \
-        __m128i m4  = _mm_loadu_si128((__m128i *) &in[4*sstep_in]);            \
-        __m128i m5  = _mm_loadu_si128((__m128i *) &in[5*sstep_in]);            \
-        __m128i m6  = _mm_loadu_si128((__m128i *) &in[6*sstep_in]);            \
-        __m128i m7  = _mm_loadu_si128((__m128i *) &in[7*sstep_in]);            \
+        __m128i m0  = _mm_loadu_si128((const __m128i *) &in[0*sstep_in]);            \
+        __m128i m1  = _mm_loadu_si128((const __m128i *) &in[1*sstep_in]);            \
+        __m128i m2  = _mm_loadu_si128((const __m128i *) &in[2*sstep_in]);            \
+        __m128i m3  = _mm_loadu_si128((const __m128i *) &in[3*sstep_in]);            \
+        __m128i m4  = _mm_loadu_si128((const __m128i *) &in[4*sstep_in]);            \
+        __m128i m5  = _mm_loadu_si128((const __m128i *) &in[5*sstep_in]);            \
+        __m128i m6  = _mm_loadu_si128((const __m128i *) &in[6*sstep_in]);            \
+        __m128i m7  = _mm_loadu_si128((const __m128i *) &in[7*sstep_in]);            \
                                                                                \
         tmp0 = _mm_unpacklo_epi16(m0, m1);                                     \
         tmp1 = _mm_unpacklo_epi16(m2, m3);                                     \
@@ -507,7 +509,7 @@ PRED_PLANAR_3(10)
 #define ANGULAR_COMPUTE_8(W)                                                   \
     for (x = 0; x < W; x += 8) {                                               \
         r3 = _mm_set1_epi16((fact << 8) + (32 - fact));                        \
-        r1 = _mm_loadu_si128((__m128i*)(&ref[x+idx+1]));                       \
+        r1 = _mm_loadu_si128((const __m128i*)(&ref[x+idx+1]));                       \
         r0 = _mm_srli_si128(r1, 1);                                            \
         r1 = _mm_unpacklo_epi8(r1, r0);                                        \
         r1 = _mm_maddubs_epi16(r1, r3);                                        \
@@ -519,7 +521,7 @@ PRED_PLANAR_3(10)
 
 #define ANGULAR_COMPUTE4_8()                                                   \
     r3 = _mm_set1_epi16((fact << 8) + (32 - fact));                            \
-    r1 = _mm_loadu_si128((__m128i*)(&ref[idx+1]));                             \
+    r1 = _mm_loadu_si128((const __m128i*)(&ref[idx+1]));                             \
     r0 = _mm_srli_si128(r1, 1);                                                \
     r1 = _mm_unpacklo_epi8(r1, r0);                                            \
     r1 = _mm_maddubs_epi16(r1, r3);                                            \
@@ -531,22 +533,22 @@ PRED_PLANAR_3(10)
 #define ANGULAR_COMPUTE32_8()    ANGULAR_COMPUTE_8(32)
 
 #define ANGULAR_COMPUTE_ELSE4_8()                                              \
-    r1 = _mm_loadl_epi64((__m128i*) &ref[idx+1]);                              \
+    r1 = _mm_loadl_epi64((const __m128i*) &ref[idx+1]);                              \
     *((uint32_t *)p_src) = _mm_cvtsi128_si32(r1)
 #define ANGULAR_COMPUTE_ELSE8_8()                                              \
-    r1 = _mm_loadl_epi64((__m128i*) &ref[idx+1]);                              \
+    r1 = _mm_loadl_epi64((const __m128i*) &ref[idx+1]);                              \
     _mm_storel_epi64((__m128i *) p_src, r1)
 #define ANGULAR_COMPUTE_ELSE16_8()                                             \
-    r1 = _mm_loadu_si128((__m128i*) &ref[idx+1]);                              \
+    r1 = _mm_loadu_si128((const __m128i*) &ref[idx+1]);                              \
     _mm_storeu_si128((__m128i *) p_src, r1)
 #define ANGULAR_COMPUTE_ELSE32_8()                                             \
-    r1 = _mm_loadu_si128((__m128i*) &ref[idx+1]);                              \
+    r1 = _mm_loadu_si128((const __m128i*) &ref[idx+1]);                              \
     _mm_storeu_si128((__m128i *) p_src ,r1);                                   \
-    r1 = _mm_loadu_si128((__m128i*) &ref[idx+17]);                             \
+    r1 = _mm_loadu_si128((const __m128i*) &ref[idx+17]);                             \
     _mm_storeu_si128((__m128i *)&p_src[16] ,r1)
 
 #define CLIP_PIXEL(src1, src2)                                                 \
-    r3  = _mm_loadu_si128((__m128i*)src1);                                     \
+    r3  = _mm_loadu_si128((const __m128i*)src1);                                     \
     r1  = _mm_set1_epi16(src1[-1]);                                            \
     r2  = _mm_set1_epi16(src2[0]);                                             \
     r0  = _mm_unpacklo_epi8(r3,_mm_setzero_si128());                           \
@@ -640,7 +642,7 @@ PRED_PLANAR_3(10)
 #define ANGULAR_COMPUTE_10(W)                                                  \
     for (x = 0; x < W; x += 4) {                                               \
         r3 = _mm_set1_epi32((fact << 16) + (32 - fact));                       \
-        r1 = _mm_loadu_si128((__m128i*)(&ref[x+idx+1]));                       \
+        r1 = _mm_loadu_si128((const __m128i*)(&ref[x+idx+1]));                       \
         r0 = _mm_srli_si128(r1, 2);                                            \
         r1 = _mm_unpacklo_epi16(r1, r0);                                       \
         r1 = _mm_madd_epi16(r1, r3);                                           \
@@ -655,12 +657,12 @@ PRED_PLANAR_3(10)
 
 #define ANGULAR_COMPUTE_ELSE_10(W)                                             \
     for (x = 0; x < W; x += 8) {                                               \
-        r1 = _mm_loadu_si128((__m128i*)(&ref[x+idx+1]));                       \
+        r1 = _mm_loadu_si128((const __m128i*)(&ref[x+idx+1]));                       \
         _mm_storeu_si128((__m128i *) &p_src[x], r1);                           \
     }
 
 #define ANGULAR_COMPUTE_ELSE4_10()                                             \
-    r1 = _mm_loadl_epi64((__m128i*)(&ref[idx+1]));                             \
+    r1 = _mm_loadl_epi64((const __m128i*)(&ref[idx+1]));                             \
     _mm_storel_epi64((__m128i *) p_src, r1)
 
 #define ANGULAR_COMPUTE_ELSE8_10()      ANGULAR_COMPUTE_ELSE_10(8)
@@ -668,14 +670,14 @@ PRED_PLANAR_3(10)
 #define ANGULAR_COMPUTE_ELSE32_10()     ANGULAR_COMPUTE_ELSE_10(32)
 
 #define CLIP_PIXEL_10()                                                        \
-    r0  = _mm_loadu_si128((__m128i*)src2);                                     \
+    r0  = _mm_loadu_si128((const __m128i*)src2);                                     \
     r1  = _mm_set1_epi16(src2[-1]);                                            \
     r2  = _mm_set1_epi16(src1[0]);                                             \
     r0  = _mm_subs_epi16(r0, r1);                                              \
     r0  = _mm_srai_epi16(r0, 1);                                               \
     r0  = _mm_add_epi16(r0, r2)
 #define CLIP_PIXEL_HI_10()                                                     \
-    r3  = _mm_loadu_si128((__m128i*)&src2[8]);                                 \
+    r3  = _mm_loadu_si128((const __m128i*)&src2[8]);                                 \
     r3  = _mm_subs_epi16(r3, r1);                                              \
     r3  = _mm_srai_epi16(r3, 1);                                               \
     r3  = _mm_add_epi16(r3, r2)
@@ -771,8 +773,10 @@ PRED_PLANAR_3(10)
 #define PRED_ANGULAR_INIT_8(W)                                                 \
     const uint8_t *src1;                                                       \
     const uint8_t *src2;                                                       \
-    uint8_t       *ref, *p_src, *src, *p_out;                                  \
+    uint8_t       *p_src, *src, *p_out;                                        \
+    const uint8_t *ref;                                                        \
     uint8_t        src_tmp[W*W];                                               \
+    uint8_t        ref_tmp[3 * W + 4];                                         \
     if (mode >= 18) {                                                          \
         src1   = (const uint8_t*) _top;                                        \
         src2   = (const uint8_t*) _left;                                       \
@@ -787,12 +791,14 @@ PRED_PLANAR_3(10)
         p_src  = src;                                                          \
     }                                                                          \
     p_out  = (uint8_t*) _src;                                                  \
-    ref = (uint8_t*) (src1 - 1)
+    ref = src1 - 1
 #define PRED_ANGULAR_INIT_10(W)                                                \
     const uint16_t *src1;                                                      \
     const uint16_t *src2;                                                      \
-    uint16_t       *ref, *p_src, *src, *p_out;                                 \
+    uint16_t       *p_src, *src, *p_out;                                       \
+    const uint16_t *ref;                                                       \
     uint16_t        src_tmp[W*W];                                              \
+    uint16_t        ref_tmp[3 * W + 4];                                        \
     if (mode >= 18) {                                                          \
         src1   = (const uint16_t*) _top;                                       \
         src2   = (const uint16_t*) _left;                                      \
@@ -807,7 +813,7 @@ PRED_PLANAR_3(10)
         p_src  = src;                                                          \
     }                                                                          \
     p_out  = (uint16_t*) _src;                                                 \
-    ref = (uint16_t*) (src1 - 1)
+    ref = src1 - 1
 
 #define PRED_ANGULAR_WAR()                                                     \
     int y;                                                                     \
@@ -848,8 +854,10 @@ static av_always_inline void pred_angular_ ## W ##_ ## D ## _sse(uint8_t *_src,\
     int            stride;                                                     \
     PRED_ANGULAR_INIT_ ## D(W);                                                \
     if (angle < 0 && last < -1) {                                              \
+        memcpy(ref_tmp + W, src1 - 1, (2 * W + 2) * sizeof(*ref_tmp));         \
+        ref = ref_tmp + W;                                                     \
         for (y = last; y <= -1; y++)                                           \
-            ref[y] = src2[-1 + ((y * inv_angle[mode-11] + 128) >> 8)];         \
+            ref_tmp[W + y] = src2[-1 + ((y * inv_angle[mode-11] + 128) >> 8)]; \
     }                                                                          \
     for (y = 0; y < W; y++) {                                                  \
         int idx  = (angle_i) >> 5;                                             \

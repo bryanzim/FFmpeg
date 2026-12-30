@@ -29,7 +29,7 @@
 #include "checkasm.h"
 
 static void yuv2planeX_8_ref(const int16_t *filter, int filterSize,
-                             const int16_t **src, uint8_t *dest, int dstW,
+                             const int16_t * const *src, uint8_t *dest, int dstW,
                              const uint8_t *dither, int offset)
 {
     // This corresponds to the yuv2planeX_8_c function
@@ -209,7 +209,7 @@ static void check_yuv2yuvX(int accurate, int bit_depth, int dst_pix_format)
     const char *accurate_str = (accurate) ? "accurate" : "approximate";
 
     declare_func(void, const int16_t *filter,
-                       int filterSize, const int16_t **src, uint8_t *dest,
+                       int filterSize, const int16_t * const *src, uint8_t *dest,
                        int dstW, const uint8_t *dither, int offset);
 
     const int16_t **src;
@@ -318,8 +318,8 @@ static void check_yuv2nv12cX(int accurate)
 
     declare_func(void, enum AVPixelFormat dstFormat,
                        const uint8_t *chrDither, const int16_t *chrFilter,
-                       int chrFilterSize, const int16_t **chrUSrc,
-                       const int16_t **chrVSrc, uint8_t *dest, int dstW);
+                       int chrFilterSize, const int16_t * const *chrUSrc,
+                       const int16_t * const *chrVSrc, uint8_t *dest, int dstW);
 
     const int16_t *srcU[LARGEST_FILTER], *srcV[LARGEST_FILTER];
     LOCAL_ALIGNED_16(int16_t, srcU_pixels, [LARGEST_FILTER * LARGEST_INPUT_SIZE]);

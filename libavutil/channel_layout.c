@@ -153,7 +153,7 @@ int av_channel_description(char *buf, size_t buf_size, enum AVChannel channel_id
 enum AVChannel av_channel_from_string(const char *str)
 {
     int i;
-    char *endptr = (char *)str;
+    char *endptr = NULL;
     enum AVChannel id = AV_CHAN_NONE;
 
     if (!strncmp(str, "AMBI", 4)) {

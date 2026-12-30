@@ -125,9 +125,14 @@ static const void *opt_array_cpelem(const AVOption *o, const void *array, unsign
     return (const uint8_t *)array + idx * opt_type_desc[TYPE_BASE(o->type)].size;
 }
 
-static unsigned *opt_array_pcount(const void *parray)
+static unsigned *opt_array_pcount(void *parray)
 {
-    return (unsigned *)((const void * const *)parray + 1);
+    return (unsigned *)((uint8_t *)parray + sizeof(void *));
+}
+
+static const unsigned *opt_array_pcount_c(const void *parray)
+{
+    return (const unsigned *)((const uint8_t *)parray + sizeof(void *));
 }
 
 static void opt_free_elem(enum AVOptionType type, void *ptr)
@@ -2251,7 +2256,7 @@ static int opt_copy_elem(void *logctx, enum AVOptionType type,
 static int opt_copy_array(void *logctx, const AVOption *o,
                           void **pdst, const void * const *psrc)
 {
-    unsigned nb_elems = *opt_array_pcount(psrc);
+    unsigned nb_elems = *opt_array_pcount_c(psrc);
     void         *dst = NULL;
     int ret;
 
@@ -2348,7 +2353,7 @@ int av_opt_get_array(void *obj, const char *name, int search_flags,
         return AVERROR(EINVAL);
 
     parray     = (uint8_t *)target_obj + o->offset;
-    array_size = *opt_array_pcount(parray);
+    array_size = *opt_array_pcount_c(parray);
 
     if (start_elem >= array_size ||
         array_size - start_elem < nb_elems)

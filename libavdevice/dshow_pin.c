@@ -32,7 +32,7 @@ DECLARE_RELEASE(pin, DShowPin)
 
 long WINAPI ff_dshow_pin_Connect(DShowPin *this, IPin *pin, const AM_MEDIA_TYPE *type)
 {
-    dshowdebug("ff_dshow_pin_Connect(%p, %p, %p)\n", (void *) this, (void *) pin, (void *) type);
+    dshowdebug("ff_dshow_pin_Connect(%p, %p, %p)\n", (void *) this, (void *) pin, (const void *) type);
     /* Input pins receive connections. */
     return S_FALSE;
 }

@@ -155,7 +155,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (ret < 0)
         goto end;
 
-    count = swr_convert(swr, aout, out_sample_nb, (const uint8_t **)ain, in_sample_nb);
+    count = swr_convert(swr, aout, out_sample_nb, (const uint8_t * const *)ain, in_sample_nb);
 
 end:
     av_freep(&out_data);

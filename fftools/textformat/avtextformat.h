@@ -32,7 +32,7 @@
 #define SECTION_MAX_NB_CHILDREN 11
 
 typedef struct AVTextFormatSectionContext {
-    char *context_id;
+    const char *context_id;
     const char *context_type;
     int context_flags;
 } AVTextFormatSectionContext;

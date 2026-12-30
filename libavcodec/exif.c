@@ -28,6 +28,7 @@
  */
 
 #include <inttypes.h>
+#include <string.h>
 
 #include "libavutil/attributes.h"
 #include "libavutil/avconfig.h"
@@ -39,6 +40,9 @@
 #include "bytestream.h"
 #include "exif_internal.h"
 #include "tiff_common.h"
+
+static int exif_get_entry_const(void *logctx, const AVExifMetadata *ifd, uint16_t id, int depth,
+                                const AVExifEntry **value);
 
 #define EXIF_II_LONG           0x49492a00
 #define EXIF_MM_LONG           0x4d4d002a
@@ -826,9 +830,9 @@ int av_exif_write(void *logctx, const AVExifMetadata *ifd, AVBufferRef **buffer,
 
     int extras = 0;
     for (int i = 0; i < FF_ARRAY_ELEMS(extra_ifds); i++) {
-        AVExifEntry *extra_entry = NULL;
+        const AVExifEntry *extra_entry = NULL;
         uint16_t extra_tag = 0xFFFCu - i;
-        ret = av_exif_get_entry(logctx, (AVExifMetadata *) ifd, extra_tag, 0, &extra_entry);
+        ret = exif_get_entry_const(logctx, ifd, extra_tag, INT_MAX, &extra_entry);
         if (ret < 0)
             break;
         if (!ret)
@@ -1176,6 +1180,32 @@ end:
     return ret;
 }
 
+static int exif_get_entry_const(void *logctx, const AVExifMetadata *ifd, uint16_t id, int depth,
+                                const AVExifEntry **value)
+{
+    int offset = 1;
+
+    if (!ifd || ifd->count && !ifd->entries || !value)
+        return AVERROR(EINVAL);
+
+    for (size_t i = 0; i < ifd->count; i++) {
+        if (ifd->entries[i].id == id) {
+            *value = &ifd->entries[i];
+            return i + offset;
+        }
+        if (ifd->entries[i].type == AV_TIFF_IFD) {
+            if (depth < 3) {
+                int ret = exif_get_entry_const(logctx, &ifd->entries[i].value.ifd, id, depth + 1, value);
+                if (ret)
+                    return ret < 0 ? ret : ret + offset;
+            }
+            offset += ifd->entries[i].value.ifd.count;
+        }
+    }
+
+    return 0;
+}
+
 static int exif_get_entry(void *logctx, AVExifMetadata *ifd, uint16_t id, int depth, AVExifEntry **value)
 {
     int offset = 1;
@@ -1241,12 +1271,12 @@ int av_exif_set_entry(void *logctx, AVExifMetadata *ifd, uint16_t id, enum AVTif
     src.count = count;
     src.id = id;
     src.type = type;
-    src.ifd_lead = (uint8_t *) ifd_lead;
+    memcpy(&src.ifd_lead, &ifd_lead, sizeof(ifd_lead));
     src.ifd_offset = ifd_offset;
     if (type == AV_TIFF_IFD)
         src.value.ifd = * (const AVExifMetadata *) value;
     else
-        src.value.ptr = (void *) value;
+        memcpy(&src.value.ptr, &value, sizeof(value));
 
     ret = exif_clone_entry(entry, &src);
 

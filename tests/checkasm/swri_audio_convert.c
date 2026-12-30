@@ -83,7 +83,7 @@ static void check_s16(AudioConvert *ac,
     LOCAL_ALIGNED_32(int16_t, output, [SWR_CH_MAX * STRIDE]);
     LOCAL_ALIGNED_32(int16_t, reference, [SWR_CH_MAX * STRIDE]);
     const size_t output_size = SWR_CH_MAX * STRIDE * sizeof(*output);
-    declare_func(void, uint8_t **dst, const uint8_t **src, int len);
+    declare_func(void, uint8_t **dst, const uint8_t * const *src, int len);
 
     for (int ch = 0; ch < channels; ch++) {
         float *samples = input + ch * (in_planar ? STRIDE : 1);

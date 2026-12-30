@@ -691,7 +691,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *insamples)
     if (ebur128->peak_mode & PEAK_MODE_TRUE_PEAKS && ebur128->idx_insample == 0) {
         const double *swr_samples = ebur128->swr_buf;
         int swr_ret = swr_convert(ebur128->swr_ctx, (uint8_t**)&ebur128->swr_buf, 19200,
-                                  (const uint8_t **)insamples->data, nb_samples);
+                                  (const uint8_t * const *)insamples->data, nb_samples);
         if (swr_ret < 0)
             return swr_ret;
 

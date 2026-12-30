@@ -144,16 +144,16 @@ void ff_hscale ## from_bpc ## to ## to_bpc ## _ ## filter_n ## _ ## opt( \
 ALL_SCALE_FUNCS(neon);
 
 void ff_yuv2planeX_10_neon(const int16_t *filter, int filterSize,
-                           const int16_t **src, uint16_t *dest, int dstW,
+                           const int16_t * const *src, uint16_t *dest, int dstW,
                            int big_endian, int output_bits);
 
 #define yuv2NBPS(bits, BE_LE, is_be, template_size, typeX_t)                                    \
 static void yuv2planeX_ ## bits ## BE_LE ## _neon(const int16_t *filter, int filterSize,        \
-                                                  const int16_t **src, uint8_t *dest, int dstW, \
+                                                  const int16_t * const *src, uint8_t *dest, int dstW, \
                                                   const uint8_t *dither, int offset)            \
 {                                                                                               \
     ff_yuv2planeX_## template_size ## _neon(filter,                                             \
-                                            filterSize, (const typeX_t **) src,                 \
+                                            filterSize, (const typeX_t * const *) src,                 \
                                             (uint16_t *) dest, dstW, is_be, bits);              \
 }
 
@@ -167,7 +167,7 @@ yuv2NBPS(14, BE, 1, 10, int16_t)
 yuv2NBPS(14, LE, 0, 10, int16_t)
 
 void ff_yuv2planeX_8_neon(const int16_t *filter, int filterSize,
-                          const int16_t **src, uint8_t *dest, int dstW,
+                          const int16_t * const *src, uint8_t *dest, int dstW,
                           const uint8_t *dither, int offset);
 void ff_yuv2plane1_8_neon(
         const int16_t *src,
@@ -178,12 +178,12 @@ void ff_yuv2plane1_8_neon(
 
 void ff_yuv2nv12cX_neon_asm(int isSwapped, const uint8_t *chrDither,
                             const int16_t *chrFilter, int chrFilterSize,
-                            const int16_t **chrUSrc, const int16_t **chrVSrc,
+                            const int16_t * const *chrUSrc, const int16_t * const *chrVSrc,
                             uint8_t *dest, int chrDstW);
 
 static void ff_yuv2nv12cX_neon(enum AVPixelFormat dstFormat, const uint8_t *chrDither,
                                const int16_t *chrFilter, int chrFilterSize,
-                               const int16_t **chrUSrc, const int16_t **chrVSrc,
+                               const int16_t * const *chrUSrc, const int16_t * const *chrVSrc,
                                uint8_t *dest, int chrDstW)
 {
     if (!isSwappedChroma(dstFormat)) {

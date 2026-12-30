@@ -28,7 +28,7 @@
 typedef struct AudioContrastContext {
     const AVClass *class;
     float contrast;
-    void (*filter)(void **dst, const void **src,
+    void (*filter)(void **dst, const void * const *src,
                    int nb_samples, int channels, float contrast);
 } AudioContrastContext;
 
@@ -42,7 +42,7 @@ static const AVOption acontrast_options[] = {
 
 AVFILTER_DEFINE_CLASS(acontrast);
 
-static void filter_flt(void **d, const void **s,
+static void filter_flt(void **d, const void * const *s,
                        int nb_samples, int channels,
                        float contrast)
 {
@@ -62,7 +62,7 @@ static void filter_flt(void **d, const void **s,
     }
 }
 
-static void filter_dbl(void **d, const void **s,
+static void filter_dbl(void **d, const void * const *s,
                        int nb_samples, int channels,
                        float contrast)
 {
@@ -82,7 +82,7 @@ static void filter_dbl(void **d, const void **s,
     }
 }
 
-static void filter_fltp(void **d, const void **s,
+static void filter_fltp(void **d, const void * const *s,
                         int nb_samples, int channels,
                         float contrast)
 {
@@ -100,7 +100,7 @@ static void filter_fltp(void **d, const void **s,
     }
 }
 
-static void filter_dblp(void **d, const void **s,
+static void filter_dblp(void **d, const void * const *s,
                         int nb_samples, int channels,
                         float contrast)
 {
@@ -151,7 +151,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *in)
         av_frame_copy_props(out, in);
     }
 
-    s->filter((void **)out->extended_data, (const void **)in->extended_data,
+    s->filter((void **)out->extended_data, (const void * const *)in->extended_data,
               in->nb_samples, in->ch_layout.nb_channels, s->contrast / 750);
 
     if (out != in)

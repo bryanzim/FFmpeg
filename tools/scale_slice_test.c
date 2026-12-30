@@ -68,7 +68,7 @@ static int process_frame(DecodeContext *dc, AVFrame *frame)
     }
 
     /* scale the whole input frame as reference */
-    ret = sws_scale(pd->scaler, (const uint8_t **)frame->data, frame->linesize, 0, frame->height,
+    ret = sws_scale(pd->scaler, (const uint8_t * const *)frame->data, frame->linesize, 0, frame->height,
                     pd->frame_ref->data, pd->frame_ref->linesize);
     if (ret < 0)
         return ret;

@@ -23,13 +23,13 @@
 #include "libavutil/x86/cpu.h"
 #include "libavfilter/vf_overlay.h"
 
-int ff_overlay_row_44_sse4(uint8_t *d, uint8_t *da, uint8_t *s, uint8_t *a,
+int ff_overlay_row_44_sse4(uint8_t *d, const uint8_t *da, const uint8_t *s, const uint8_t *a,
                            int w, ptrdiff_t alinesize);
 
-int ff_overlay_row_20_sse4(uint8_t *d, uint8_t *da, uint8_t *s, uint8_t *a,
+int ff_overlay_row_20_sse4(uint8_t *d, const uint8_t *da, const uint8_t *s, const uint8_t *a,
                            int w, ptrdiff_t alinesize);
 
-int ff_overlay_row_22_sse4(uint8_t *d, uint8_t *da, uint8_t *s, uint8_t *a,
+int ff_overlay_row_22_sse4(uint8_t *d, const uint8_t *da, const uint8_t *s, const uint8_t *a,
                            int w, ptrdiff_t alinesize);
 
 av_cold void ff_overlay_init_x86(AVFilterContext *ctx)

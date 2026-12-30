@@ -162,7 +162,7 @@ probe_input_format_internal(const AVProbeData *pd, int is_opened,
     const AVInputFormat *fmt = NULL;
     int score, score_max = 0;
     void *i = 0;
-    const static uint8_t zerobuffer[AVPROBE_PADDING_SIZE];
+    static uint8_t zerobuffer[AVPROBE_PADDING_SIZE];
     enum nodat {
         NO_ID3,
         ID3_ALMOST_GREATER_PROBE,
@@ -171,7 +171,7 @@ probe_input_format_internal(const AVProbeData *pd, int is_opened,
     } nodat = NO_ID3;
 
     if (!lpd.buf)
-        lpd.buf = (unsigned char *) zerobuffer;
+        lpd.buf = zerobuffer;
 
     while (lpd.buf_size > 10 && ff_id3v2_match(lpd.buf, ID3v2_DEFAULT_MAGIC)) {
         int id3len = ff_id3v2_tag_len(lpd.buf);

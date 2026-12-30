@@ -653,8 +653,9 @@ static int add_legacy_sws_pass(SwsGraph *graph, const SwsFormat *src,
     {
         int in_full, out_full, brightness, contrast, saturation;
         const int *inv_table, *table;
-        sws_getColorspaceDetails(sws, (int **)&inv_table, &in_full,
-                                (int **)&table, &out_full,
+        int *inv_table_mut, *table_mut;
+        sws_getColorspaceDetails(sws, &inv_table_mut, &in_full,
+                                &table_mut, &out_full,
                                 &brightness, &contrast, &saturation);
 
         inv_table = sws_getCoefficients(src->csp);
