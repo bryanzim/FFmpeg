@@ -8,8 +8,6 @@
 #ifdef __GNUC__
 #pragma GCC push_options
 #pragma GCC target("sse2")
-#elif defined(__clang__)
-#pragma clang attribute push (__attribute__((target("sse2"))), apply_to=function)
 #endif
 
 #if HAVE_SSE2
@@ -715,6 +713,4 @@ TRANSFORM2(32, 12)
 
 #ifdef __GNUC__
 #pragma GCC pop_options
-#elif defined(__clang__)
-#pragma clang attribute pop
 #endif

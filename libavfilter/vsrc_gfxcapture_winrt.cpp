@@ -174,12 +174,12 @@ struct GfxCaptureContextCpp
     AVHWFramesContext *frames_ctx{ nullptr };
     AVD3D11VAFramesContext *frames_hwctx{ nullptr };
 
-    std::int64_t first_pts{ AV_NOPTS_VALUE };
-    std::int64_t last_pts{ AV_NOPTS_VALUE };
+    std::int64_t first_pts{ static_cast<std::int64_t>(AV_NOPTS_VALUE) };
+    std::int64_t last_pts{ static_cast<std::int64_t>(AV_NOPTS_VALUE) };
 
     // dup_frames: last output frame and the QPC time (100 ns units) the next repeat is due
     AVFrame *last_frame{ nullptr };
-    std::int64_t next_pts{ AV_NOPTS_VALUE };
+    std::int64_t next_pts{ static_cast<std::int64_t>(AV_NOPTS_VALUE) };
 };
 
 template <typename T> static HRESULT get_activation_factory(GfxCaptureContextCpp *ctx, PCWSTR clsid, T **factory)

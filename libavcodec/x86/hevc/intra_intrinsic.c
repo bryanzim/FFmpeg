@@ -10,8 +10,6 @@
 #ifdef __GNUC__
 #pragma GCC push_options
 #pragma GCC target("sse4.1")
-#elif defined(__clang__)
-#pragma clang attribute push (__attribute__((target("sse4.1"))), apply_to=function)
 #endif
 
 #if HAVE_SSE2
@@ -929,6 +927,4 @@ void pred_angular_3_10_sse(uint8_t *_src, const uint8_t *_top, const uint8_t *_l
 
 #ifdef __GNUC__
 #pragma GCC pop_options
-#elif defined(__clang__)
-#pragma clang attribute pop
 #endif

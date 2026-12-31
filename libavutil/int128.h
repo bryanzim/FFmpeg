@@ -39,7 +39,9 @@
 #define AV_INT128_NATIVE 1
 typedef unsigned __int128 av_uint128;
 typedef          __int128 av_int128;
-#elif defined(BITINT_MAXWIDTH) && BITINT_MAXWIDTH >= 128
+#elif defined(BITINT_MAXWIDTH) && BITINT_MAXWIDTH >= 128 && !defined(_MSC_VER)
+/* clang-cl/MSVC advertise C23 _BitInt, but 128-bit division needs compiler-rt
+ * helpers that the MSVC-target link does not provide automatically. */
 #define AV_INT128_NATIVE 1
 typedef unsigned _BitInt(128) av_uint128;
 typedef          _BitInt(128) av_int128;
