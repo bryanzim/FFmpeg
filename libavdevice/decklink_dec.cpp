@@ -774,7 +774,7 @@ static std::int64_t get_pkt_pts(IDeckLinkVideoInputFrame_v14_2_1 *videoFrame, ID
                            std::int64_t wallclock, std::int64_t abs_wallclock, DecklinkPtsSource pts_src, AVRational time_base,
                            std::int64_t *initial_pts, int copyts)
 {
-    std::int64_t pts{ AV_NOPTS_VALUE };
+    std::int64_t pts{ static_cast<std::int64_t>(AV_NOPTS_VALUE) };
     BMDTimeValue bmd_pts;
     BMDTimeValue bmd_duration;
     HRESULT res{ E_INVALIDARG };

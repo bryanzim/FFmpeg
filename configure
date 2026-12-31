@@ -4435,8 +4435,8 @@ mandir_default='${prefix}/share/man'
 # toolchain
 ar_default="ar"
 cc_default="gcc"
-stdc_default="c17"
-stdcxx_default="c++17"
+stdc_default="c23"
+stdcxx_default="c++23"
 host_cc_default="gcc"
 doxygen_default="doxygen"
 makeinfo_default="makeinfo"
@@ -5212,6 +5212,20 @@ msvc_common_flags(){
             -Wall)                ;;
             -Wextra)              ;;
             -Werror)              echo -WX ;;
+            -std=c++23)
+                if $_cc --version 2>/dev/null | grep -qi clang; then
+                    echo /clang:-std=c++23
+                else
+                    echo /std:c++23
+                fi
+                ;;
+            -std=c23)
+                if $_cc --version 2>/dev/null | grep -qi clang; then
+                    echo /clang:-std=c23
+                else
+                    echo /std:clatest
+                fi
+                ;;
             -std=c*)              echo /std:${flag#-std=};;
             # Common flags
             -fomit-frame-pointer) ;;
@@ -6929,6 +6943,21 @@ check_int128 ||
             case $rtlib in
                 *.lib) check_int128 -l$(basename "$rtlib" .lib) ;;
             esac
+            # clang-cl -print-libgcc-file-name often returns the MSVC copy of
+            # compiler-rt, which does not provide __divti3. Prefer the LLVM
+            # resource-dir builtins and put that directory first on LIBPATH.
+            if disabled int128; then
+                rtdir=$($cc -print-resource-dir 2>/dev/null)
+                case "$arch" in
+                    x86_64) rtname=clang_rt.builtins-x86_64 ;;
+                    x86)    rtname=clang_rt.builtins-i386 ;;
+                    *)      rtname= ;;
+                esac
+                if test -n "$rtname" && test -f "$rtdir/lib/windows/$rtname.lib"; then
+                    add_ldflags -LIBPATH:"$rtdir/lib/windows"
+                    check_int128 -l$rtname
+                fi
+            fi
         ;;
     esac
 

@@ -158,7 +158,10 @@
 #endif
 #endif
 
-#if AV_HAS_STD_ATTRIBUTE(maybe_unused)
+#if AV_HAS_STD_ATTRIBUTE(maybe_unused) && \
+    !(defined(_MSC_VER) && !defined(__clang__) && !defined(__cplusplus))
+    /* MSVC C accepts [[maybe_unused]] on builtin types, but rejects it in
+     * front of a typedef name, e.g. [[maybe_unused]] FilterLinkInternal *p. */
 #    define av_unused [[maybe_unused]]
 #elif defined(__GNUC__) || defined(__clang__)
 #    define av_unused __attribute__((unused))
