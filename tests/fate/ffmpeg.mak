@@ -164,6 +164,23 @@ FATE_FFMPEG-$(call FILTERDEMDEC, AMIX ARESAMPLE SINE, RAWVIDEO, \
 fate-shortest: tests/data/vsynth1.yuv
 fate-shortest: CMD = framecrc -auto_conversion_filters -f lavfi -i "sine=3000:d=10" -f lavfi -i "sine=1000:d=1" -sws_flags +accurate_rnd+bitexact -fflags +bitexact -flags +bitexact -idct simple -f rawvideo -s 352x288 -pix_fmt yuv420p -i $(TARGET_PATH)/tests/data/vsynth1.yuv -filter_complex "[0:a:0][1:a:0]amix=inputs=2[audio]" -map 2:v:0 -map "[audio]" -sws_flags +accurate_rnd+bitexact -fflags +bitexact -flags +bitexact -idct simple -dct fastint -qscale 10 -threads 1 -c:v mpeg4 -c:a ac3_fixed -shortest
 
+# Fill the pre-mux FIFO with eight audio packets before video is ready.
+# Map audio first so its EOF is sent before video EOF can start the muxer.
+# The framecrc header exceeds -fs 1, so the muxer stops on the first packet
+# even if the audio EOF was lost. This lets the broken version exit
+# successfully, so reject error, fatal and panic log-level markers instead.
+# This avoids matching the message text and ignores ordinary diagnostics
+# from external executors.
+FATE_FFMPEG-$(call ALLYES, LAVFI_INDEV TESTSRC2_FILTER SINE_FILTER TRIM_FILTER \
+                           WRAPPED_AVFRAME_DECODER WRAPPED_AVFRAME_ENCODER \
+                           FRAMECRC_MUXER PIPE_PROTOCOL) += fate-ffmpeg-premux-eof
+fate-ffmpeg-premux-eof: CMP = null
+fate-ffmpeg-premux-eof: CMD = framecrc -loglevel level+error -f lavfi \
+    -i "testsrc2=s=64x64:r=10:d=0.2[out0];sine=r=8000:samples_per_frame=256:d=0.256[out1]" \
+    -map 0:a -map 0:v -vf trim=start=0.4 -c:v wrapped_avframe -c:a copy \
+    -max_muxing_queue_size:a 8 -muxing_queue_data_threshold:a 8 -fs 1 \
+    && awk "/[[](error|fatal|panic)[]]/ { exit 1 }" "$$errfile"
+
 # -shortest used to stall when the audio frames reaching the sync queue were
 # smaller than the encoder frame size: the audio FIFO grew until
 # av_fifo_write() returned ENOSPC. Both sources share one lavfi input:
@@ -207,6 +224,19 @@ fate-ffmpeg-frames-cut-audio-copy: CMD = framecrc \
     -filter_complex "color=s=16x16:r=30000/1001:d=2[v];sine=r=44100:samples_per_frame=4410:d=2[a]" \
     -f lavfi -i "sine=r=44100:samples_per_frame=4410:d=2,aformat=u8" \
     -map "[v]" -map "[a]" -map 0:a -c:a:1 copy -frames:v 10
+
+# streamcopy of reordered packets with -frames on one stream must not drop
+# trailing reordered packets from another stream
+FATE_FFMPEG-$(call ALLYES, LAVFI_INDEV TESTSRC2_FILTER FORMAT_FILTER \
+                           WRAPPED_AVFRAME_DECODER MPEG2VIDEO_ENCODER \
+                           MPEGVIDEO_PARSER EXTRACT_EXTRADATA_BSF \
+                           MATROSKA_MUXER MATROSKA_DEMUXER \
+                           FRAMECRC_MUXER FILE_PROTOCOL PIPE_PROTOCOL) \
+                           += fate-ffmpeg-frames-copy-reordered
+fate-ffmpeg-frames-copy-reordered: CMD = transcode lavfi \
+    "testsrc2=s=32x32:r=25,format=yuv420p" matroska \
+    "-frames:v 15 -c:v mpeg2video -bf 2 -g 15 -q:v 10 -flags +bitexact -dct fastint -idct simple -threads 1" \
+    "-map 0:v -map 0:v -c copy -frames:v:0 15"
 
 # test interleaving video with a sparse subtitle stream
 FATE_SAMPLES_FFMPEG-$(call FRAMECRC, MATROSKA,, COLOR_FILTER VOBSUB_DEMUXER \
@@ -332,6 +362,11 @@ fate-ffmpeg-bsf-remove-r: CMD = transcode "mpeg" $(TARGET_SAMPLES)/mpeg2/matrixb
                           avi "-bsf:v remove_extra=keyframe" "-codec copy"
 fate-ffmpeg-bsf-remove-e: CMD = transcode "mpeg" $(TARGET_SAMPLES)/mpeg2/matrixbench_mpeg2.lq1.mpg\
                           avi "-bsf:v remove_extra=e" "-codec copy"
+
+# A missing DTS must not hide a one-sample gap between audio packets, also
+# when a decoder with frame threads is drained.
+FATE_SAMPLES_FFMPEG-$(call FRAMECRC, FLAC, FLAC, SETTS_BSF) += fate-ffmpeg-audio-pts-gap
+fate-ffmpeg-audio-pts-gap: CMD = threads=4 thread_type=frame framecrc -bsf:a "setts=pts=PTS+N:dts=NOPTS" -i $(TARGET_SAMPLES)/filter/out-of-phase-1000hz.flac
 
 FATE_SAMPLES_FFMPEG-$(call DEMMUX, APNG, FRAMECRC, SETTS_BSF PIPE_PROTOCOL) += fate-ffmpeg-setts-bsf
 fate-ffmpeg-setts-bsf: CMD = framecrc -i $(TARGET_SAMPLES)/apng/clock.png -c:v copy -bsf:v "setts=duration=if(eq(NEXT_PTS\,NOPTS)\,PREV_OUTDURATION\,(NEXT_PTS-PTS)/2):ts=PTS/2" -fflags +bitexact
@@ -509,6 +544,11 @@ FATE_SAMPLES_FFMPEG-$(call ENCDEC, PCM_S16LE TTA, NULL MATROSKA) += fate-ffmpeg-
 fate-ffmpeg-no-overwrite: CMP = null
 fate-ffmpeg-no-overwrite: CMD = out=tests/data/fate/no-overwrite.wav; touch $$out; ffmpeg -f lavfi -i anullsrc -t 0.01 -c:a pcm_u8 -f wav -n $$out; ret=$$?; rm -f $$out; test $$ret -ne 0
 FATE_FFMPEG-$(call ALLYES, LAVFI_INDEV ANULLSRC_FILTER PCM_U8_DECODER PCM_U8_ENCODER WAV_MUXER FILE_PROTOCOL) += fate-ffmpeg-no-overwrite
+
+# all encoder-* tags must be removed from the output
+fate-ffmpeg-strip-encoder-tags: CMD = ffmetadata -f lavfi -i anullsrc -t 0.1 \
+    -metadata encoder-a=1 -metadata title=x -metadata encoder-b=2 -metadata encoder-c=3
+FATE_FFMPEG-$(call ALLYES, LAVFI_INDEV ANULLSRC_FILTER FFMETADATA_MUXER PIPE_PROTOCOL) += fate-ffmpeg-strip-encoder-tags
 
 # test input -bsf
 # use -stream_loop, because it tests flushing bsfs
@@ -710,3 +750,13 @@ fate-ffmpeg-input-t-reinit-aresample: CMD = framecrc -auto_conversion_filters -c
 
 FATE_FFMPEG-$(call TRANSCODE, MPEG2VIDEO, MPEG1SYSTEM MPEGPS, LAVFI_INDEV TESTSRC2_FILTER SCALE_FILTER) += fate-ffmpeg-reinit-opts
 fate-ffmpeg-reinit-opts: CMD = transcode lavfi "testsrc2=s=128x128:r=25:d=2,format=yuv420p" mpeg "-c:v mpeg2video -g 50 -b:v 200k -reinit_opts:v pts=960000|b=400k" "-c:v copy"
+
+# Do not drain unrequested filtergraph inputs while fps is duplicating across a gap.
+FATE_FFMPEG-$(call FILTERFRAMECRC, TESTSRC2 SETPTS FPS SCALE FORMAT, LAVFI_INDEV WRAPPED_AVFRAME_DECODER) += fate-ffmpeg-fps-gap-buffered
+fate-ffmpeg-fps-gap-buffered: CMD = framecrc -t 2 -f lavfi -i testsrc2=s=64x64:r=15 -r 4 -filter_buffered_frames:v 16 -vf "setpts=PTS+if(gte(N\,15)\,10/TB\,0),fps=4,scale=48:48:flags=neighbor+bitexact,format=yuv420p" -sws_flags neighbor+bitexact
+
+FATE_FFMPEG-$(call FILTERFRAMECRC, TESTSRC2 COLOR SETPTS FPS SCALE FORMAT, LAVFI_INDEV WRAPPED_AVFRAME_DECODER) += fate-ffmpeg-fps-gap-choked
+fate-ffmpeg-fps-gap-choked: CMD = framecrc -f lavfi -i testsrc2=s=64x64:r=15:d=2 -f lavfi -i color=s=16x16:r=2:d=2 -filter_buffered_frames:v 16 -filter_complex "[0:v]setpts=PTS+if(gte(N\,15)\,15/TB\,0),fps=2,scale=48:48:flags=neighbor+bitexact,format=yuv420p[v0]" -map "[v0]" -map 1:v -sws_flags neighbor+bitexact
+
+FATE_FFMPEG-$(call FILTERFRAMECRC, TESTSRC2 SPLIT SETPTS FPS SCALE FORMAT, LAVFI_INDEV WRAPPED_AVFRAME_DECODER) += fate-ffmpeg-fps-gap-chained
+fate-ffmpeg-fps-gap-chained: CMD = framecrc -f lavfi -i testsrc2=s=64x64:r=15:d=2 -filter_buffered_frames:v 16 -filter_complex "[0:v]split[a][b]" -filter_complex "[b]setpts=PTS+if(gte(N\,15)\,15/TB\,0),fps=2,scale=48:48:flags=neighbor+bitexact,format=yuv420p[v0]" -map "[a]" -map "[v0]" -sws_flags neighbor+bitexact -max_interleave_delta 0
