@@ -185,6 +185,8 @@ typedef struct PreMuxQueue {
     size_t          data_size;
     /* Threshold after which max_packets will be in effect */
     size_t          data_threshold;
+    /* EOF to be forwarded once the FIFO is empty */
+    int             eof_pending;
 } PreMuxQueue;
 
 typedef struct SchMuxStream {
@@ -271,6 +273,7 @@ typedef struct SchFilterGraph {
 
     // protected by schedule_lock
     unsigned            best_input;
+    int                 downstream_unchoked;
     int                 task_exited;
 } SchFilterGraph;
 
@@ -1162,8 +1165,11 @@ static int mux_task_start(SchMux *mux)
         for (unsigned i = 0; i < mux->nb_streams; i++) {
             SchMuxStream *ms = &mux->streams[i];
 
-            if (av_fifo_peek(ms->pre_mux_queue.fifo, &pkt, 1, 0) < 0)
-                continue;
+            if (av_fifo_peek(ms->pre_mux_queue.fifo, &pkt, 1, 0) < 0) {
+                if (!ms->pre_mux_queue.eof_pending)
+                    continue;
+                pkt = NULL;
+            }
 
             if (!pkt || pkt->dts == AV_NOPTS_VALUE) {
                 min_stream = i;
@@ -1179,11 +1185,12 @@ static int mux_task_start(SchMux *mux)
 
         if (min_stream >= 0) {
             SchMuxStream *ms = &mux->streams[min_stream];
+            PreMuxQueue *q = &ms->pre_mux_queue;
 
-            ret = av_fifo_read(ms->pre_mux_queue.fifo, &pkt, 1);
-            av_assert0(ret >= 0);
+            if (av_fifo_can_read(q->fifo)) {
+                ret = av_fifo_read(q->fifo, &pkt, 1);
+                av_assert0(ret >= 0);
 
-            if (pkt) {
                 if (!ms->init_eof)
                     ret = tq_send(mux->queue, min_stream, pkt);
                 av_packet_free(&pkt);
@@ -1191,8 +1198,11 @@ static int mux_task_start(SchMux *mux)
                     ms->init_eof = 1;
                 else if (ret < 0)
                     return ret;
-            } else
+            } else {
+                av_assert0(q->eof_pending);
+                q->eof_pending = 0;
                 tq_send_finish(mux->queue, min_stream);
+            }
 
             continue;
         }
@@ -1347,8 +1357,9 @@ static void unchoke_downstream(Scheduler *sch, SchedulerNode *dst)
     switch (dst->type) {
     case SCH_NODE_TYPE_DEC:
         dec = &sch->dec[dst->idx];
-        for (int i = 0; i < dec->nb_outputs; i++)
-            unchoke_downstream(sch, dec->outputs[i].dst);
+        for (unsigned i = 0; i < dec->nb_outputs; i++)
+            for (unsigned j = 0; j < dec->outputs[i].nb_dst; j++)
+                unchoke_downstream(sch, &dec->outputs[i].dst[j]);
         break;
     case SCH_NODE_TYPE_ENC:
         enc = &sch->enc[dst->idx];
@@ -1360,6 +1371,9 @@ static void unchoke_downstream(Scheduler *sch, SchedulerNode *dst)
         break;
     case SCH_NODE_TYPE_FILTER_IN:
         fg = &sch->filters[dst->idx];
+        if (fg->downstream_unchoked)
+            break;
+        fg->downstream_unchoked = 1;
         if (fg->best_input == fg->nb_inputs) {
             fg->waiter.choked_next = 0;
         } else {
@@ -1367,6 +1381,8 @@ static void unchoke_downstream(Scheduler *sch, SchedulerNode *dst)
             // input from a different upstream source
             unchoke_for_stream(sch, fg->inputs[fg->best_input].src, UNCHOKE_ALL);
         }
+        for (unsigned i = 0; i < fg->nb_outputs; i++)
+            unchoke_downstream(sch, &fg->outputs[i].dst);
         break;
     default:
         av_unreachable("Invalid destination node type?");
@@ -1387,8 +1403,9 @@ static void unchoke_for_stream(Scheduler *sch, SchedulerNode src, int flags)
                 return; // prevent infinite loop
             if (flags & UNCHOKE_DEMUX) {
                 demux->waiter.choked_next = 0;
-                for (int i = 0; i < demux->nb_streams; i++)
-                    unchoke_downstream(sch, demux->streams[i].dst);
+                for (unsigned i = 0; i < demux->nb_streams; i++)
+                    for (unsigned j = 0; j < demux->streams[i].nb_dst; j++)
+                        unchoke_downstream(sch, &demux->streams[i].dst[j]);
             }
             return;
         case SCH_NODE_TYPE_DEC:
@@ -1402,8 +1419,14 @@ static void unchoke_for_stream(Scheduler *sch, SchedulerNode src, int flags)
             // the filtergraph contains internal sources and
             // requested to be scheduled directly
             if (fg->best_input == fg->nb_inputs) {
-                if (flags & UNCHOKE_FILTER)
+                if (fg->waiter.choked_next == 0)
+                    return; // prevent infinite loop
+                if (flags & UNCHOKE_FILTER) {
                     fg->waiter.choked_next = 0;
+                    fg->downstream_unchoked = 1;
+                    for (unsigned i = 0; i < fg->nb_outputs; i++)
+                        unchoke_downstream(sch, &fg->outputs[i].dst);
+                }
                 return;
             }
             src = fg->inputs[fg->best_input].src;
@@ -1471,6 +1494,8 @@ static void schedule_update_locked(Scheduler *sch)
 
     RESET_WAITER(demux);
     RESET_WAITER(filters);
+    for (unsigned i = 0; i < sch->nb_filters; i++)
+        sch->filters[i].downstream_unchoked = 0;
 
     // figure out the sources that are allowed to proceed
     for (unsigned i = 0; i < sch->nb_mux; i++) {
@@ -1999,13 +2024,17 @@ static int send_to_enc(Scheduler *sch, SchEnc *enc, AVFrame *frame)
 static int mux_queue_packet(SchMux *mux, SchMuxStream *ms, AVPacket *pkt)
 {
     PreMuxQueue *q = &ms->pre_mux_queue;
-    AVPacket *tmp_pkt = NULL;
+    AVPacket *tmp_pkt;
     int ret;
+
+    if (!pkt) {
+        q->eof_pending = 1;
+        return 0;
+    }
 
     if (!av_fifo_can_write(q->fifo)) {
         size_t     packets = av_fifo_can_read(q->fifo);
-        size_t    pkt_size = pkt ? pkt->size : 0;
-        int thresh_reached = (q->data_size + pkt_size) > q->data_threshold;
+        int thresh_reached = (q->data_size + pkt->size) > q->data_threshold;
         size_t max_packets = thresh_reached ? q->max_packets : SIZE_MAX;
         size_t new_size = FFMIN(2 * packets, max_packets);
 
@@ -2019,14 +2048,12 @@ static int mux_queue_packet(SchMux *mux, SchMuxStream *ms, AVPacket *pkt)
             return ret;
     }
 
-    if (pkt) {
-        tmp_pkt = av_packet_alloc();
-        if (!tmp_pkt)
-            return AVERROR(ENOMEM);
+    tmp_pkt = av_packet_alloc();
+    if (!tmp_pkt)
+        return AVERROR(ENOMEM);
 
-        av_packet_move_ref(tmp_pkt, pkt);
-        q->data_size += tmp_pkt->size;
-    }
+    av_packet_move_ref(tmp_pkt, pkt);
+    q->data_size += tmp_pkt->size;
     av_fifo_write(q->fifo, &tmp_pkt, 1);
 
     return 0;
@@ -2603,16 +2630,21 @@ int sch_filter_receive(Scheduler *sch, unsigned fg_idx,
     }
 
     if (*in_idx == fg->nb_inputs) {
-        // drain incoming frames before waiting, to avoid blocking downstream
-        ret = tq_receive(fg->queue, &idx, frame, THREAD_QUEUE_FLAG_NO_BLOCK);
-        if (ret >= 0) {
-            av_assert0(idx >= 0);
-            *in_idx = idx;
-            return 0;
+        int terminate = waiter_wait(sch, &fg->waiter);
+        if (terminate)
+            return AVERROR_EOF;
+
+        // drain incoming control commands when the graph has no inputs
+        if (!fg->nb_inputs) {
+            ret = tq_receive(fg->queue, &idx, frame, THREAD_QUEUE_FLAG_NO_BLOCK);
+            if (ret >= 0) {
+                av_assert0(idx == 0);
+                *in_idx = idx;
+                return 0;
+            }
         }
 
-        int terminate = waiter_wait(sch, &fg->waiter);
-        return terminate ? AVERROR_EOF : AVERROR(EAGAIN);
+        return AVERROR(EAGAIN);
     }
 
     while (1) {
